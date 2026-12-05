@@ -460,6 +460,12 @@ function painItem(p,lv){ return {key:'pain',e:LEVELS[lv].tight?'⚡':'🩹',w:LC
 let voices=[];
 function loadVoices(){ try{voices=speechSynthesis.getVoices();}catch(e){voices=[];} fillVoiceSelect(); }
 const langVoices=code=>voices.filter(v=>v.lang.replace('_','-').toLowerCase().startsWith(code));
+const VOICE_READY=['en'];   // languages with a built-in Khuluma voice; the others use family recordings until their voice is ready
+const voiceSoon=code=>!VOICE_READY.includes(code||settings.lang);
+const noVoice=()=>voiceSoon()&&!langVoices(settings.lang).length;   // a real voice for the language on this device is still used
+let warnedVoice='';
+function voiceNote(){ if(warnedVoice===settings.lang) return; warnedVoice=settings.lang;
+  toast(`The ${LANGS[settings.lang].name} voice is coming soon. Until then, record your own voice for each word: hold the gear › Photos, voices & scenes.`); }
 function pickVoice(){
   if(settings.voice){ const v=voices.find(v=>v.voiceURI===settings.voice); if(v&&v.lang.toLowerCase().startsWith(settings.lang)) return v; }
   const lv=langVoices(settings.lang); if(lv.length) return lv.find(v=>/ZA/i.test(v.lang))||lv[0];
@@ -483,8 +489,8 @@ async function playKey(k){ if(!k) return 'missing'; let has=false;
   try{ const buf=await bufferFor(k); if(buf){ has=true; if(await playBuffer(buf)) return 'ok'; } }catch(e){ has=has||!!(await idb.get(k)); }
   const u=urls.get(k)||await mediaURL(k); if(!u) return has?'failed':'missing';
   return (await playURL(u))?'ok':'failed'; }
-function tts(text){ if(!text||!('speechSynthesis' in window)) return; try{ speechSynthesis.speak(utter(text)); }catch(e){} }
-function ttsWait(text){ return new Promise(res=>{ if(!('speechSynthesis' in window)) return res(); let done=false; const fin=()=>{if(!done){done=true;res();}};
+function tts(text){ if(!text||!('speechSynthesis' in window)) return; if(noVoice()) return voiceNote(); try{ speechSynthesis.speak(utter(text)); }catch(e){} }
+function ttsWait(text){ return new Promise(res=>{ if(!('speechSynthesis' in window)) return res(); if(noVoice()){ voiceNote(); return res(); } let done=false; const fin=()=>{if(!done){done=true;res();}};
   try{ const u=utter(text); u.onend=fin; u.onerror=fin; speechSynthesis.speak(u);}catch(e){fin();} setTimeout(fin,900+text.length*110); }); }
 // resolves true when the recording played, false when the browser refused it
 function playURL(u){ return new Promise(res=>{ let done=false; const fin=ok=>{ if(!done){ done=true; res(ok); } };
@@ -694,7 +700,7 @@ function openSettings(tab){ stopScan(); stopSpot(); startDwell(null); stopAll();
   showTab(name); }
 function closeSettings(){ $('#settings').hidden=true; save(); renderAll(); applyMode(); }
 $('#closeSettings').addEventListener('click',closeSettings);
-$('#lang').innerHTML=Object.entries(LANGS).map(([k,v])=>`<option value="${k}">${v.name}</option>`).join('');
+$('#lang').innerHTML=Object.entries(LANGS).map(([k,v])=>`<option value="${k}">${v.name}${voiceSoon(k)?' (voice coming soon)':''}</option>`).join('');
 $('#vocab').innerHTML=`<option value="standard">Standard (${STANDARD_COUNT} words)</option><option value="advanced">Advanced (${ADVANCED_COUNT} words)</option>`;
 $('#gridSize').innerHTML=GRIDS.map(([v,n])=>`<option value="${v}">${n}</option>`).join('')+'<option value="custom">Choose my own…</option>';
 const fmt={dwell:v=>(v/1000).toFixed(1)+' s',scan:v=>(v/1000).toFixed(1)+' s',guard:v=>v?(v/1000).toFixed(1)+' s':'Off',rate:v=>Number(v).toFixed(2)+'×'};
@@ -723,7 +729,7 @@ function syncSettings(){
 $$('#modes .mode').forEach(b=>b.addEventListener('click',()=>{ settings.mode=b.dataset.mode; syncSettings(); save(); }));
 ['dwell','scan','guard'].forEach(k=>$('#'+k).addEventListener('input',e=>{ settings[k]=+e.target.value; $('#'+k+'Out').textContent=fmt[k](settings[k]); save(); }));
 $('#rate').addEventListener('input',e=>{ settings.rate=+e.target.value; $('#rateOut').textContent=fmt.rate(settings.rate); save(); });
-$('#lang').addEventListener('change',e=>{ settings.lang=e.target.value; if(settings.lang2===settings.lang) settings.lang2=''; settings.voice=''; refreshMsg(); syncSettings(); save(); renderGramDemo(); renderCoreMap(); });
+$('#lang').addEventListener('change',e=>{ settings.lang=e.target.value; if(settings.lang2===settings.lang) settings.lang2=''; settings.voice=''; refreshMsg(); syncSettings(); save(); renderGramDemo(); renderCoreMap(); voiceStatus(); if(noVoice()){ warnedVoice=''; voiceNote(); } });
 $('#lang2').addEventListener('change',e=>{ settings.lang2=e.target.value; save(); });
 function syncGridCustom(){ const [c,r]=settings.grid.split('x').map(Number), cu=$('#gridSize').value==='custom';
   $('#gridCustom').hidden=!cu; $('#gCols').value=c; $('#gRows').value=r; $('#gColsOut').textContent=c; $('#gRowsOut').textContent=r;
@@ -767,6 +773,7 @@ function voiceStatus(){
   const el=$('#voiceStatus'); if(!el) return;
   if(!('speechSynthesis' in window)){ el.textContent='This browser cannot speak aloud. Open the board in Safari on the iPad.'; return; }
   const n=LANGS[settings.lang].name;
+  if(voiceSoon()&&!langVoices(settings.lang).length){ el.textContent=`The ${n} voice is coming soon. Until then the board stays quiet for words without a recording: record your own voice for each word in Photos, voices & scenes. Words and sentences already show in ${n}.`; return; }
   el.textContent= langVoices(settings.lang).length ? `${n} voice available on this device.` :
     `No ${n} computer voice on this device yet. On the iPad: Settings → Accessibility → Spoken Content → Voices → ${n}. Family recordings on each button also give a natural voice.`;
 }
