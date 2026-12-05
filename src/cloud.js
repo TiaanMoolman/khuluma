@@ -225,7 +225,7 @@ function planLine(){ const ps=(acct&&acct.plans)||[{name:'Monthly',price_cents:1
 const DEF_PLANS=[{id:'family_month',name:'Monthly',price_cents:14900,period:'month'},{id:'family_year',name:'Yearly (2 months free)',price_cents:149000,period:'year'},{id:'family_life',name:'Lifetime (once-off)',price_cents:399900,period:'lifetime'}];
 let pub=LS.get('khuluma.cloud.pub',null);   // plans and trial length, readable before signing in
 async function loadPublic(){ try{ const r=await sb.rpc('public_info'); if(!r.error&&r.data){ pub=r.data; LS.set('khuluma.cloud.pub',pub); } }catch(e){} }
-const trialDays=()=>(pub&&pub.trial_days)||trialDays();
+const trialDays=()=>(pub&&pub.trial_days)||(acct&&acct.trial_days)||7;
 const plansNow=()=>(acct&&acct.plans&&acct.plans.length?acct.plans:pub&&pub.plans&&pub.plans.length?pub.plans:DEF_PLANS);
 const perTxt=p=>p.period==='month'?'per month':p.period==='year'?'per year':'once-off';
 const pName=id=>{ const p=plansNow().find(x=>x.id===id)||plansNow()[0]; return p.name.replace(/\s*\(.*\)/,'')+' '+R$(p.price_cents); };
