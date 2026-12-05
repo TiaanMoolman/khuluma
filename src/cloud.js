@@ -231,6 +231,7 @@ const friendly=m=>{ m=String(m&&m.message||m||'');
   if(/not confirmed/i.test(m)) return 'Confirm your email first: open the link we emailed you, then sign in.';
   if(/already registered|already exists/i.test(m)) return 'There is already an account with this email. Sign in instead.';
   if(/Password should be/i.test(m)) return 'Use a password of at least 8 characters.';
+  if(/rate limit/i.test(m)) return 'Too many sign-up emails have been sent in the last hour. Please try again a little later.';
   if(/Failed to fetch|NetworkError/i.test(m)) return 'No internet connection. Try again when you are online.';
   return m; };
 const fld=(id,label,type='text',extra='')=>`<div class="fld"><label for="${id}">${label}</label><input id="${id}" type="${type}" ${extra}></div>`;
