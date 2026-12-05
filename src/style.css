@@ -459,6 +459,12 @@ html.auth-open #planBar{display:none!important}
 .sub-confirm{border:2px solid color-mix(in srgb,#b3261e 35%,var(--line));background:color-mix(in srgb,#b3261e 5%,var(--surface));border-radius:14px;padding:16px;display:grid;gap:10px}
 .sub-confirm ul{margin:0;padding-left:20px;display:grid;gap:6px;font-size:.92rem;line-height:1.45}
 
+/* therapist hour packs */
+.hr-packs{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:10px}
+.hr-pack{display:grid;gap:4px;text-align:left;padding:16px;border-radius:14px;border:1.5px solid var(--line);background:var(--surface);color:var(--ink);font:inherit;cursor:pointer}
+.hr-pack:hover,.hr-pack:focus-visible{border-color:var(--accent)}
+.hr-pack b{font-size:1rem}.hr-pack span{font:700 1.4rem Lexend,system-ui,sans-serif}.hr-pack small{color:var(--muted)}
+
 .auth-sheet .brand{margin-bottom:4px}
 
 

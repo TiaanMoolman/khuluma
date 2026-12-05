@@ -57,6 +57,13 @@ async function clearOldSubs(cust: string) {
 async function handleCharge(t: any) {
   let meta = t.metadata || {}; if (typeof meta === "string") { try { meta = JSON.parse(meta); } catch { meta = {}; } }
   const cid = meta.child_id, planId = meta.plan_id, kind = meta.kind;
+  if (kind === "hours") {   // a therapist bought extra board hours
+    if (!meta.user_id || !meta.pack_id) return "ignored";
+    if (!(await logPayment(null, meta.pack_id, t.amount, t.reference))) return "already handled";
+    const { data: pk } = await db.from("hour_packs").select("hours").eq("id", meta.pack_id).maybeSingle();
+    await db.rpc("add_hour_credit", { uid: meta.user_id, minutes: (pk?.hours ?? 0) * 60 });
+    return "ok";
+  }
   if (!cid || !kind) return "ignored";
   if (!(await logPayment(cid, planId, t.amount, t.reference))) return "already handled";
   const cust = t.customer?.customer_code, auth = t.authorization?.authorization_code;
@@ -134,6 +141,16 @@ Deno.serve(async (req) => {
   if (!user) return json({ error: "Please sign in again." }, 401);
   let body: any = {}; try { body = JSON.parse(raw || "{}"); } catch { /* empty */ }
   try {
+    if (body.action === "hours") {   // a therapist buys an hour pack (once-off card payment)
+      const { data: me } = await db.from("profiles").select("role, approved").eq("id", user.id).maybeSingle();
+      if (me?.role !== "therapist") return json({ error: "Hour packs are for therapists." }, 403);
+      const { data: pk } = await db.from("hour_packs").select("*").eq("id", body.pack_id).eq("active", true).maybeSingle();
+      if (!pk) return json({ error: "Unknown hour pack" }, 400);
+      const back = SITE + (SITE.includes("?") ? "&" : "?") + "paid=1";
+      const t = await ps("/transaction/initialize", "POST", { email: user.email, currency: "ZAR", amount: pk.price_cents, callback_url: back,
+        metadata: { kind: "hours", pack_id: pk.id, user_id: user.id } });
+      return json({ url: t.authorization_url, reference: t.reference });
+    }
     if (body.action === "start") {
       const { child_id: cid, plan_id: planId, mode } = body;
       if (!(await isParent(user.id, cid))) return json({ error: "Only the child's parent can pay for the plan." }, 403);

@@ -485,6 +485,12 @@ html.auth-open #planBar{display:none!important}
 .sub-confirm{border:2px solid color-mix(in srgb,#b3261e 35%,var(--line));background:color-mix(in srgb,#b3261e 5%,var(--surface));border-radius:14px;padding:16px;display:grid;gap:10px}
 .sub-confirm ul{margin:0;padding-left:20px;display:grid;gap:6px;font-size:.92rem;line-height:1.45}
 
+/* therapist hour packs */
+.hr-packs{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:10px}
+.hr-pack{display:grid;gap:4px;text-align:left;padding:16px;border-radius:14px;border:1.5px solid var(--line);background:var(--surface);color:var(--ink);font:inherit;cursor:pointer}
+.hr-pack:hover,.hr-pack:focus-visible{border-color:var(--accent)}
+.hr-pack b{font-size:1rem}.hr-pack span{font:700 1.4rem Lexend,system-ui,sans-serif}.hr-pack small{color:var(--muted)}
+
 .auth-sheet .brand{margin-bottom:4px}
 
 
@@ -3876,19 +3882,37 @@ const fmtD=d=>d?new Date(d).toLocaleDateString('en-ZA',{day:'numeric',month:'sho
 const daysTo=d=>Math.max(0,Math.ceil((new Date(d)-Date.now())/86400000));
 let sessT=0, sessEnd=0;
 const SESSION_MIN=60;
+let hoursOn=null, hrs=null;   // therapist hours (therapist_hours.sql); null = not checked yet
+const fmtMin=m=>{ m=Math.max(0,m|0); const h=Math.floor(m/60), r=m%60; return h?(h+' h'+(r?' '+r+' min':'')):(r+' min'); };
+async function therTick(k){ try{ const r=await sb.rpc('therapist_tick',{cid:k.id});
+  if(r.error) return /function|schema cache|PGRST202/i.test(r.error.message||'')?'missing':null; return r.data; }catch(e){ return null; } }
+async function goHours(pack){ try{ toast('Opening the secure Paystack payment page…'); const r=await payCall('hours',{pack_id:pack}); location.href=r.url; }catch(e){ toast(e.message); } }
+function legacySession(k){                        // before therapist_hours.sql is run: 60-minute sessions
+  const key='khuluma.cloud.sess.'+k.id; sessEnd=LS.get(key,0);
+  if(!sessEnd||sessEnd<Date.now()-6*3600000){ sessEnd=Date.now()+SESSION_MIN*60000; LS.set(key,sessEnd); }
+  const tick=()=>{ const left=Math.ceil((sessEnd-Date.now())/60000);
+    if(left<=0){ clearInterval(sessT); A.setLock(true);
+      A.setBanner(`Therapist session with ${esc(k.name)} has ended <button id="pbNew">Start a new session</button>`);
+      $('#pbNew').onclick=()=>{ LS.set(key,Date.now()+SESSION_MIN*60000); applyAccess(); }; return; }
+    A.setBanner(`Therapist session · ${esc(k.name)} · ${left} min left`); };
+  tick(); sessT=setInterval(tick,30000); }
 function applyAccess(){
   clearInterval(sessT); A.setBanner('');
   const k=kid(); if(!k||!acct){ A.setLock(false); return; }
-  if(isTher()){                                   // therapists use a child's board in sessions only
+  if(isTher()){                                   // therapists: free hours each day (counted on the server), then bought hours
     A.setLock(false);
-    const key='khuluma.cloud.sess.'+k.id; sessEnd=LS.get(key,0);
-    if(!sessEnd||sessEnd<Date.now()-6*3600000){ sessEnd=Date.now()+SESSION_MIN*60000; LS.set(key,sessEnd); }
-    const tick=()=>{ const left=Math.ceil((sessEnd-Date.now())/60000);
-      if(left<=0){ clearInterval(sessT); A.setLock(true);
-        A.setBanner(`Therapist session with ${esc(k.name)} has ended <button id="pbNew">Start a new session</button>`);
-        $('#pbNew').onclick=()=>{ LS.set(key,Date.now()+SESSION_MIN*60000); applyAccess(); }; return; }
-      A.setBanner(`Therapist session · ${esc(k.name)} · ${left} min left`); };
-    tick(); sessT=setInterval(tick,30000); return; }
+    if(hoursOn===false) return legacySession(k);
+    const run=async()=>{ if(document.hidden) return; const h=await therTick(k); if((kid()||{}).id!==k.id) return;
+      if(h==='missing'){ hoursOn=false; clearInterval(sessT); return legacySession(k); }
+      if(!h) return;                                // offline: keep going, counted again when back online
+      hoursOn=true; hrs=h;
+      if(!h.ok){ A.setLock(true); $('#planBar').classList.add('warn');
+        A.setBanner(`Your free therapist time for today (${fmtMin(h.free_min)}) is used up. It starts again at midnight <button id="pbHrs">Buy hours</button>`);
+        $('#pbHrs').onclick=()=>showAuth('hours'); return; }
+      A.setLock(false); $('#planBar').classList.remove('warn');
+      A.setBanner(`Therapist session · ${esc(k.name)} · ${h.left_min?fmtMin(h.left_min):"under 5 min"} left today${h.left_min<=30?' <button id="pbHrs">Buy hours</button>':''}`);
+      if($('#pbHrs')) $('#pbHrs').onclick=()=>showAuth('hours'); };
+    run(); sessT=setInterval(run,300000); return; }
   const l=k.licence||{state:'none'};
   if(stillOpen(l)){ A.setLock(false);
     A.setBanner(`Subscription cancelled: no more payments. ${esc(k.name)}’s full board stays open until ${fmtD(l.ends)} <button id="pbSub">Restart</button>`);
@@ -4126,6 +4150,20 @@ async function renderAuth(screen,o={}){
       <div class="btns" style="margin-top:12px"><button class="btn" id="aBack">Back to sign in</button></div></div>`;
     $('#aBack').onclick=()=>renderAuth(LS.get('khuluma.cloud.invite','')?'invite':'welcome');
   }
+  if(screen==='hours'){
+    let h=hrs; try{ const r=await sb.rpc('therapist_hours'); if(!r.error) h=r.data; }catch(e){}
+    if(!h){ hideAuth(); return toast('Therapist hours are not switched on yet.'); }
+    const left=Math.max(0,h.free_min-h.used_today);
+    body.innerHTML=`${brand}<div class="card pay-card">
+      <div><p class="eyebrow">Therapist hours</p><h1>Need more time on the board?</h1></div>
+      <p class="pay-lead">Therapists use Khuluma free for ${fmtMin(h.free_min)} a day, across all their children. Extra hours are for longer clinic days. Families who use Khuluma at home have their own plan.</p>
+      <ul class="sub-rows"><li><span>Free time left today</span><b>${fmtMin(left)}</b></li><li><span>Bought hours left</span><b>${fmtMin(h.credit_min)}</b></li><li><span>Free time starts again</span><b>Midnight</b></li></ul>
+      <div class="hr-packs">${(h.packs||[]).map(p=>`<button class="hr-pack" data-pack="${p.id}"><b>${esc(p.name)}</b><span>${R$(p.price_cents)}</span><small>R${(p.price_cents/p.hours/100).toFixed(2).replace('.',',')} an hour · never expire</small></button>`).join('')}</div>
+      ${err}<button class="btn pay-later" id="aLater">Not now</button>
+      <p class="pay-secure"><span>Once-off card payment through <b>Paystack</b>. No subscription.</span></p></div>`;
+    body.querySelectorAll('[data-pack]').forEach(b=>b.onclick=()=>goHours(b.dataset.pack));
+    $('#aLater').onclick=()=>{ hideAuth(); applyAccess(); };
+  }
   if(screen==='cancelled'){
     const tick='<svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" d="m5 12.5 4.5 4.5L19 7.5"/></svg>', who=esc(o.name||'your child');
     body.innerHTML=`${brand}<div class="card pay-card">
@@ -4248,6 +4286,7 @@ async function renderAccount(){
   if(ther&&acct&&profile&&!profile.approved){
     h+=`<div class="card"><h2>Waiting for approval</h2><p class="note-text" style="margin:0">${profile.rejected?'We could not confirm your HPCSA registration. Please contact Khuluma support.':`Thank you! We are checking your HPCSA registration${profile.hpcsa?' ('+esc(profile.hpcsa)+')':''}. You can add children and accept team invites as soon as your account is approved, usually within one working day.`}</p></div>`;
   }
+  if(ther&&acct&&profile.approved&&hoursOn!==false) h+=`<div class="card"><h2>Your therapist hours</h2><div id="hrsBox"><p class="note-text">Loading…</p></div></div>`;
   if(ther&&(!acct||profile.approved)){
     h+=`<div class="card"><h2>Your children</h2><div class="slist" style="margin-top:0">${kids.length?kids.map(c=>`<div class="kid ${c.id===childId?'on':''}"><span class="who"><b>${esc(c.name)}</b><span class="note-text" style="margin:0">${roleName(c.role)}${acct?' · '+esc(licLabel(c.licence)):''}</span></span>
         <span class="acts">${c.id===childId?'':`<button class="btn" data-open="${c.id}">Open on this device</button>`}<button class="btn" data-ren="${c.id}">Rename</button>${c.role==='lead'?`<button class="btn" data-del="${c.id}">Delete</button>`:''}<button class="btn" data-team="${c.id}">${openTeam===c.id?'Close team':'Team & invites'}</button></span></div>${renaming===c.id?`<div class="fld"><label for="acRen">New name for ${esc(c.name)}</label><input id="acRen" maxlength="60" value="${esc(c.name)}"></div><div class="btns" style="margin-top:8px"><button class="btn primary" id="acRenSave">Save name</button><button class="btn" id="acRenCancel">Cancel</button></div>`:''}`).join(''):'<div class="empty-state" style="display:block">No children yet.</div>'}</div>
@@ -4278,6 +4317,7 @@ async function renderAccount(){
   el.querySelectorAll('[data-subplan]').forEach(b=>b.onclick=()=>{ $('#settings').hidden=true; showAuth(b.dataset.subplan==='card'?'card':'subscribe',{cid:k.id,plan:(k.licence||{}).plan}); });
   if($('#acAnother')) $('#acAnother').onclick=()=>{ $('#settings').hidden=true; showAuth('addChild'); };
   if($('#admBox')) renderAdmin();
+  if($('#hrsBox')) renderHours();
   $('#acPw').onclick=()=>{ $('#settings').hidden=true; showAuth('recover'); };
   $('#acName').onclick=()=>{ $('#acNameBox').hidden=!$('#acNameBox').hidden; };
   $('#acNameSave').onclick=async e=>{ const n=val('acNameIn'); if(!n) return; busy(e.target,true); let r=await sb.rpc('set_my_name',{n}); if(r.error&&/function/i.test(r.error.message||'')) r=await sb.from('profiles').update({full_name:n}).eq('id',session.user.id); busy(e.target,false);
@@ -4309,6 +4349,15 @@ async function renderAccount(){
   renderDevices();
 }
 
+async function renderHours(){
+  const box=$('#hrsBox'); if(!box) return; let r; try{ r=await sb.rpc('therapist_hours'); }catch(e){ return; }
+  if(r.error){ box.closest('.card').hidden=true; return; }
+  const h=r.data, left=Math.max(0,h.free_min-h.used_today);
+  box.innerHTML=`<ul class="sub-rows"><li><span>Free each day</span><b>${fmtMin(h.free_min)}</b></li><li><span>Used today</span><b>${fmtMin(h.used_today)}</b></li><li><span>Free time left today</span><b>${fmtMin(left)}</b></li><li><span>Bought hours left</span><b>${fmtMin(h.credit_min)}</b></li></ul>
+    <p class="note-text">Time counts while a child’s board is open on your login, in 5-minute steps, across all your children. Families use Khuluma at home on their own plan.</p>
+    <div class="btns"><button class="btn primary" id="hrsBuy">Buy extra hours</button></div>`;
+  $('#hrsBuy').onclick=()=>{ $('#settings').hidden=true; showAuth('hours'); };
+}
 async function renderAdmin(){
   const box=$('#admBox'); if(!box) return; const r=await sb.rpc('admin_overview');
   if(r.error){ box.innerHTML=`<p class="err">${esc(friendly(r.error))}</p>`; return; }
@@ -4322,6 +4371,10 @@ async function renderAdmin(){
     <h2>Children and plans (${d.children.length})</h2>
     <div class="admwrap"><table class="adm"><tr><th>Child</th><th>Family / therapist</th><th>Plan</th><th>Record a payment</th></tr>${d.children.map(c=>`<tr><td>${esc(c.name)}</td><td>${esc(c.parents||'no parent yet')}<br><span class="note-text">${esc(c.therapist||'no therapist')}</span></td><td>${esc(licLabel(c.licence))}</td>
       <td>${planSel(c.id)} <input data-ref="${c.id}" placeholder="reference" style="width:110px;font:inherit;padding:6px;border-radius:8px;border:1px solid var(--line)"> <button class="btn" data-rec="${c.id}">Save</button>${['active','lifetime','trial'].includes(c.licence.state)&&!c.licence.cancelled?` <button class="btn" data-cancel="${c.id}">Cancel plan</button>`:''}</td></tr>`).join('')}</table></div>`;
+  sb.rpc('admin_therapist_usage').then(u=>{ if(u.error||!box.isConnected) return; const rows=u.data||[]; const div=document.createElement('div');
+    div.innerHTML=`<h2>Therapist use, last 7 days (${rows.length})</h2>${rows.length?`<div class="admwrap"><table class="adm"><tr><th>Therapist</th><th>Board time</th><th>Evenings &amp; weekends</th><th>Bought</th><th></th></tr>${rows.map(t=>{ const share=t.minutes?Math.round(100*t.after_hours/t.minutes):0, flag=t.minutes>=300&&share>=50;
+      return `<tr><td>${esc(t.name)}<br><span class="note-text">${esc(t.email)} · HPCSA ${esc(t.hpcsa||'–')}</span></td><td>${fmtMin(t.minutes)}<br><span class="note-text">on ${t.days} day${t.days===1?'':'s'}</span></td><td>${fmtMin(t.after_hours)} (${share}%)</td><td>${fmtMin(t.paid_minutes)} used<br><span class="note-text">${fmtMin(t.credit_min)} left</span></td><td>${flag?'<span class="pill" style="color:#b3261e;border-color:#b3261e">Check: mostly after hours</span>':''}</td></tr>`; }).join('')}</table></div>`:'<p class="note-text">No therapist board time yet.</p>'}`;
+    box.appendChild(div); });
   const done=m=>{ toast(m); renderAdmin(); };
   box.querySelectorAll('[data-appr]').forEach(b=>b.onclick=async()=>{ const x=await sb.rpc('admin_review_therapist',{uid:b.dataset.appr,approve:true}); x.error?toast(friendly(x.error)):done('Therapist approved'); });
   box.querySelectorAll('[data-rej]').forEach(b=>b.onclick=async()=>{ if(b.dataset.sure!=='1'){ b.dataset.sure='1'; b.textContent='Tap again to reject'; return; } const x=await sb.rpc('admin_review_therapist',{uid:b.dataset.rej,approve:false}); x.error?toast(friendly(x.error)):done('Therapist rejected'); });
