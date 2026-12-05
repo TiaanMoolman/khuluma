@@ -3793,11 +3793,12 @@ function loadLib(){ return new Promise((res,rej)=>{ if(window.supabase) return r
   const s=document.createElement('script'); s.src='https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.4/dist/umd/supabase.js';
   s.onload=res; s.onerror=rej; document.head.appendChild(s); }); }
 
+let recovering=/type=recovery/.test(location.hash+location.search);   // opened from a "Forgot password" email
 async function start(){
   try{ await loadLib(); }catch(e){ setSync('Offline: changes stay on this device'); return; }   // offline: the board still works
   sb=window.supabase.createClient(CFG.supabaseUrl,CFG.supabaseAnonKey,{auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:true,storageKey:'khuluma.auth'}});
   sb.auth.onAuthStateChange((ev,s)=>{ session=s;
-    if(ev==='PASSWORD_RECOVERY') showAuth('recover');
+    if(ev==='PASSWORD_RECOVERY'){ recovering=true; showAuth('recover'); }
     if(ev==='SIGNED_OUT'){ const was=!!profile; profile=null; kids=[]; A.setRole(''); renderAccount();
       if(was&&$('#auth').hidden){ toast('This device was signed out. Sign in again to keep syncing.'); showAuth('welcome'); } } });
   const {data}=await sb.auth.getSession(); session=data.session; ready=true;
@@ -3824,6 +3825,7 @@ async function myDevices(){ const r=await sb.rpc('my_devices'); return r.error?n
 const ago=d=>{ const m=Math.round((Date.now()-new Date(d))/60000); return m<2?'just now':m<60?m+' min ago':m<1440?Math.round(m/60)+' h ago':Math.round(m/1440)+' days ago'; };
 
 async function afterSignIn(){
+  if(recovering&&session){ showAuth('recover'); return; }
   const inv=LS.get('khuluma.cloud.invite','');
   if(inv){ showAuth('invite'); return; }
   if(!session){ A.setRole(''); if(!localOnly&&!childId) showAuth('welcome'); renderAccount(); return; }
@@ -4119,8 +4121,9 @@ async function renderAuth(screen,o={}){
   }
   if(screen==='recover'){
     body.innerHTML=`${brand}<div class="card"><h1 style="font-size:1.4rem;margin:0 0 4px">Choose a new password</h1>${fld('aPass','New password (at least 8 characters)','password','autocomplete="new-password"')}${err}
-      <div class="btns" style="margin-top:12px"><button class="btn primary" id="aGo">Save password</button></div></div>`;
-    $('#aGo').onclick=async e=>{ busy(e.target,true); const r=await sb.auth.updateUser({password:$('#aPass').value}); busy(e.target,false); if(r.error) return setErr(r.error); toast('Password changed'); await afterSignIn(); };
+      <div class="btns" style="margin-top:12px"><button class="btn primary" id="aGo">Save password</button>${recovering?'':'<button class="linkbtn" id="aBack">Cancel</button>'}</div></div>`;
+    if($('#aBack')) $('#aBack').onclick=()=>{ hideAuth(); applyAccess(); };
+    $('#aGo').onclick=async e=>{ if(($('#aPass').value||'').length<8) return setErr('Use a password of at least 8 characters.'); busy(e.target,true); const r=await sb.auth.updateUser({password:$('#aPass').value}); busy(e.target,false); if(r.error) return setErr(r.error); recovering=false; history.replaceState(null,'',location.pathname); toast('Password changed'); await afterSignIn(); };
   }
   if(screen==='pick'){
     body.innerHTML=`${brand}<div class="card"><h1 style="font-size:1.4rem;margin:0 0 4px">Whose board is this device for?</h1>
@@ -4220,7 +4223,7 @@ async function renderAccount(){
     $('#acIn').onclick=()=>{ $('#settings').hidden=true; showAuth('welcome'); }; return; }
   const k=kid(), ther=profile&&profile.role==='therapist';
   let h=`<div class="card"><h2>Signed in</h2><div class="kid"><span class="who"><b>${esc(profile?.full_name||session.user.email)}</b><span class="note-text" style="margin:0">${esc(session.user.email)} · ${ther?esc(profile.profession||'Therapist'):'Parent'}</span></span>
-    <span class="acts"><button class="btn" id="acName">Change my name</button><button class="btn" id="acOut">Sign out</button></span></div>
+    <span class="acts"><button class="btn" id="acName">Change my name</button><button class="btn" id="acPw">Change password</button><button class="btn" id="acOut">Sign out</button></span></div>
     <div id="acNameBox" hidden><div class="fld"><label for="acNameIn">Your full name (shown to the team and on invites)</label><input id="acNameIn" maxlength="80" value="${esc(profile?.full_name||'')}"></div><div class="btns" style="margin-top:8px"><button class="btn primary" id="acNameSave">Save name</button></div></div>
     <p class="note-text" id="acOutNote" hidden></p></div>${!ther&&acct&&k&&k.role==='parent'?subCard(k):''}
     <div class="card"><h2>This device</h2>${k?`<div class="kid on"><span class="who"><b>${esc(k.name)}’s board</b><span class="note-text" style="margin:0">You are ${roleName(k.role).toLowerCase()} · <span id="syncDot">${esc(syncMsg||'')}</span></span></span><span class="acts"><button class="btn" id="acSync">Sync now</button></span></div>`:
@@ -4258,6 +4261,7 @@ async function renderAccount(){
   el.querySelectorAll('[data-subplan]').forEach(b=>b.onclick=()=>{ $('#settings').hidden=true; showAuth(b.dataset.subplan==='card'?'card':'subscribe',{cid:k.id,plan:(k.licence||{}).plan}); });
   if($('#acAnother')) $('#acAnother').onclick=()=>{ $('#settings').hidden=true; showAuth('addChild'); };
   if($('#admBox')) renderAdmin();
+  $('#acPw').onclick=()=>{ $('#settings').hidden=true; showAuth('recover'); };
   $('#acName').onclick=()=>{ $('#acNameBox').hidden=!$('#acNameBox').hidden; };
   $('#acNameSave').onclick=async e=>{ const n=val('acNameIn'); if(!n) return; busy(e.target,true); let r=await sb.rpc('set_my_name',{n}); if(r.error&&/function/i.test(r.error.message||'')) r=await sb.from('profiles').update({full_name:n}).eq('id',session.user.id); busy(e.target,false);
     if(r.error) return toast(friendly(r.error)); profile=Object.assign({},profile,{full_name:n}); toast('Name saved'); renderAccount(); };
