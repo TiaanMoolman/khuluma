@@ -295,9 +295,9 @@ function renderBoard(){
 function renderNav(){
   const nav=[['back','↩︎','goback'],['core','⭐','core'],['yesno','👍','yesno'],['library','📚','library'],['quick','⚡','quick'],['keyboard','⌨️','keyboard'],['pain','🩹','pain'],['scenes','🖼️','scenes']];
   const sec=section();
-  let h=nav.map(([id,e,k])=>`<button class="nv dwell" data-act="${id==='back'?'back':'go'}" data-id="${id}" aria-current="${id===sec}"><span class="i" aria-hidden="true">${e}</span><span>${esc(ui(k))}</span></button>`).join('');
+  let h=`<button class="nv hold" id="gearNav" aria-label="Carer settings, press and hold"><span class="i" aria-hidden="true">⚙︎</span><span>${esc(ui('hold'))}</span></button>`;
+  h+=nav.map(([id,e,k])=>`<button class="nv dwell" data-act="${id==='back'?'back':'go'}" data-id="${id}" aria-current="${id===sec}"><span class="i" aria-hidden="true">${e}</span><span>${esc(ui(k))}</span></button>`).join('');
   if(settings.restBtn&&(settings.mode==='dwell'||settings.mode==='ipad')) h+=`<button id="restNav" class="nv util dwell" data-act="pause" aria-pressed="${paused}"><span class="i" aria-hidden="true">${paused?'▶️':'😌'}</span><span>${esc(paused?ui('resume'):ui('rest'))}</span></button>`;
-  h+=`<button class="nv hold" id="gearNav" aria-label="Carer settings, press and hold"><span class="i" aria-hidden="true">⚙︎</span><span>${esc(ui('hold'))}</span></button>`;
   $('#nav').innerHTML=h; hold($('#gearNav'),1500,openSettings);
   $('#gearNav').addEventListener('click',()=>toast('Press and hold for 1.5 seconds to open carer settings'));
 }

@@ -118,7 +118,8 @@ button:focus-visible,select:focus-visible,input:focus-visible{outline:3px solid 
   gap:3px;font-weight:600;font-size:clamp(.64rem,1vw,.82rem);line-height:1.1;text-align:center;position:relative;overflow:hidden;padding:3px}
 .nv .i{font-size:clamp(1.15rem,2.5vh,1.65rem);line-height:1}
 .nv[aria-current="true"]{background:var(--accent);color:var(--accent-ink)}
-.nv.hold{background:transparent;box-shadow:none;color:var(--muted);border:2px dashed var(--line);flex:.7}
+.nv.hold{background:transparent;box-shadow:none;color:var(--muted);border:2px dashed var(--line);flex:none;flex-direction:row;gap:6px;min-height:40px;padding:6px 8px;font-size:clamp(.62rem,.9vw,.76rem)}
+.nv.hold .i{font-size:1.05rem}
 .nv.hold::before,#gear2::before,.holdbtn::before{content:"";position:absolute;inset:0;background:var(--accent);opacity:.28;transform-origin:left;transform:scaleX(var(--p,0))}
 
 /* board */
@@ -2918,9 +2919,9 @@ function renderBoard(){
 function renderNav(){
   const nav=[['back','↩︎','goback'],['core','⭐','core'],['yesno','👍','yesno'],['library','📚','library'],['quick','⚡','quick'],['keyboard','⌨️','keyboard'],['pain','🩹','pain'],['scenes','🖼️','scenes']];
   const sec=section();
-  let h=nav.map(([id,e,k])=>`<button class="nv dwell" data-act="${id==='back'?'back':'go'}" data-id="${id}" aria-current="${id===sec}"><span class="i" aria-hidden="true">${e}</span><span>${esc(ui(k))}</span></button>`).join('');
+  let h=`<button class="nv hold" id="gearNav" aria-label="Carer settings, press and hold"><span class="i" aria-hidden="true">⚙︎</span><span>${esc(ui('hold'))}</span></button>`;
+  h+=nav.map(([id,e,k])=>`<button class="nv dwell" data-act="${id==='back'?'back':'go'}" data-id="${id}" aria-current="${id===sec}"><span class="i" aria-hidden="true">${e}</span><span>${esc(ui(k))}</span></button>`).join('');
   if(settings.restBtn&&(settings.mode==='dwell'||settings.mode==='ipad')) h+=`<button id="restNav" class="nv util dwell" data-act="pause" aria-pressed="${paused}"><span class="i" aria-hidden="true">${paused?'▶️':'😌'}</span><span>${esc(paused?ui('resume'):ui('rest'))}</span></button>`;
-  h+=`<button class="nv hold" id="gearNav" aria-label="Carer settings, press and hold"><span class="i" aria-hidden="true">⚙︎</span><span>${esc(ui('hold'))}</span></button>`;
   $('#nav').innerHTML=h; hold($('#gearNav'),1500,openSettings);
   $('#gearNav').addEventListener('click',()=>toast('Press and hold for 1.5 seconds to open carer settings'));
 }
