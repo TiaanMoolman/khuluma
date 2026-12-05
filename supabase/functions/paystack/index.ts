@@ -4,7 +4,7 @@
 import { createClient } from "npm:@supabase/supabase-js@2.49.4";
 
 const PS_KEY = Deno.env.get("PAYSTACK_SECRET_KEY") ?? "";
-const SITE = Deno.env.get("SITE_URL") ?? "https://khuluma-phi.vercel.app/";
+const SITE = Deno.env.get("SITE_URL") ?? "https://www.getkhuluma.com/";
 const PLAN_CODE: Record<string, string> = {
   family_month: Deno.env.get("PAYSTACK_PLAN_MONTH") ?? "PLN_6mjgakzeqmutpix",
   family_year: Deno.env.get("PAYSTACK_PLAN_YEAR") ?? "PLN_d23ax74x30eqppf",
