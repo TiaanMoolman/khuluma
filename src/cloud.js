@@ -141,6 +141,9 @@ function applyAccess(){
       A.setBanner(`Therapist session · ${esc(k.name)} · ${left} min left`); };
     tick(); sessT=setInterval(tick,30000); return; }
   const l=k.licence||{state:'none'};
+  if(stillOpen(l)){ A.setLock(false);
+    A.setBanner(`Subscription cancelled: no more payments. ${esc(k.name)}’s full board stays open until ${fmtD(l.ends)} <button id="pbSub">Restart</button>`);
+    $('#pbSub').onclick=()=>showAuth('subscribe'); return; }
   if(l.state==='trial'&&PAY&&!l.card){ A.setLock(false); const d=daysTo(l.ends);
     A.setBanner(`Free trial: ${d} day${d===1?'':'s'} left. Add your card so ${esc(k.name)}’s board keeps working <button id="pbSub">Add card</button>`);
     $('#pbSub').onclick=()=>goPay(k.id,l.plan||'family_month','trial'); return; }
@@ -153,6 +156,7 @@ function applyAccess(){
   A.setBanner(`${l.state==='none'?'Start a free trial or choose a plan':'The subscription has ended'} to open ${esc(k.name)}’s full board <button id="pbSub">${l.state==='none'?'Start':'Renew'}</button>`);
   $('#pbSub').onclick=()=>showAuth('subscribe');
 }
+const stillOpen=l=>!!(l&&l.cancelled&&l.ends&&new Date(l.ends)>new Date());
 async function refreshAccess(){ if(!sb||!session||!online) return applyAccess(); await loadMe(); applyAccess(); }
 
 function setChild(id){ childId=id||''; if(childId) LS.set('khuluma.cloud.child',childId); else LS.del('khuluma.cloud.child'); st=loadSt(childId); }
@@ -370,6 +374,15 @@ async function renderAuth(screen,o={}){
       <div class="btns" style="margin-top:12px"><button class="btn" id="aBack">Back to sign in</button></div></div>`;
     $('#aBack').onclick=()=>renderAuth(LS.get('khuluma.cloud.invite','')?'invite':'welcome');
   }
+  if(screen==='cancelled'){
+    const tick='<svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" d="m5 12.5 4.5 4.5L19 7.5"/></svg>', who=esc(o.name||'your child');
+    body.innerHTML=`${brand}<div class="card pay-card">
+      <div class="pay-head"><span class="pay-ok">${tick}</span><div><p class="eyebrow">Done</p><h1>Your subscription is cancelled</h1></div></div>
+      <ul class="sub-rows"><li><span>Payments</span><b>Stopped. Nothing more will be charged.</b></li>${o.ends?`<li><span>${who}’s full board</span><b>Open until ${esc(o.ends)}</b></li>`:''}<li><span>After that</span><b>Emergency words stay open</b></li><li><span>Words, photos &amp; recordings</span><b>Kept safely</b></li></ul>
+      <p class="pay-lead" style="margin:0">Changed your mind? You can restart any time in Settings › Account &amp; subscription.</p>
+      <button class="btn primary pay-go" id="aDone">Back to the board</button></div>`;
+    $('#aDone').onclick=()=>{ hideAuth(); applyAccess(); };
+  }
   if(screen==='recover'){
     body.innerHTML=`${brand}<div class="card"><h1 style="font-size:1.4rem;margin:0 0 4px">Choose a new password</h1>${fld('aPass','New password (at least 8 characters)','password','autocomplete="new-password"')}${err}
       <div class="btns" style="margin-top:12px"><button class="btn primary" id="aGo">Save password</button>${recovering?'':'<button class="linkbtn" id="aBack">Cancel</button>'}</div></div>`;
@@ -436,7 +449,7 @@ async function renderAuth(screen,o={}){
 
 // ---------- Account tab ----------
 const roleName=r=>({lead:'Lead therapist',therapist:'Therapist',parent:'Parent'}[r]||r);
-function licLabel(l){ l=l||{state:'none'}; return {trial:'Free trial until '+fmtD(l.ends),active:'Paid until '+fmtD(l.ends),lifetime:'Lifetime plan',
+function licLabel(l){ l=l||{state:'none'}; if(stillOpen(l)) return 'Cancelled: no more payments, board open until '+fmtD(l.ends); if(l.cancelled&&l.state!=='lifetime') return 'Cancelled: subscription ended'; return {trial:'Free trial until '+fmtD(l.ends),active:'Paid until '+fmtD(l.ends),lifetime:'Lifetime plan',
   grace:'Subscription ended: renew now',expired:'Subscription ended',none:'Waiting for the parent to subscribe'}[l.state]||''; }
 function subCard(k){
   const l=k.licence||{state:'none'}, p=plansNow().find(x=>x.id===l.plan), nm=p?esc(p.name.replace(/\s*\(.*\)/,'')):'', price=p?R$(p.price_cents)+(p.period==='year'?' a year':p.period==='month'?' a month':''):'';
@@ -507,8 +520,9 @@ async function renderAccount(){
   if($('#subCancel')) $('#subCancel').onclick=()=>{ $('#subConfirm').hidden=false; $('#subCancel').hidden=true; $('#subConfirm').scrollIntoView({block:'nearest',behavior:'smooth'}); };
   if($('#subKeep')) $('#subKeep').onclick=()=>{ $('#subConfirm').hidden=true; $('#subCancel').hidden=false; };
   if($('#subYes')) $('#subYes').onclick=async e=>{ busy(e.currentTarget,true,'Cancelling…');
-    try{ await payCall('cancel',{child_id:k.id}); toast('Subscription cancelled. No more payments will be taken.'); }catch(x){ busy(e.currentTarget,false); return toast(friendly(x)); }
-    await loadMe(); renderAccount(); applyAccess(); };
+    const btn=e.currentTarget, ends=fmtD((k.licence||{}).ends);
+    try{ await payCall('cancel',{child_id:k.id}); }catch(x){ busy(btn,false); return toast(friendly(x)); }
+    await loadMe(); renderAccount(); applyAccess(); $('#settings').hidden=true; showAuth('cancelled',{name:k.name,ends}); };
   el.querySelectorAll('[data-subplan]').forEach(b=>b.onclick=()=>{ $('#settings').hidden=true; showAuth(b.dataset.subplan==='card'?'card':'subscribe',{cid:k.id,plan:(k.licence||{}).plan}); });
   if($('#acAnother')) $('#acAnother').onclick=()=>{ $('#settings').hidden=true; showAuth('addChild'); };
   if($('#admBox')) renderAdmin();
@@ -555,7 +569,7 @@ async function renderAdmin(){
       <td><button class="btn primary" data-paid="${q.child_id}" data-plan="${q.plan_id}" data-ref="${esc(q.reference||'')}">Mark paid</button></td></tr>`).join('')}</table></div>`:''}
     <h2>Children and plans (${d.children.length})</h2>
     <div class="admwrap"><table class="adm"><tr><th>Child</th><th>Family / therapist</th><th>Plan</th><th>Record a payment</th></tr>${d.children.map(c=>`<tr><td>${esc(c.name)}</td><td>${esc(c.parents||'no parent yet')}<br><span class="note-text">${esc(c.therapist||'no therapist')}</span></td><td>${esc(licLabel(c.licence))}</td>
-      <td>${planSel(c.id)} <input data-ref="${c.id}" placeholder="reference" style="width:110px;font:inherit;padding:6px;border-radius:8px;border:1px solid var(--line)"> <button class="btn" data-rec="${c.id}">Save</button>${['active','lifetime','trial'].includes(c.licence.state)?` <button class="btn" data-cancel="${c.id}">Cancel plan</button>`:''}</td></tr>`).join('')}</table></div>`;
+      <td>${planSel(c.id)} <input data-ref="${c.id}" placeholder="reference" style="width:110px;font:inherit;padding:6px;border-radius:8px;border:1px solid var(--line)"> <button class="btn" data-rec="${c.id}">Save</button>${['active','lifetime','trial'].includes(c.licence.state)&&!c.licence.cancelled?` <button class="btn" data-cancel="${c.id}">Cancel plan</button>`:''}</td></tr>`).join('')}</table></div>`;
   const done=m=>{ toast(m); renderAdmin(); };
   box.querySelectorAll('[data-appr]').forEach(b=>b.onclick=async()=>{ const x=await sb.rpc('admin_review_therapist',{uid:b.dataset.appr,approve:true}); x.error?toast(friendly(x.error)):done('Therapist approved'); });
   box.querySelectorAll('[data-rej]').forEach(b=>b.onclick=async()=>{ if(b.dataset.sure!=='1'){ b.dataset.sure='1'; b.textContent='Tap again to reject'; return; } const x=await sb.rpc('admin_review_therapist',{uid:b.dataset.rej,approve:false}); x.error?toast(friendly(x.error)):done('Therapist rejected'); });
@@ -563,7 +577,9 @@ async function renderAdmin(){
   box.querySelectorAll('[data-rec]').forEach(b=>b.onclick=async()=>{ const id=b.dataset.rec, plan=box.querySelector(`[data-psel="${id}"]`).value, ref=box.querySelector(`[data-ref="${id}"]`).value;
     if(b.dataset.sure!=='1'){ b.dataset.sure='1'; b.textContent='Tap again to confirm'; return; }
     const x=await sb.rpc('admin_record_payment',{cid:id,plan,method:'EFT',ref}); x.error?toast(friendly(x.error)):done('Payment recorded'); });
-  box.querySelectorAll('[data-cancel]').forEach(b=>b.onclick=async()=>{ if(b.dataset.sure!=='1'){ b.dataset.sure='1'; b.textContent='Tap again to cancel'; return; } const x=await sb.rpc('admin_cancel',{cid:b.dataset.cancel}); x.error?toast(friendly(x.error)):done('Plan cancelled'); });
+  box.querySelectorAll('[data-cancel]').forEach(b=>b.onclick=async()=>{ if(b.dataset.sure!=='1'){ b.dataset.sure='1'; b.textContent='Tap again to cancel'; return; } b.disabled=true; b.textContent='Cancelling…';
+    if(PAY){ try{ await payCall('cancel',{child_id:b.dataset.cancel}); return done('Plan cancelled. Paystack will take no more payments.'); }catch(e){ if(!/parent|admin/i.test(e.message||'')){ b.disabled=false; return toast(e.message); } } }
+    const x=await sb.rpc('admin_cancel',{cid:b.dataset.cancel}); x.error?toast(friendly(x.error)):done(PAY?'Plan cancelled in Khuluma. Also cancel the subscription in Paystack › Recurring › Subscriptions.':'Plan cancelled'); });
 }
 async function renderDevices(){
   const box=$('#devBox'); if(!box) return; const d=await myDevices();

@@ -116,7 +116,8 @@ Deno.serve(async (req) => {
       }
       if (ev.event === "invoice.update" && (d.paid === true || d.status === "success")) {   // monthly / yearly renewals
         const code = d.subscription?.subscription_code;
-        const { data: l } = await db.from("licences").select("child_id, plan_id").eq("paystack_sub", code).maybeSingle();
+        const { data: l } = await db.from("licences").select("child_id, plan_id, status").eq("paystack_sub", code).maybeSingle();
+        if (l?.status === "cancelled") { try { await ps("/subscription/disable", "POST", { code, token: d.subscription?.email_token }); } catch (_) { /* already stopped */ } return json({ received: true }); }
         if (l && await logPayment(l.child_id, l.plan_id, d.amount ?? 0, d.transaction?.reference || d.invoice_code)) {
           const p = await planRow(l.plan_id); await addMonths(l.child_id, p?.months ?? 1, l.plan_id);
         }
@@ -154,7 +155,8 @@ Deno.serve(async (req) => {
     }
     if (body.action === "cancel") {
       const cid = body.child_id;
-      if (!(await isParent(user.id, cid))) return json({ error: "Only the child's parent can cancel." }, 403);
+      const { data: me } = await db.from("profiles").select("is_admin").eq("id", user.id).maybeSingle();
+      if (!(await isParent(user.id, cid)) && !me?.is_admin) return json({ error: "Only the child's parent or an admin can cancel." }, 403);
       const { data: l } = await db.from("licences").select("*").eq("child_id", cid).maybeSingle();
       if (l?.paystack_sub) {
         let token = l.paystack_token; if (!token) token = (await ps("/subscription/" + l.paystack_sub)).email_token;
