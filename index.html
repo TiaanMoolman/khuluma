@@ -4082,11 +4082,11 @@ async function renderAuth(screen,o={}){
   }
   if(screen==='card'){
     const k=kid(o.cid)||kid(), p=plansNow().find(x=>x.id===o.plan)||plansNow()[0], l=(k&&k.licence)||{};
-    const who=esc(k?k.name:'your child'), first=fmtD(l.ends)||'in 7 days', every=p.period==='year'?'year':'month', nm=esc(p.name.replace(/\s*\(.*\)/,''));
+    const who=esc(k?k.name:'your child'), TD=(acct&&acct.trial_days)||7, first=fmtD(l.ends)||'in '+TD+' days', every=p.period==='year'?'year':'month', nm=esc(p.name.replace(/\s*\(.*\)/,''));
     const lock='<svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path fill="currentColor" d="M12 2a5 5 0 0 0-5 5v3H6a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-8a2 2 0 0 0-2-2h-1V7a5 5 0 0 0-5-5Zm-3 8V7a3 3 0 1 1 6 0v3H9Z"/></svg>';
     const tick='<svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" d="m5 12.5 4.5 4.5L19 7.5"/></svg>';
     body.innerHTML=`${brand}<div class="card pay-card">
-      <div class="pay-head"><span class="pay-ok">${tick}</span><div><p class="eyebrow">Free trial active</p><h1>${who}’s 7-day trial has started</h1></div></div>
+      <div class="pay-head"><span class="pay-ok">${tick}</span><div><p class="eyebrow">Free trial active</p><h1>${who}’s ${TD}-day trial has started</h1></div></div>
       <p class="pay-lead">Add a card now so ${who}’s board keeps working when the trial ends. You pay nothing today.</p>
       <div class="plan-sum"><div><b>${nm}</b><span>Khuluma for ${who}</span></div><div class="ps-price">${R$(p.price_cents)}<small>/${every}</small></div></div>
       <ol class="pay-steps">
@@ -4165,7 +4165,7 @@ async function renderAuth(screen,o={}){
     const parent=iv.role==='parent';
     const consent=parent?`<label class="chk"><input type="checkbox" id="aConsent"><span>I am ${esc(iv.child)}’s parent or legal guardian. I agree that Khuluma may store ${esc(iv.child)}’s board, photos, recordings and how the board is used, so that the therapy team can set it up and follow progress. I can ask the therapist to remove this at any time.</span></label>`:'';
     const head=`<h1 style="font-size:1.4rem;margin:0 0 6px">${esc(iv.from)} invited you to ${esc(iv.child)}’s Khuluma board</h1>
-      <p class="note-text" style="margin:0">You are joining as ${parent?'a parent':'a therapist on the team'}. ${parent?'Sign in on '+esc(iv.child)+'’s iPad: you only need to do this once. Your therapist’s setup replaces the board on this device. Then choose a plan: the first 7 days are free. Plans: '+planLine()+'.':''}</p>`;
+      <p class="note-text" style="margin:0">You are joining as ${parent?'a parent':'a therapist on the team'}. ${parent?'Sign in on '+esc(iv.child)+'’s iPad: you only need to do this once. Your therapist’s setup replaces the board on this device. Then choose a plan: the first '+((acct&&acct.trial_days)||7)+' days are free. Plans: '+planLine()+'.':''}</p>`;
     const accept=async btn=>{ if(parent&&!$('#aConsent').checked) return setErr('Please tick the consent box first.');
       busy(btn,true); if(!(await registerDevice())){ busy(btn,false); return; }
       const a=await sb.rpc('accept_invite',{t:tok,consent:parent}); busy(btn,false); if(a.error) return setErr(a.error);
