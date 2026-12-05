@@ -444,6 +444,21 @@ html.auth-open #planBar{display:none!important}
 .pay-later{width:100%;padding:13px;border-radius:14px;background:transparent;margin-top:-8px}
 .pay-secure{display:flex;gap:8px;align-items:center;justify-content:center;margin:0;font-size:.8rem;color:var(--muted);text-align:center}
 .pay-secure svg{flex:none;width:14px;height:14px}
+/* subscription card in Account */
+.sub-card{display:grid;gap:14px}
+.sub-top{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap}
+.sub-top h2{margin:0}
+.sub-badge{font-size:.78rem;font-weight:700;letter-spacing:.04em;text-transform:uppercase;padding:4px 10px;border-radius:99px;background:var(--accent-soft);color:var(--accent)}
+.sub-badge.warn{background:color-mix(in srgb,#c2410c 14%,var(--surface));color:#b3401a}
+.sub-rows{list-style:none;margin:0;padding:0;border:1px solid var(--line);border-radius:14px;overflow:hidden}
+.sub-rows li{display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;padding:12px 14px;font-size:.92rem}
+.sub-rows li+li{border-top:1px solid var(--line)}
+.sub-rows span{color:var(--muted)}
+.btn.danger{color:#b3261e;border-color:color-mix(in srgb,#b3261e 45%,var(--line));background:var(--surface)}
+.btn.danger.solid{background:#b3261e;color:#fff;border-color:#b3261e}
+.sub-confirm{border:2px solid color-mix(in srgb,#b3261e 35%,var(--line));background:color-mix(in srgb,#b3261e 5%,var(--surface));border-radius:14px;padding:16px;display:grid;gap:10px}
+.sub-confirm ul{margin:0;padding-left:20px;display:grid;gap:6px;font-size:.92rem;line-height:1.45}
+
 .auth-sheet .brand{margin-bottom:4px}
 
 

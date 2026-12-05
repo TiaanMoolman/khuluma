@@ -435,6 +435,33 @@ async function renderAuth(screen,o={}){
 const roleName=r=>({lead:'Lead therapist',therapist:'Therapist',parent:'Parent'}[r]||r);
 function licLabel(l){ l=l||{state:'none'}; return {trial:'Free trial until '+fmtD(l.ends),active:'Paid until '+fmtD(l.ends),lifetime:'Lifetime plan',
   grace:'Subscription ended: renew now',expired:'Subscription ended',none:'Waiting for the parent to subscribe'}[l.state]||''; }
+function subCard(k){
+  const l=k.licence||{state:'none'}, p=plansNow().find(x=>x.id===l.plan), nm=p?esc(p.name.replace(/\s*\(.*\)/,'')):'', price=p?R$(p.price_cents)+(p.period==='year'?' a year':p.period==='month'?' a month':''):'';
+  const end=fmtD(l.ends), who=esc(k.name);
+  let status='', rows='', acts='', tone='';
+  if(l.state==='lifetime'){ status='Lifetime plan'; tone='ok'; rows=`<li><span>Payments</span><b>Paid in full, nothing more to pay</b></li>`;
+    acts=`<p class="note-text" style="margin:0">There is nothing to cancel: a lifetime plan has no monthly payments.</p>`; }
+  else if(l.cancelled&&(l.state==='trial'||l.state==='active'||l.state==='grace')&&new Date(l.ends)>new Date()){ status='Cancelled'; tone='warn';
+    rows=`<li><span>Payments</span><b>Stopped. No more payments will be taken.</b></li><li><span>Full board open until</span><b>${end}</b></li>`;
+    acts=`<button class="btn primary" data-subplan="plan">Restart subscription</button>`; }
+  else if(l.renews){ status=l.state==='trial'?'Free trial':'Active'; tone='ok';
+    rows=`<li><span>Plan</span><b>${nm} · ${price}</b></li>${l.state==='trial'?`<li><span>Free until</span><b>${end}</b></li><li><span>First payment</span><b>${p?R$(p.price_cents):''} on ${end}</b></li>`:`<li><span>Next payment</span><b>${p?R$(p.price_cents):''} on ${end}</b></li>`}<li><span>Paid with</span><b>Card, through Paystack</b></li>`;
+    acts=`<div class="btns"><button class="btn" data-subplan="plan">Change plan</button><button class="btn danger" id="subCancel">Cancel subscription</button></div>
+      <div class="sub-confirm" id="subConfirm" hidden role="alertdialog" aria-labelledby="subQ">
+        <b id="subQ">Cancel ${who}’s subscription?</b>
+        <ul><li>No more payments will be taken${l.state==='trial'?'. You will not be charged at all.':'.'}</li><li>${who}’s full board stays open until <b>${end}</b>.</li><li>After that, only the emergency words stay open (yes, no, help, stop, toilet, it hurts…).</li><li>You can restart any time. ${who}’s words, photos and recordings are kept.</li></ul>
+        <div class="btns"><button class="btn danger solid" id="subYes">Yes, cancel subscription</button><button class="btn" id="subKeep">Keep my subscription</button></div></div>`; }
+  else if(l.state==='trial'){ status='Free trial'; tone='ok';
+    rows=`<li><span>Free until</span><b>${end}</b></li><li><span>Card</span><b>None added, nothing will be charged</b></li>`;
+    acts=`<p class="note-text" style="margin:0 0 10px">No card is on file, so there is nothing to cancel. If you do nothing, the trial simply ends on ${end}.</p><button class="btn primary" data-subplan="card">Add card to keep the board</button>`; }
+  else if(l.state==='active'){ status='Active'; tone='ok';
+    rows=`<li><span>Plan</span><b>${nm}</b></li><li><span>Paid until</span><b>${end}</b></li><li><span>Renews automatically</span><b>No</b></li>`;
+    acts=`<p class="note-text" style="margin:0">This plan does not renew by itself, so there is nothing to cancel.</p>`; }
+  else { status=l.state==='none'?'No plan yet':'Ended'; tone='warn';
+    rows=`<li><span>Payments</span><b>None</b></li>`;
+    acts=`<button class="btn primary" data-subplan="plan">Choose a plan</button>`; }
+  return `<div class="card sub-card"><div class="sub-top"><h2>${who}’s subscription</h2><span class="sub-badge ${tone}">${status}</span></div><ul class="sub-rows">${rows}</ul>${acts}</div>`;
+}
 async function renderAccount(){
   roleNote(); const el=$('#acct'); if(!el) return;
   if(!configured){ el.innerHTML=`<div class="card"><h2>Accounts</h2><p class="note-text" style="margin:0">Therapist and parent logins are not switched on yet for this copy of Khuluma. The board works on this device without an account.</p></div>`; return; }
@@ -446,7 +473,7 @@ async function renderAccount(){
   let h=`<div class="card"><h2>Signed in</h2><div class="kid"><span class="who"><b>${esc(profile?.full_name||session.user.email)}</b><span class="note-text" style="margin:0">${esc(session.user.email)} · ${ther?esc(profile.profession||'Therapist'):'Parent'}</span></span>
     <span class="acts"><button class="btn" id="acName">Change my name</button><button class="btn" id="acOut">Sign out</button></span></div>
     <div id="acNameBox" hidden><div class="fld"><label for="acNameIn">Your full name (shown to the team and on invites)</label><input id="acNameIn" maxlength="80" value="${esc(profile?.full_name||'')}"></div><div class="btns" style="margin-top:8px"><button class="btn primary" id="acNameSave">Save name</button></div></div>
-    <p class="note-text" id="acOutNote" hidden></p></div>
+    <p class="note-text" id="acOutNote" hidden></p></div>${!ther&&acct&&k&&k.role==='parent'?subCard(k):''}
     <div class="card"><h2>This device</h2>${k?`<div class="kid on"><span class="who"><b>${esc(k.name)}’s board</b><span class="note-text" style="margin:0">You are ${roleName(k.role).toLowerCase()} · <span id="syncDot">${esc(syncMsg||'')}</span></span></span><span class="acts"><button class="btn" id="acSync">Sync now</button></span></div>`:
       `<p class="note-text" style="margin:0">No child’s board is open on this device yet.${ther?' Add a child below, or open one of yours.':''}</p>`}
     ${k&&isTher()?`<label class="chk"><input type="checkbox" id="acDev" ${LS.get('khuluma.cloud.childDevice',false)?'checked':''}><span>This is ${esc(k.name)}’s own device (it records how the board is used for Insights)</span></label>`:''}</div>`;
@@ -465,8 +492,7 @@ async function renderAccount(){
   } else if(!ther&&acct){
     h+=`<div class="card"><h2>${kids.length>1?'Your children':'Subscription'}</h2><div class="slist" style="margin-top:0">${kids.map(c=>`<div class="kid ${c.id===childId?'on':''}"><span class="who"><b>${esc(c.name)}</b><span class="note-text" style="margin:0">${esc(licLabel(c.licence))}</span></span>
       <span class="acts">${c.id===childId?`<button class="btn primary" id="acPlan">${['active','lifetime'].includes((c.licence||{}).state)?'View plan':'Choose a plan'}</button>`:`<button class="btn" data-open="${c.id}">Open on this device</button>`}</span></div>`).join('')}</div>
-      <div class="btns" style="margin-top:10px"><button class="btn" id="acAnother">Add another child</button>${k&&k.role==='parent'&&(k.licence||{}).renews?'<button class="btn" id="acCancel">Cancel subscription</button>':''}</div>
-      ${k&&k.role==='parent'&&(k.licence||{}).renews?'<p class="note-text" style="margin:8px 0 0">Your card is charged automatically. If you cancel, the board stays open until the end of the period you paid for.</p>':''}</div>`;
+      <div class="btns" style="margin-top:10px"><button class="btn" id="acAnother">Add another child</button></div></div>`;
   } else if(kids.length>1){
     h+=`<div class="card"><h2>Your children</h2><div class="slist" style="margin-top:0">${kids.map(c=>`<div class="kid ${c.id===childId?'on':''}"><span class="who"><b>${esc(c.name)}</b></span>${c.id===childId?'':`<button class="btn" data-open="${c.id}">Open on this device</button>`}</div>`).join('')}</div></div>`;
   }
@@ -475,8 +501,12 @@ async function renderAccount(){
   if(profile&&profile.is_admin) h+=`<div class="card"><h2>Admin</h2><div id="admBox"><p class="note-text">Loading…</p></div></div>`;
   el.innerHTML=h;
   if($('#acPlan')) $('#acPlan').onclick=()=>{ $('#settings').hidden=true; showAuth('subscribe'); };
-  if($('#acCancel')) $('#acCancel').onclick=async e=>{ const b=e.target; if(b.dataset.sure!=='1'){ b.dataset.sure='1'; b.textContent='Tap again to cancel'; return; }
-    try{ await payCall('cancel',{child_id:kid().id}); toast('Subscription cancelled. No more payments will be taken.'); }catch(x){ toast(x.message); } await loadMe(); renderAccount(); applyAccess(); };
+  if($('#subCancel')) $('#subCancel').onclick=()=>{ $('#subConfirm').hidden=false; $('#subCancel').hidden=true; $('#subConfirm').scrollIntoView({block:'nearest',behavior:'smooth'}); };
+  if($('#subKeep')) $('#subKeep').onclick=()=>{ $('#subConfirm').hidden=true; $('#subCancel').hidden=false; };
+  if($('#subYes')) $('#subYes').onclick=async e=>{ busy(e.currentTarget,true,'Cancelling…');
+    try{ await payCall('cancel',{child_id:k.id}); toast('Subscription cancelled. No more payments will be taken.'); }catch(x){ busy(e.currentTarget,false); return toast(friendly(x)); }
+    await loadMe(); renderAccount(); applyAccess(); };
+  el.querySelectorAll('[data-subplan]').forEach(b=>b.onclick=()=>{ $('#settings').hidden=true; showAuth(b.dataset.subplan==='card'?'card':'subscribe',{cid:k.id,plan:(k.licence||{}).plan}); });
   if($('#acAnother')) $('#acAnother').onclick=()=>{ $('#settings').hidden=true; showAuth('addChild'); };
   if($('#admBox')) renderAdmin();
   $('#acName').onclick=()=>{ $('#acNameBox').hidden=!$('#acNameBox').hidden; };

@@ -109,3 +109,6 @@ Run `supabase/billing.sql` in the SQL Editor, after `devices.sql`.
 - **Cancelling:** parents cancel under **Account**, and no further payments are taken.
 
 **Going live:** switch Paystack to Live mode and create the two plans again. In Supabase, change the secret to `sk_live_…`, and add the live plan codes as secrets `PAYSTACK_PLAN_MONTH` and `PAYSTACK_PLAN_YEAR`. Finally, set the live webhook URL in Paystack.
+
+### cancel_fix.sql
+Run once in the SQL Editor: a cancelled free trial keeps showing as a trial until its end date.
