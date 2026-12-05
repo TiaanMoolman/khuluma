@@ -38,7 +38,7 @@ window.khulumaCloud={ changed(k){
 // ---------- start ----------
 const inviteParam=new URLSearchParams(location.search).get('invite');
 if(inviteParam){ LS.set('khuluma.cloud.invite',inviteParam); try{ const u=new URL(location.href); u.searchParams.delete('invite'); history.replaceState(null,'',u.pathname+u.search+u.hash); }catch(e){} }
-if(enabled) start();
+if(enabled) start().finally(()=>{ if($('#auth').hidden) window.khulumaAuthReady&&khulumaAuthReady(); }); else window.khulumaAuthReady&&khulumaAuthReady();
 
 function loadLib(){ return new Promise((res,rej)=>{ if(window.supabase) return res();
   const s=document.createElement('script'); s.src='https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.4/dist/umd/supabase.js';
@@ -252,8 +252,8 @@ const pName=id=>{ const p=plansNow().find(x=>x.id===id)||plansNow()[0]; return p
 function planCards(sel){ const m=plansNow().find(x=>x.period==='month');
   const save=p=>!m||p.period==='month'?'':p.period==='year'?`<span class="pill">Save ${R$(m.price_cents*12-p.price_cents)}</span>`:'<span class="pill">Pay once, use for life</span>';
   return `<div class="plans">${plansNow().map(p=>`<button class="plan" data-plan="${p.id}" aria-pressed="${p.id===sel}"><span>${esc(p.name)}</span><b>${R$(p.price_cents)}</b><span class="note-text" style="margin:0">${perTxt(p)}</span>${save(p)}</button>`).join('')}</div>`; }
-function showAuth(screen,opts){ $('#auth').hidden=false; document.documentElement.classList.add('auth-open'); renderAuth(screen,opts||{}); }
-function hideAuth(){ $('#auth').hidden=true; document.documentElement.classList.remove('auth-open'); }
+function showAuth(screen,opts){ $('#auth').hidden=false; window.khulumaAuthReady&&khulumaAuthReady(); document.documentElement.classList.add('auth-open'); renderAuth(screen,opts||{}); }
+function hideAuth(){ $('#auth').hidden=true; window.khulumaAuthReady&&khulumaAuthReady(); document.documentElement.classList.remove('auth-open'); }
 const brand=`<div class="brand"><span class="bubble-logo">K</span><b>Khuluma</b></div>`;
 const friendly=m=>{ m=String(m&&m.message||m||'');
   if(/Invalid login/i.test(m)) return 'That email or password is not right.';

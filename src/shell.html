@@ -1,3 +1,12 @@
+<script>
+/* Hide the board until sign-in is checked when this device has no sign-in yet, so the board does not flash before the sign-in page */
+(function(){ try{ var q=location.search, l=localStorage;
+  if(/[?&](start|invite)=/.test(q)||(!l.getItem('khuluma.auth')&&!l.getItem('khuluma.cloud.local'))){
+    document.documentElement.classList.add('auth-pending'); setTimeout(function(){ document.documentElement.classList.remove('auth-pending'); },6000); }
+}catch(e){} })();
+window.khulumaAuthReady=function(){ document.documentElement.classList.remove('auth-pending'); };
+</script>
+<style>html.auth-pending #app,html.auth-pending #planBar{visibility:hidden}</style>
 <title>Khuluma AAC</title>
 <meta name="claude:viewport-fit-sides" content="cover">
 <meta name="apple-mobile-web-app-capable" content="yes">
