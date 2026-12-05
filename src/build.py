@@ -10,5 +10,8 @@ page=r('shell.html').replace('//@@VOCAB@@',r('vocab.js')+'\n'+r('adv.js')+'\n'+r
 doc=('<!doctype html>\n<html lang="en">\n<head>\n<meta charset="utf-8">\n'
      '<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">\n'
      '<meta name="theme-color" content="#1d6b57">\n</head>\n<body>\n'+page+'\n</body>\n</html>\n')
-open(os.path.join(here,'..','index.html'),'w',encoding='utf-8').write(doc)
-print('index.html rebuilt', 'with accounts' if cfg.get('supabaseUrl') else '(accounts not configured)')
+os.makedirs(os.path.join(here,'..','app'),exist_ok=True)
+open(os.path.join(here,'..','app','index.html'),'w',encoding='utf-8').write(doc)
+pub=json.dumps({'url':cfg.get('supabaseUrl',''),'key':cfg.get('supabaseAnonKey','')})
+open(os.path.join(here,'..','index.html'),'w',encoding='utf-8').write(r('landing.html').replace('//@@PUBCFG@@',pub))
+print('app/index.html and landing index.html rebuilt', 'with accounts' if cfg.get('supabaseUrl') else '(accounts not configured)')

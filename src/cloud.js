@@ -75,11 +75,13 @@ async function registerDevice(){
 async function myDevices(){ const r=await sb.rpc('my_devices'); return r.error?null:r.data; }
 const ago=d=>{ const m=Math.round((Date.now()-new Date(d))/60000); return m<2?'just now':m<60?m+' min ago':m<1440?Math.round(m/60)+' h ago':Math.round(m/1440)+' days ago'; };
 
+function startParam(){ try{ const u=new URL(location.href), v=u.searchParams.get('start'); if(!v) return '';   // links from the landing page
+  u.searchParams.delete('start'); history.replaceState(null,'',u.pathname+u.search+u.hash); return v==='parent'?'signupParent':v==='therapist'?'signup':''; }catch(e){ return ''; } }
 async function afterSignIn(){
   if(recovering&&session){ showAuth('recover'); return; }
   const inv=LS.get('khuluma.cloud.invite','');
   if(inv){ showAuth('invite'); return; }
-  if(!session){ A.setRole(''); if(!localOnly&&!childId) showAuth('welcome'); renderAccount(); return; }
+  if(!session){ A.setRole(''); const st=startParam(); if(st) showAuth(st); else if(!localOnly&&!childId) showAuth('welcome'); renderAccount(); return; }
   if(!(await registerDevice())) return;
   await loadMe(); if(PAY) await payReturn();
   if(childId&&!kid()){ if(kids.length||online){ toast('This device no longer has access to that child’s board.'); setChild(''); } }
