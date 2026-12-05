@@ -111,7 +111,7 @@ if(childId&&kid()) A.setRole(uiRole());
 // ---------- subscriptions and therapist sessions ----------
 // ---------- card payments (Paystack, through the Supabase function "paystack") ----------
 const PAY=CFG.pay==='paystack';
-async function payCall(action,body){ const r=await fetch(CFG.supabaseUrl+'/functions/v1/paystack',{method:'POST',headers:{'Content-Type':'application/json',apikey:CFG.supabaseAnonKey,Authorization:'Bearer '+(session&&session.access_token||'')},body:JSON.stringify(Object.assign({action},body||{}))});
+async function payCall(action,body){ const r=await fetch(CFG.supabaseUrl+'/functions/v1/'+(CFG.payFn||'paystack'),{method:'POST',headers:{'Content-Type':'application/json',apikey:CFG.supabaseAnonKey,Authorization:'Bearer '+(session&&session.access_token||'')},body:JSON.stringify(Object.assign({action},body||{}))});
   const j=await r.json().catch(()=>({error:'No answer from the payment service'})); if(!r.ok||j.error) throw new Error(j.error||'Payment service error'); return j; }
 let payBroken=false;   // if card payments are not reachable, fall back to EFT so nobody gets stuck
 async function goPay(cid,plan,mode){ try{ toast('Opening the secure Paystack payment page…'); const r=await payCall('start',{child_id:cid,plan_id:plan,mode}); location.href=r.url; }
