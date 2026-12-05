@@ -1,5 +1,6 @@
 {
   "supabaseUrl": "https://nqwjfinmgpnpzqrtzzss.supabase.co",
   "supabaseAnonKey": "sb_publishable_yWGsWqBJdyRLDxQRCn-X6A_IWmAAaA8",
-  "siteUrl": "https://khuluma-phi.vercel.app/"
+  "siteUrl": "https://khuluma-phi.vercel.app/",
+  "pay": "paystack"
 }

@@ -113,8 +113,9 @@ if(childId&&kid()) A.setRole(uiRole());
 const PAY=CFG.pay==='paystack';
 async function payCall(action,body){ const r=await fetch(CFG.supabaseUrl+'/functions/v1/paystack',{method:'POST',headers:{'Content-Type':'application/json',apikey:CFG.supabaseAnonKey,Authorization:'Bearer '+(session&&session.access_token||'')},body:JSON.stringify(Object.assign({action},body||{}))});
   const j=await r.json().catch(()=>({error:'No answer from the payment service'})); if(!r.ok||j.error) throw new Error(j.error||'Payment service error'); return j; }
+let payBroken=false;   // if card payments are not reachable, fall back to EFT so nobody gets stuck
 async function goPay(cid,plan,mode){ try{ toast('Opening the secure Paystack payment page…'); const r=await payCall('start',{child_id:cid,plan_id:plan,mode}); location.href=r.url; }
-  catch(e){ toast(e.message); } }
+  catch(e){ if(/fetch|NetworkError|service|not found|PAYSTACK_SECRET_KEY|404/i.test(e.message||'')){ payBroken=true; toast('Card payments are not available right now. You can pay by EFT.'); if(mode!=='trial') showAuth('pay',{plan}); else { hideAuth(); applyAccess(); } } else toast(e.message); } }
 async function payReturn(){ const u=new URL(location.href), ref=u.searchParams.get('reference')||u.searchParams.get('trxref'); if(!u.searchParams.get('paid')||!ref) return;
   ['paid','reference','trxref'].forEach(k=>u.searchParams.delete(k)); history.replaceState(null,'',u.pathname+u.search+u.hash);
   try{ const r=await payCall('verify',{reference:ref}); toast(r.status==='success'?'Payment received. Thank you!':'The payment was not completed.'); }catch(e){ toast(e.message); }
@@ -332,7 +333,7 @@ async function renderAuth(screen,o={}){
     $('#aCard').onclick=()=>goPay(k.id,p.id,'trial'); $('#aLater').onclick=()=>{ hideAuth(); applyAccess(); };
   }
   if(screen==='pay'){
-    if(PAY){ const kk=kid(); if(kk) return goPay(kk.id,o.plan,'now'); }
+    if(PAY&&!payBroken){ const kk=kid(); if(kk) return goPay(kk.id,o.plan,'now'); }
     const k=kid(), p=(acct.plans||[]).find(x=>x.id===o.plan); if(!k||!p){ hideAuth(); return; }
     const ref=('KH-'+k.name.replace(/[^A-Za-z]/g,'').slice(0,8)+'-'+k.id.slice(0,4)).toUpperCase();
     if(CFG.payUrl){ location.href=CFG.payUrl+'?child='+encodeURIComponent(k.id)+'&plan='+encodeURIComponent(p.id); return; }
