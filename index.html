@@ -3801,7 +3801,7 @@ async function start(){
     if(ev==='PASSWORD_RECOVERY'){ recovering=true; showAuth('recover'); }
     if(ev==='SIGNED_OUT'){ const was=!!profile; profile=null; kids=[]; A.setRole(''); renderAccount();
       if(was&&$('#auth').hidden){ toast('This device was signed out. Sign in again to keep syncing.'); showAuth('welcome'); } } });
-  const {data}=await sb.auth.getSession(); session=data.session; ready=true;
+  const {data}=await sb.auth.getSession(); session=data.session; ready=true; await loadPublic();
   window.addEventListener('online',()=>{ online=true; push().then(()=>pull()); });
   window.addEventListener('offline',()=>{ online=false; setSync('Offline: changes are kept and sync later'); });
   document.addEventListener('visibilitychange',()=>{ if(!document.hidden&&Date.now()-lastPull>30000) pull(); });
@@ -3972,7 +3972,10 @@ async function pull(force){
 function planLine(){ const ps=(acct&&acct.plans)||[{name:'Monthly',price_cents:14900,period:'month'},{name:'Yearly',price_cents:149000,period:'year'},{name:'Lifetime',price_cents:399900,period:'lifetime'}];
   return ps.map(p=>R$(p.price_cents)+(p.period==='month'?' a month':p.period==='year'?' a year':' once-off for life')).join(', or '); }
 const DEF_PLANS=[{id:'family_month',name:'Monthly',price_cents:14900,period:'month'},{id:'family_year',name:'Yearly (2 months free)',price_cents:149000,period:'year'},{id:'family_life',name:'Lifetime (once-off)',price_cents:399900,period:'lifetime'}];
-const plansNow=()=>(acct&&acct.plans&&acct.plans.length?acct.plans:DEF_PLANS);
+let pub=LS.get('khuluma.cloud.pub',null);   // plans and trial length, readable before signing in
+async function loadPublic(){ try{ const r=await sb.rpc('public_info'); if(!r.error&&r.data){ pub=r.data; LS.set('khuluma.cloud.pub',pub); } }catch(e){} }
+const trialDays=()=>(pub&&pub.trial_days)||trialDays();
+const plansNow=()=>(acct&&acct.plans&&acct.plans.length?acct.plans:pub&&pub.plans&&pub.plans.length?pub.plans:DEF_PLANS);
 const perTxt=p=>p.period==='month'?'per month':p.period==='year'?'per year':'once-off';
 const pName=id=>{ const p=plansNow().find(x=>x.id===id)||plansNow()[0]; return p.name.replace(/\s*\(.*\)/,'')+' '+R$(p.price_cents); };
 function planCards(sel){ const m=plansNow().find(x=>x.period==='month');
@@ -4028,7 +4031,7 @@ async function renderAuth(screen,o={}){
       else renderAuth('checkEmail',{email:val('aEmail')}); };
   }
   if(screen==='signupParent'){
-    const days=(acct&&acct.trial_days)||7;
+    const days=trialDays();
     const sel=o.plan||LS.get('khuluma.cloud.plan','family_month');
     body.innerHTML=`${brand}<div class="card"><h1 style="font-size:1.4rem;margin:0 0 4px">Start your ${days}-day free trial</h1>
       <p class="note-text" style="margin:0">Choose your plan. The first ${days} days are free; your plan starts after that. You can change or cancel before the trial ends.</p>
@@ -4057,11 +4060,11 @@ async function renderAuth(screen,o={}){
       if(life&&PAY){ await loadMe(); await openChild(r.data.id,{replace:true,copyLocal:true}); return goPay(r.data.id,plan,'now'); }
       const tr=await sb.rpc('start_trial',{cid:r.data.id,plan:life?'family_month':plan});
       await loadMe(); await openChild(r.data.id,{replace:true,copyLocal:true});
-      if(!tr.error){ if(PAY) return showAuth('card',{cid:r.data.id,plan}); toast('Your '+((acct&&acct.trial_days)||7)+'-day free trial has started.'); } };
+      if(!tr.error){ if(PAY) return showAuth('card',{cid:r.data.id,plan}); toast('Your '+(trialDays())+'-day free trial has started.'); } };
   }
   if(screen==='subscribe'){
     await loadMe(); const k=kid(); if(!k||!acct){ hideAuth(); return; }
-    const l=k.licence||{state:'none'}, canTrial=l.state==='none'&&!(acct.profile||{}).trial_used, days=acct.trial_days||7;
+    const l=k.licence||{state:'none'}, canTrial=l.state==='none'&&!(acct.profile||{}).trial_used, days=trialDays();
     const sel=o.plan||l.plan||LS.get('khuluma.cloud.plan','family_month');
     const per=p=>p.period==='month'?'per month':p.period==='year'?'per year':'once-off';
     const save=p=>{ const m=(acct.plans||[]).find(x=>x.period==='month'); if(!m||p.period==='month') return '';
@@ -4082,7 +4085,7 @@ async function renderAuth(screen,o={}){
   }
   if(screen==='card'){
     const k=kid(o.cid)||kid(), p=plansNow().find(x=>x.id===o.plan)||plansNow()[0], l=(k&&k.licence)||{};
-    const who=esc(k?k.name:'your child'), TD=(acct&&acct.trial_days)||7, first=fmtD(l.ends)||'in '+TD+' days', every=p.period==='year'?'year':'month', nm=esc(p.name.replace(/\s*\(.*\)/,''));
+    const who=esc(k?k.name:'your child'), TD=trialDays(), first=fmtD(l.ends)||'in '+TD+' days', every=p.period==='year'?'year':'month', nm=esc(p.name.replace(/\s*\(.*\)/,''));
     const lock='<svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path fill="currentColor" d="M12 2a5 5 0 0 0-5 5v3H6a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-8a2 2 0 0 0-2-2h-1V7a5 5 0 0 0-5-5Zm-3 8V7a3 3 0 1 1 6 0v3H9Z"/></svg>';
     const tick='<svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" d="m5 12.5 4.5 4.5L19 7.5"/></svg>';
     body.innerHTML=`${brand}<div class="card pay-card">
@@ -4165,7 +4168,7 @@ async function renderAuth(screen,o={}){
     const parent=iv.role==='parent';
     const consent=parent?`<label class="chk"><input type="checkbox" id="aConsent"><span>I am ${esc(iv.child)}’s parent or legal guardian. I agree that Khuluma may store ${esc(iv.child)}’s board, photos, recordings and how the board is used, so that the therapy team can set it up and follow progress. I can ask the therapist to remove this at any time.</span></label>`:'';
     const head=`<h1 style="font-size:1.4rem;margin:0 0 6px">${esc(iv.from)} invited you to ${esc(iv.child)}’s Khuluma board</h1>
-      <p class="note-text" style="margin:0">You are joining as ${parent?'a parent':'a therapist on the team'}. ${parent?'Sign in on '+esc(iv.child)+'’s iPad: you only need to do this once. Your therapist’s setup replaces the board on this device. Then choose a plan: the first '+((acct&&acct.trial_days)||7)+' days are free. Plans: '+planLine()+'.':''}</p>`;
+      <p class="note-text" style="margin:0">You are joining as ${parent?'a parent':'a therapist on the team'}. ${parent?'Sign in on '+esc(iv.child)+'’s iPad: you only need to do this once. Your therapist’s setup replaces the board on this device. Then choose a plan: the first '+(trialDays())+' days are free. Plans: '+planLine()+'.':''}</p>`;
     const accept=async btn=>{ if(parent&&!$('#aConsent').checked) return setErr('Please tick the consent box first.');
       busy(btn,true); if(!(await registerDevice())){ busy(btn,false); return; }
       const a=await sb.rpc('accept_invite',{t:tok,consent:parent}); busy(btn,false); if(a.error) return setErr(a.error);
