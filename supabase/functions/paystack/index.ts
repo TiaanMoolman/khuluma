@@ -1,6 +1,6 @@
 // Khuluma AAC – Paystack payments (Supabase Edge Function "paystack").
 // Deploy with "Verify JWT" switched OFF: Paystack's webhook has no Supabase login. The app's own calls are checked below.
-// Secrets (Edge Functions › Secrets): PAYSTACK_SECRET_KEY. Optional: PAYSTACK_PLAN_MONTH, PAYSTACK_PLAN_YEAR, SITE_URL.
+// Secrets (Edge Functions › Secrets): PAYSTACK_SECRET_KEY, and PAYSTACK_WEBHOOK_SECRET if Paystack shows a webhook signing secret. Optional: PAYSTACK_PLAN_MONTH, PAYSTACK_PLAN_YEAR, SITE_URL.
 import { createClient } from "npm:@supabase/supabase-js@2.49.4";
 
 const PS_KEY = Deno.env.get("PAYSTACK_SECRET_KEY") ?? "";
@@ -83,7 +83,10 @@ Deno.serve(async (req) => {
   // ---------- Paystack webhook ----------
   const sig = req.headers.get("x-paystack-signature");
   if (sig) {
-    if ((await hmac512(PS_KEY, raw)) !== sig) return json({ error: "bad signature" }, 401);
+    // Paystack signs webhooks with the secret key, or with a separate webhook signing secret on newer accounts
+    const WH = Deno.env.get("PAYSTACK_WEBHOOK_SECRET");
+    const okSig = (await hmac512(PS_KEY, raw)) === sig || (WH ? (await hmac512(WH, raw)) === sig : false);
+    if (!okSig) return json({ error: "bad signature" }, 401);
     const ev = JSON.parse(raw), d = ev.data || {};
     try {
       if (ev.event === "charge.success") await handleCharge(d);
