@@ -42,6 +42,17 @@ async function logPayment(cid: string | null, planId: string | null, cents: numb
   return true;
 }
 
+// the same parent email may still have a subscription from a child that was deleted or a test: stop those first
+async function clearOldSubs(cust: string) {
+  const c = await ps("/customer/" + encodeURIComponent(cust));
+  for (const sub of c.subscriptions || []) {
+    if (!["active", "non-renewing", "attention"].includes(sub.status)) continue;
+    const { data: used } = await db.from("licences").select("child_id").eq("paystack_sub", sub.subscription_code).neq("status", "cancelled").maybeSingle();
+    if (used) continue;   // still belongs to another of this parent's children
+    try { await ps("/subscription/disable", "POST", { code: sub.subscription_code, token: sub.email_token }); } catch (_) { /* already stopped */ }
+  }
+}
+
 // a successful card payment (from the webhook or when the parent comes back to Khuluma)
 async function handleCharge(t: any) {
   let meta = t.metadata || {}; if (typeof meta === "string") { try { meta = JSON.parse(meta); } catch { meta = {}; } }
@@ -56,10 +67,18 @@ async function handleCharge(t: any) {
     await addMonths(cid, p?.months ?? 1, planId, { paystack_customer: cust, card_on_file: true });
   } else if (kind === "trial_card") {
     try { await ps("/refund", "POST", { transaction: t.reference }); } catch (_) { /* refund can be done by hand in Paystack */ }
+    // remember the card first, so the parent sees it even if setting up the subscription needs a retry
+    await db.from("licences").update({ plan_id: planId, provider: "paystack", paystack_customer: cust, card_on_file: true, updated_at: new Date().toISOString() }).eq("child_id", cid);
     const { data: l } = await db.from("licences").select("trial_ends").eq("child_id", cid).maybeSingle();
     const start = l?.trial_ends && new Date(l.trial_ends) > new Date() ? l.trial_ends : new Date(Date.now() + 3600000).toISOString();
-    const sub = await ps("/subscription", "POST", { customer: cust, plan: PLAN_CODE[planId], authorization: auth, start_date: start });
-    await db.from("licences").update({ plan_id: planId, provider: "paystack", paystack_customer: cust, paystack_sub: sub.subscription_code, paystack_token: sub.email_token, card_on_file: true, updated_at: new Date().toISOString() }).eq("child_id", cid);
+    try {
+      await clearOldSubs(cust);
+      const sub = await ps("/subscription", "POST", { customer: cust, plan: PLAN_CODE[planId], authorization: auth, start_date: start });
+      await db.from("licences").update({ paystack_sub: sub.subscription_code, paystack_token: sub.email_token, updated_at: new Date().toISOString() }).eq("child_id", cid);
+    } catch (e) {
+      await db.from("payments").delete().eq("reference", t.reference).eq("method", "paystack");   // allow a retry
+      throw e;
+    }
   }
   return "ok";
 }
