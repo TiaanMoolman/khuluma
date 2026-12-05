@@ -223,8 +223,8 @@ const pName=id=>{ const p=plansNow().find(x=>x.id===id)||plansNow()[0]; return p
 function planCards(sel){ const m=plansNow().find(x=>x.period==='month');
   const save=p=>!m||p.period==='month'?'':p.period==='year'?`<span class="pill">Save ${R$(m.price_cents*12-p.price_cents)}</span>`:'<span class="pill">Pay once, use for life</span>';
   return `<div class="plans">${plansNow().map(p=>`<button class="plan" data-plan="${p.id}" aria-pressed="${p.id===sel}"><span>${esc(p.name)}</span><b>${R$(p.price_cents)}</b><span class="note-text" style="margin:0">${perTxt(p)}</span>${save(p)}</button>`).join('')}</div>`; }
-function showAuth(screen,opts){ $('#auth').hidden=false; renderAuth(screen,opts||{}); }
-function hideAuth(){ $('#auth').hidden=true; }
+function showAuth(screen,opts){ $('#auth').hidden=false; document.documentElement.classList.add('auth-open'); renderAuth(screen,opts||{}); }
+function hideAuth(){ $('#auth').hidden=true; document.documentElement.classList.remove('auth-open'); }
 const brand=`<div class="brand"><span class="bubble-logo">K</span><b>Khuluma</b></div>`;
 const friendly=m=>{ m=String(m&&m.message||m||'');
   if(/Invalid login/i.test(m)) return 'That email or password is not right.';
@@ -326,11 +326,27 @@ async function renderAuth(screen,o={}){
   }
   if(screen==='card'){
     const k=kid(o.cid)||kid(), p=plansNow().find(x=>x.id===o.plan)||plansNow()[0], l=(k&&k.licence)||{};
-    body.innerHTML=`${brand}<div class="card"><h1 style="font-size:1.4rem;margin:0 0 4px">Your free trial has started</h1>
-      <p class="note-text" style="margin:0">Add your card so ${esc(k?k.name:'your child')}’s board keeps working after the trial. Paystack checks the card with R1, which is refunded straight away.</p>
-      <div class="invite-link" style="user-select:text"><b>Today:</b> R0<br><b>${fmtD(l.ends)||'After 7 days'}:</b> ${R$(p.price_cents)}, then ${p.period==='year'?'every year':'every month'}<br>Cancel any time in Account.</div>
-      ${err}<div class="btns" style="margin-top:12px"><button class="btn primary" id="aCard">Add card securely with Paystack</button><button class="linkbtn" id="aLater">Later</button></div></div>`;
-    $('#aCard').onclick=()=>goPay(k.id,p.id,'trial'); $('#aLater').onclick=()=>{ hideAuth(); applyAccess(); };
+    const who=esc(k?k.name:'your child'), first=fmtD(l.ends)||'in 7 days', every=p.period==='year'?'year':'month', nm=esc(p.name.replace(/\s*\(.*\)/,''));
+    const lock='<svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path fill="currentColor" d="M12 2a5 5 0 0 0-5 5v3H6a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-8a2 2 0 0 0-2-2h-1V7a5 5 0 0 0-5-5Zm-3 8V7a3 3 0 1 1 6 0v3H9Z"/></svg>';
+    const tick='<svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" d="m5 12.5 4.5 4.5L19 7.5"/></svg>';
+    body.innerHTML=`${brand}<div class="card pay-card">
+      <div class="pay-head"><span class="pay-ok">${tick}</span><div><p class="eyebrow">Free trial active</p><h1>${who}’s 7-day trial has started</h1></div></div>
+      <p class="pay-lead">Add a card now so ${who}’s board keeps working when the trial ends. You pay nothing today.</p>
+      <div class="plan-sum"><div><b>${nm}</b><span>Khuluma for ${who}</span></div><div class="ps-price">${R$(p.price_cents)}<small>/${every}</small></div></div>
+      <ol class="pay-steps">
+        <li class="now"><span class="dot"></span><div><b>Today</b><span>Trial starts, full board unlocked</span></div><em>R0</em></li>
+        <li><span class="dot"></span><div><b>${first}</b><span>First payment, then every ${every}</span></div><em>${R$(p.price_cents)}</em></li>
+      </ol>
+      <ul class="pay-assure">
+        <li>${tick}<span>Cancel any time in Account. Cancel before ${first} and you pay nothing.</span></li>
+        <li>${tick}<span>Paystack checks your card with R1 and refunds it straight away.</span></li>
+      </ul>
+      ${err}
+      <button class="btn primary pay-go" id="aCard">${lock}<span>Add card securely</span></button>
+      <button class="btn pay-later" id="aLater">Remind me later</button>
+      <p class="pay-secure">${lock}<span>Payments are processed by <b>Paystack</b>. Khuluma never sees or stores your card number.</span></p>
+    </div>`;
+    $('#aCard').onclick=e=>{ busy(e.currentTarget,true,'Opening Paystack…'); goPay(k.id,p.id,'trial'); }; $('#aLater').onclick=()=>{ hideAuth(); applyAccess(); };
   }
   if(screen==='pay'){
     if(PAY&&!payBroken){ const kk=kid(); if(kk) return goPay(kk.id,o.plan,'now'); }

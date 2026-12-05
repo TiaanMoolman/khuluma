@@ -412,6 +412,39 @@ textarea{font:inherit;width:100%;min-height:140px;border-radius:10px;border:1px 
 .pill{display:inline-block;font-size:.75rem;font-weight:700;letter-spacing:.04em;text-transform:uppercase;padding:3px 8px;border-radius:99px;background:var(--surface);border:1px solid var(--line);color:var(--muted)}
 .invite-link{font-family:ui-monospace,monospace;font-size:.82rem;word-break:break-all;background:var(--bg);border-radius:10px;padding:10px;margin-top:8px;user-select:all}
 #syncDot{font-size:.8rem;color:var(--muted)}
+/* card-on-file screen */
+html.auth-open #planBar{display:none!important}
+.pay-card{padding:clamp(20px,4vw,32px);display:grid;gap:18px;box-shadow:0 1px 2px rgba(16,40,34,.04),0 12px 32px rgba(16,40,34,.08)}
+.pay-card h1{font:700 clamp(1.3rem,3.2vw,1.6rem)/1.2 Lexend,system-ui,sans-serif;margin:2px 0 0;text-wrap:balance}
+.pay-head{display:flex;gap:14px;align-items:center}
+.pay-ok{flex:none;width:44px;height:44px;border-radius:50%;background:var(--accent-soft);color:var(--accent);display:grid;place-items:center}
+.pay-ok svg{width:22px;height:22px}
+.eyebrow{margin:0;font-size:.75rem;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--accent)}
+.pay-lead{margin:0;color:var(--muted);line-height:1.5}
+.plan-sum{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:16px 18px;border-radius:14px;background:var(--accent-soft);border:1px solid color-mix(in srgb,var(--accent) 25%,transparent)}
+.plan-sum div:first-child{display:grid;gap:2px;min-width:0}
+.plan-sum b{font-size:1.05rem}
+.plan-sum span{font-size:.88rem;color:var(--muted)}
+.ps-price{font:700 1.5rem Lexend,system-ui,sans-serif;color:var(--ink);white-space:nowrap}
+.ps-price small{font:500 .85rem system-ui,sans-serif;color:var(--muted);margin-left:2px}
+.pay-steps{list-style:none;margin:0;padding:0;display:grid;gap:0;position:relative}
+.pay-steps li{display:grid;grid-template-columns:20px 1fr auto;gap:12px;align-items:start;padding:10px 0;position:relative}
+.pay-steps li:not(:last-child)::after{content:"";position:absolute;left:9px;top:28px;bottom:-10px;width:2px;background:var(--line)}
+.pay-steps .dot{width:12px;height:12px;margin:5px 4px;border-radius:50%;border:2px solid var(--line);background:var(--surface);position:relative;z-index:1}
+.pay-steps li.now .dot{border-color:var(--accent);background:var(--accent)}
+.pay-steps li div{display:grid;gap:2px}
+.pay-steps li span{font-size:.88rem;color:var(--muted)}
+.pay-steps em{font-style:normal;font-weight:700;font-variant-numeric:tabular-nums}
+.pay-assure{list-style:none;margin:0;padding:14px 0 0;border-top:1px solid var(--line);display:grid;gap:8px}
+.pay-assure li{display:flex;gap:10px;align-items:flex-start;font-size:.9rem;line-height:1.45}
+.pay-assure svg{flex:none;color:var(--accent);margin-top:2px}
+.pay-card .err:empty{display:none}
+.pay-go{display:flex;align-items:center;justify-content:center;gap:10px;width:100%;padding:16px;font-size:1.05rem;border-radius:14px}
+.pay-later{width:100%;padding:13px;border-radius:14px;background:transparent;margin-top:-8px}
+.pay-secure{display:flex;gap:8px;align-items:center;justify-content:center;margin:0;font-size:.8rem;color:var(--muted);text-align:center}
+.pay-secure svg{flex:none;width:14px;height:14px}
+.auth-sheet .brand{margin-bottom:4px}
+
 
 /* classic buttons: word on top, big picture below, raised key with a soft word-class tint */
 #app.ts-classic .tile{grid-template-rows:auto minmax(0,1fr);border-radius:10px;
