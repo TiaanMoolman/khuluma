@@ -114,4 +114,4 @@ Run `supabase/billing.sql` in the SQL Editor, after `devices.sql`.
 Run once in the SQL Editor: a cancelled free trial keeps showing as a trial until its end date.
 
 ### therapist_hours.sql
-Therapists get free board time each day (app_settings therapist_free_min, default 120), counted on the server in 5-minute steps across all their children. Extra time is sold as hour packs (table hour_packs) through the payment function. Admin sees 7-day use per therapist with an after-hours flag.
+Therapists get free board time each day (app_settings therapist_free_min, default 60), counted on the server in 5-minute steps across all their children. Extra time is sold as hour packs (table hour_packs) through the payment function. Admin sees 7-day use per therapist with an after-hours flag.

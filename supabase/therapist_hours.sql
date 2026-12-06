@@ -1,4 +1,4 @@
--- Khuluma AAC: therapist hours. Therapists get free board time each day (default 2 hours, across all their children).
+-- Khuluma AAC: therapist hours. Therapists get free board time each day (default 1 hour, across all their children).
 -- After that they can buy hour packs. Time is counted on the server in 5-minute steps, so clearing the browser does not reset it.
 -- Run in the Supabase SQL Editor of the khuluma project, after billing_update.sql and paystack.sql. Safe to run again.
 
@@ -7,14 +7,16 @@ do $$ begin
 end $$;
 
 alter table public.profiles add column if not exists hour_credit_min int not null default 0;
-insert into public.app_settings values ('therapist_free_min','120') on conflict (key) do nothing;
+insert into public.app_settings values ('therapist_free_min','60') on conflict (key) do nothing;
 
 create table if not exists public.hour_packs (
   id text primary key, name text not null, hours int not null, price_cents int not null,
   active boolean not null default true, sort int not null default 0);
 insert into public.hour_packs values
-  ('hours_5','5 extra hours',5,4900,true,1),
-  ('hours_20','20 extra hours',20,14900,true,2)
+  ('hours_2','2 extra hours',2,8900,true,1),
+  ('hours_5','5 extra hours',5,14900,true,2),
+  ('hours_10','10 extra hours',10,24900,true,3),
+  ('hours_20','20 extra hours',20,34900,true,4)
 on conflict (id) do nothing;
 alter table public.hour_packs enable row level security;
 drop policy if exists "anyone reads hour packs" on public.hour_packs;
@@ -33,7 +35,7 @@ create or replace function public.therapist_used_today(uid uuid) returns int lan
 
 create or replace function public.therapist_hours() returns json language sql stable security definer set search_path = public as $$
   select json_build_object(
-    'free_min', coalesce((select value::int from public.app_settings where key='therapist_free_min'),120),
+    'free_min', coalesce((select value::int from public.app_settings where key='therapist_free_min'),60),
     'used_today', public.therapist_used_today(auth.uid()),
     'credit_min', coalesce((select hour_credit_min from public.profiles where id = auth.uid()),0),
     'packs', coalesce((select json_agg(json_build_object('id',id,'name',name,'hours',hours,'price_cents',price_cents) order by sort) from public.hour_packs where active),'[]'::json)) $$;
@@ -43,7 +45,7 @@ create or replace function public.therapist_tick(cid uuid) returns json language
 declare uid uuid := auth.uid(); free int; used int; credit int; last timestamptz;
 begin
   if not public.is_therapist(cid) then raise exception 'Not this child''s therapist' using errcode = '42501'; end if;
-  free := coalesce((select value::int from public.app_settings where key='therapist_free_min'),120);
+  free := coalesce((select value::int from public.app_settings where key='therapist_free_min'),60);
   select max(at) into last from public.therapist_ticks where therapist_id = uid;
   used := public.therapist_used_today(uid);
   select hour_credit_min into credit from public.profiles where id = uid;
@@ -86,3 +88,10 @@ revoke execute on function public.add_hour_credit(uuid, int) from public, anon, 
 
 grant execute on function public.therapist_hours(), public.therapist_tick(uuid), public.admin_therapist_usage() to authenticated;
 revoke execute on function public.therapist_used_today(uuid) from public, anon, authenticated;
+
+-- ---------- update 6 Dec 2026: 1 free hour a day; packs 2 h R89, 5 h R149, 10 h R249, 20 h R349 ----------
+update public.app_settings set value = '60' where key = 'therapist_free_min';
+insert into public.hour_packs (id,name,hours,price_cents,active,sort) values
+  ('hours_2','2 extra hours',2,8900,true,1),('hours_5','5 extra hours',5,14900,true,2),
+  ('hours_10','10 extra hours',10,24900,true,3),('hours_20','20 extra hours',20,34900,true,4)
+on conflict (id) do update set name=excluded.name, hours=excluded.hours, price_cents=excluded.price_cents, active=true, sort=excluded.sort;
