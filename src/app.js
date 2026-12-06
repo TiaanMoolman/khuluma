@@ -84,7 +84,7 @@ const validGrid=g=>{ const m=/^(\d+)x(\d+)$/.exec(g||''); return !!m&&+m[1]>=1&&
 const DEF={mode:'ipad',dwell:1200,scan:1500,guard:700,grid:'8x6',lang:'en',lang2:'',showL2:false,labels:true,speakEach:true,hc:false,voice:'',rate:0.9,
   psize:'220',restBtn:true,skipWeak:false,partner:false,simpleBody:false,mirror:true,grammar:true,hs:'124',layout:'core',
   cvi:false,cviGrid:'2x1',cviColour:'#ffd400',sil:false,motion:'gentle',spotMs:3500,field:'centre',lookSpeak:false,suggest:true,tileSize:100,tileStyle:'classic',vocab:'standard',words:'core',wordSize:100,bubble:false,bOut:8,bGap:5,bLight:false,bHide:false,cviFont:'nunito',cviText:110,gChoices:3,gTopic:'mix'};
-const CVI_FONTS={nunito:'"Nunito",system-ui,sans-serif',varela:'"Varela Round",system-ui,sans-serif',andika:'"Andika",system-ui,sans-serif',atkinson:'"Atkinson Hyperlegible",system-ui,sans-serif'};
+const CVI_FONTS={nunito:'"Nunito","Apple Color Emoji","Segoe UI Emoji","Noto Color Emoji",system-ui,sans-serif',varela:'"Varela Round","Apple Color Emoji","Segoe UI Emoji","Noto Color Emoji",system-ui,sans-serif',andika:'"Andika","Apple Color Emoji","Segoe UI Emoji","Noto Color Emoji",system-ui,sans-serif',atkinson:'"Atkinson Hyperlegible","Apple Color Emoji","Segoe UI Emoji","Noto Color Emoji",system-ui,sans-serif'};
 // Word bubbling: copies of the word stacked in rings. The gap ring (background colour) sits on top of the outline ring (highlight colour).
 function bubbleShadow(gap,out,col,bg){
   const rings=(from,to,c)=>{ const parts=[]; for(let r=to;r>=from;r-=1.5){ const n=Math.max(8,Math.ceil(2*Math.PI*r/2)); for(let i=0;i<n;i++){ const a=2*Math.PI*i/n; parts.push(`${(Math.cos(a)*r).toFixed(1)}px ${(Math.sin(a)*r).toFixed(1)}px 0 ${c}`); } } return parts; };

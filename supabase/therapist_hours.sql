@@ -45,7 +45,9 @@ create or replace function public.therapist_hours() returns json language sql st
 create or replace function public.therapist_tick(cid uuid) returns json language plpgsql security definer set search_path = public as $$
 declare uid uuid := auth.uid(); free int; used int; credit int; last timestamptz;
 begin
-  if not public.is_therapist(cid) then raise exception 'Not this child''s therapist' using errcode = '42501'; end if;
+  if cid is null then   -- a therapist using the board without a child open
+    if not exists (select 1 from public.profiles where id = uid and role = 'therapist') then raise exception 'Therapists only' using errcode = '42501'; end if;
+  elsif not public.is_therapist(cid) then raise exception 'Not this child''s therapist' using errcode = '42501'; end if;
   free := coalesce((select free_min from public.profiles where id = uid),(select value::int from public.app_settings where key='therapist_free_min'),60);
   select max(at) into last from public.therapist_ticks where therapist_id = uid;
   used := public.therapist_used_today(uid);

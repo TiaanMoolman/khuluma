@@ -21,7 +21,7 @@ window.khulumaAuthReady=function(){ document.documentElement.classList.remove('a
 <meta name="apple-mobile-web-app-title" content="Khuluma">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Andika:wght@400;700&family=Atkinson+Hyperlegible:wght@400;700&family=Lexend:wght@500;600;700&family=Nunito:wght@800;900&family=Varela+Round&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Andika:wght@400;700&family=Atkinson+Hyperlegible:wght@400;700&family=Lexend:wght@500;600;700&family=Nunito:wght@800;900&family=Varela+Round&family=Noto+Color+Emoji&display=swap">
 <style>
 /* Khuluma visual system.
    Layout: speech-bubble message bar across the top, a "Next" prediction row under it, a slim menu rail on the left and the board filling the rest.
@@ -34,8 +34,8 @@ window.khulumaAuthReady=function(){ document.documentElement.classList.remove('a
   --fk-p:#e9be14; --fk-v:#35a24a; --fk-d:#3a7fd0; --fk-n:#ec7f22; --fk-s:#e0599a; --fk-q:#8b5bd0; --fk-x:#d83a3a; --fk-w:#8a97a6;
   --s0:#2f9a57; --s1:#86b02f; --s2:#e3a628; --s3:#e46b26; --s4:#d23a3a;
   --band:22%; --cvi:#ffd400;
-  --f-ui:"Lexend","Avenir Next","Segoe UI",system-ui,sans-serif;
-  --f-lbl:"Andika","Atkinson Hyperlegible","Verdana",system-ui,sans-serif;
+  --f-ui:"Lexend","Avenir Next","Segoe UI","Apple Color Emoji","Segoe UI Emoji","Noto Color Emoji",system-ui,sans-serif;
+  --f-lbl:"Andika","Atkinson Hyperlegible","Verdana","Apple Color Emoji","Segoe UI Emoji","Noto Color Emoji",system-ui,sans-serif;
   --rad:20px;
 }
 @media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
@@ -2801,7 +2801,7 @@ const validGrid=g=>{ const m=/^(\d+)x(\d+)$/.exec(g||''); return !!m&&+m[1]>=1&&
 const DEF={mode:'ipad',dwell:1200,scan:1500,guard:700,grid:'8x6',lang:'en',lang2:'',showL2:false,labels:true,speakEach:true,hc:false,voice:'',rate:0.9,
   psize:'220',restBtn:true,skipWeak:false,partner:false,simpleBody:false,mirror:true,grammar:true,hs:'124',layout:'core',
   cvi:false,cviGrid:'2x1',cviColour:'#ffd400',sil:false,motion:'gentle',spotMs:3500,field:'centre',lookSpeak:false,suggest:true,tileSize:100,tileStyle:'classic',vocab:'standard',words:'core',wordSize:100,bubble:false,bOut:8,bGap:5,bLight:false,bHide:false,cviFont:'nunito',cviText:110,gChoices:3,gTopic:'mix'};
-const CVI_FONTS={nunito:'"Nunito",system-ui,sans-serif',varela:'"Varela Round",system-ui,sans-serif',andika:'"Andika",system-ui,sans-serif',atkinson:'"Atkinson Hyperlegible",system-ui,sans-serif'};
+const CVI_FONTS={nunito:'"Nunito","Apple Color Emoji","Segoe UI Emoji","Noto Color Emoji",system-ui,sans-serif',varela:'"Varela Round","Apple Color Emoji","Segoe UI Emoji","Noto Color Emoji",system-ui,sans-serif',andika:'"Andika","Apple Color Emoji","Segoe UI Emoji","Noto Color Emoji",system-ui,sans-serif',atkinson:'"Atkinson Hyperlegible","Apple Color Emoji","Segoe UI Emoji","Noto Color Emoji",system-ui,sans-serif'};
 // Word bubbling: copies of the word stacked in rings. The gap ring (background colour) sits on top of the outline ring (highlight colour).
 function bubbleShadow(gap,out,col,bg){
   const rings=(from,to,c)=>{ const parts=[]; for(let r=to;r>=from;r-=1.5){ const n=Math.max(8,Math.ceil(2*Math.PI*r/2)); for(let i=0;i<n;i++){ const a=2*Math.PI*i/n; parts.push(`${(Math.cos(a)*r).toFixed(1)}px ${(Math.sin(a)*r).toFixed(1)}px 0 ${c}`); } } return parts; };
@@ -4020,7 +4020,7 @@ let sessT=0, sessEnd=0;
 const SESSION_MIN=60;
 let hoursOn=null, hrs=null;   // therapist hours (therapist_hours.sql); null = not checked yet
 const fmtMin=m=>{ m=Math.max(0,m|0); const h=Math.floor(m/60), r=m%60; return h?(h+' h'+(r?' '+r+' min':'')):(r+' min'); };
-async function therTick(k){ try{ const r=await sb.rpc('therapist_tick',{cid:k.id});
+async function therTick(k){ try{ const r=await sb.rpc('therapist_tick',{cid:k.id||null});
   if(r.error) return /function|schema cache|PGRST202/i.test(r.error.message||'')?'missing':null; return r.data; }catch(e){ return null; } }
 async function goHours(pack){ try{ toast('Opening the secure Paystack payment page…'); const r=await payCall('hours',{pack_id:pack}); location.href=r.url; }catch(e){ toast(e.message); } }
 function legacySession(k){                        // before therapist_hours.sql is run: 60-minute sessions
@@ -4034,19 +4034,21 @@ function legacySession(k){                        // before therapist_hours.sql 
   tick(); sessT=setInterval(tick,30000); }
 function applyAccess(){
   clearInterval(sessT); A.setBanner('');
-  const k=kid(); if(!k||!acct){ A.setLock(false); return; }
-  if(isTher()){                                   // therapists: free hours each day (counted on the server), then bought hours
+  const k0=kid(); if(!acct){ A.setLock(false); return; }
+  const k=k0||(profile&&profile.role==='therapist'&&session?{id:null,name:'practice board'}:null);   // a therapist without a child still uses her daily time
+  if(!k){ A.setLock(false); return; }
+  if(isTher()||!k0){                                   // therapists: free hours each day (counted on the server), then bought hours
     A.setLock(false);
-    if(hoursOn===false) return legacySession(k);
-    const run=async()=>{ if(document.hidden) return; const h=await therTick(k); if((kid()||{}).id!==k.id) return;
-      if(h==='missing'){ hoursOn=false; clearInterval(sessT); return legacySession(k); }
+    if(hoursOn===false) return k.id?legacySession(k):undefined;
+    const run=async()=>{ if(document.hidden) return; const h=await therTick(k); if(((kid()||{}).id||null)!==k.id) return;
+      if(h==='missing'){ hoursOn=false; clearInterval(sessT); return k.id?legacySession(k):undefined; }
       if(!h) return;                                // offline: keep going, counted again when back online
       hoursOn=true; hrs=h;
       if(!h.ok){ A.setLock(true); $('#planBar').classList.add('warn');
         A.setBanner(`Your free therapist time for today (${fmtMin(h.free_min)}) is used up. It starts again at midnight <button id="pbHrs">Buy hours</button>`);
         $('#pbHrs').onclick=()=>showAuth('hours'); return; }
       A.setLock(false); $('#planBar').classList.remove('warn');
-      A.setBanner(`Therapist session · ${esc(k.name)} · ${h.left_min?fmtMin(h.left_min):"under 5 min"} left today${h.left_min<=30?' <button id="pbHrs">Buy hours</button>':''}`);
+      A.setBanner(`Therapist ${k.id?'session · '+esc(k.name):'practice board'} · ${h.left_min?fmtMin(h.left_min):"under 5 min"} left today${h.left_min<=30?' <button id="pbHrs">Buy hours</button>':''}`);
       if($('#pbHrs')) $('#pbHrs').onclick=()=>showAuth('hours'); };
     run(); sessT=setInterval(run,300000); return; }
   const l=k.licence||{state:'none'};

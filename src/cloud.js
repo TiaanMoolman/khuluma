@@ -131,7 +131,7 @@ let sessT=0, sessEnd=0;
 const SESSION_MIN=60;
 let hoursOn=null, hrs=null;   // therapist hours (therapist_hours.sql); null = not checked yet
 const fmtMin=m=>{ m=Math.max(0,m|0); const h=Math.floor(m/60), r=m%60; return h?(h+' h'+(r?' '+r+' min':'')):(r+' min'); };
-async function therTick(k){ try{ const r=await sb.rpc('therapist_tick',{cid:k.id});
+async function therTick(k){ try{ const r=await sb.rpc('therapist_tick',{cid:k.id||null});
   if(r.error) return /function|schema cache|PGRST202/i.test(r.error.message||'')?'missing':null; return r.data; }catch(e){ return null; } }
 async function goHours(pack){ try{ toast('Opening the secure Paystack payment page…'); const r=await payCall('hours',{pack_id:pack}); location.href=r.url; }catch(e){ toast(e.message); } }
 function legacySession(k){                        // before therapist_hours.sql is run: 60-minute sessions
@@ -145,19 +145,21 @@ function legacySession(k){                        // before therapist_hours.sql 
   tick(); sessT=setInterval(tick,30000); }
 function applyAccess(){
   clearInterval(sessT); A.setBanner('');
-  const k=kid(); if(!k||!acct){ A.setLock(false); return; }
-  if(isTher()){                                   // therapists: free hours each day (counted on the server), then bought hours
+  const k0=kid(); if(!acct){ A.setLock(false); return; }
+  const k=k0||(profile&&profile.role==='therapist'&&session?{id:null,name:'practice board'}:null);   // a therapist without a child still uses her daily time
+  if(!k){ A.setLock(false); return; }
+  if(isTher()||!k0){                                   // therapists: free hours each day (counted on the server), then bought hours
     A.setLock(false);
-    if(hoursOn===false) return legacySession(k);
-    const run=async()=>{ if(document.hidden) return; const h=await therTick(k); if((kid()||{}).id!==k.id) return;
-      if(h==='missing'){ hoursOn=false; clearInterval(sessT); return legacySession(k); }
+    if(hoursOn===false) return k.id?legacySession(k):undefined;
+    const run=async()=>{ if(document.hidden) return; const h=await therTick(k); if(((kid()||{}).id||null)!==k.id) return;
+      if(h==='missing'){ hoursOn=false; clearInterval(sessT); return k.id?legacySession(k):undefined; }
       if(!h) return;                                // offline: keep going, counted again when back online
       hoursOn=true; hrs=h;
       if(!h.ok){ A.setLock(true); $('#planBar').classList.add('warn');
         A.setBanner(`Your free therapist time for today (${fmtMin(h.free_min)}) is used up. It starts again at midnight <button id="pbHrs">Buy hours</button>`);
         $('#pbHrs').onclick=()=>showAuth('hours'); return; }
       A.setLock(false); $('#planBar').classList.remove('warn');
-      A.setBanner(`Therapist session · ${esc(k.name)} · ${h.left_min?fmtMin(h.left_min):"under 5 min"} left today${h.left_min<=30?' <button id="pbHrs">Buy hours</button>':''}`);
+      A.setBanner(`Therapist ${k.id?'session · '+esc(k.name):'practice board'} · ${h.left_min?fmtMin(h.left_min):"under 5 min"} left today${h.left_min<=30?' <button id="pbHrs">Buy hours</button>':''}`);
       if($('#pbHrs')) $('#pbHrs').onclick=()=>showAuth('hours'); };
     run(); sessT=setInterval(run,300000); return; }
   const l=k.licence||{state:'none'};
