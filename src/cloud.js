@@ -240,9 +240,9 @@ async function pull(force){
 }
 
 // ---------- sign-in screens ----------
-function planLine(){ const ps=(acct&&acct.plans)||[{name:'Monthly',price_cents:14900,period:'month'},{name:'Yearly',price_cents:149000,period:'year'},{name:'Lifetime',price_cents:399900,period:'lifetime'}];
+function planLine(){ const ps=(acct&&acct.plans)||[{name:'Monthly',price_cents:14900,period:'month'},{name:'Yearly',price_cents:149000,period:'year'},{name:'Lifetime',price_cents:199900,period:'lifetime'}];
   return ps.map(p=>R$(p.price_cents)+(p.period==='month'?' a month':p.period==='year'?' a year':' once-off for life')).join(', or '); }
-const DEF_PLANS=[{id:'family_month',name:'Monthly',price_cents:14900,period:'month'},{id:'family_year',name:'Yearly (2 months free)',price_cents:149000,period:'year'},{id:'family_life',name:'Lifetime (once-off)',price_cents:399900,period:'lifetime'}];
+const DEF_PLANS=[{id:'family_month',name:'Monthly',price_cents:14900,period:'month'},{id:'family_year',name:'Yearly (2 months free)',price_cents:149000,period:'year'},{id:'family_life',name:'Lifetime (once-off)',price_cents:199900,period:'lifetime'}];
 let pub=LS.get('khuluma.cloud.pub',null);   // plans and trial length, readable before signing in
 async function loadPublic(){ try{ const r=await sb.rpc('public_info'); if(!r.error&&r.data){ pub=r.data; LS.set('khuluma.cloud.pub',pub); } }catch(e){} }
 const trialDays=()=>(pub&&pub.trial_days)||(acct&&acct.trial_days)||7;

@@ -68,7 +68,7 @@ Run `supabase/billing.sql` in the SQL Editor, after `devices.sql`.
 **Plans** (change prices in **Table editor › plans**, in cents):
 - Monthly: R149.
 - Yearly: R1,490 (2 months free).
-- Lifetime: R3,999 once-off.
+- Lifetime: R1,999 once-off.
 
 **Licences:**
 - Each child needs their own licence, which the family pays for.
@@ -104,7 +104,7 @@ Run `supabase/billing.sql` in the SQL Editor, after `devices.sql`.
 
 **How payments work:**
 - **Monthly and yearly:** the trial starts, and the card is checked with R1, which is refunded at once. Paystack then charges the plan automatically when the trial ends, and after that every month or year.
-- **Lifetime:** R3,999 is charged once, straight away.
+- **Lifetime:** R1,999 is charged once, straight away.
 - **Plan switching:** plans switch on by themselves when payments succeed, and every payment is recorded in Admin.
 - **Cancelling:** parents cancel under **Account**, and no further payments are taken.
 

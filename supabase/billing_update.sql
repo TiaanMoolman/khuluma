@@ -9,7 +9,7 @@ create table if not exists public.plans (
 insert into public.plans values
   ('family_month','Monthly',14900,'month',1,true,1),
   ('family_year','Yearly (2 months free)',149000,'year',12,true,2),
-  ('family_life','Lifetime (once-off)',399900,'lifetime',null,true,3)
+  ('family_life','Lifetime (once-off)',199900,'lifetime',null,true,3)
 on conflict (id) do nothing;
 alter table public.plans enable row level security;
 drop policy if exists "anyone reads plans" on public.plans;
@@ -284,3 +284,6 @@ update public.profiles set is_admin = true, approved = true, approved_at = coale
 -- ---------- update 18 Nov 2026: lifetime R3,999 and a 7-day trial ----------
 update public.plans set price_cents = 399900 where id = 'family_life';
 update public.app_settings set value = '7' where key = 'trial_days';
+
+-- ---------- update 6 Dec 2026: lifetime R1,999 ----------
+update public.plans set price_cents = 199900 where id = 'family_life';

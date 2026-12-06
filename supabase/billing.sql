@@ -9,7 +9,7 @@ create table if not exists public.plans (
 insert into public.plans values
   ('family_month','Monthly',14900,'month',1,true,1),
   ('family_year','Yearly (2 months free)',149000,'year',12,true,2),
-  ('family_life','Lifetime (once-off)',399900,'lifetime',null,true,3)
+  ('family_life','Lifetime (once-off)',199900,'lifetime',null,true,3)
 on conflict (id) do nothing;
 alter table public.plans enable row level security;
 drop policy if exists "anyone reads plans" on public.plans;
