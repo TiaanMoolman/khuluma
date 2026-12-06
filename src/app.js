@@ -571,7 +571,7 @@ document.addEventListener('click',e=>{
   const act=el.dataset.act;
   if(editing){ if(act==='tile'&&!el.dataset.id.startsWith('scn:')) openEditor(el.dataset.id); else if(['go','back','prev','next'].includes(act)) activate(el); return; }
   const prac=PRACTICE_ACTS.has(act);
-  if(settings.mode==='scan' && !prac){ modeHint('Switch scanning is on: a click or tap anywhere selects the lit word. To tap words directly, hold the gear › Access › choose Touch.'); return; }
+  if(settings.mode==='scan' && !prac) return;
   if(settings.mode==='dwell' && lastPType!=='touch'){ modeHint('App dwell is on: rest the pointer on a word until the orange ring fills. To select words by clicking, hold the gear › Access › choose Touch.'); return; }
   activate(el);
 });
