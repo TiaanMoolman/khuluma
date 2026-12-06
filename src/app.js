@@ -558,7 +558,7 @@ function activate(el){
   }
   if(settings.mode==='scan') setTimeout(startScan,30);
 }
-const settingsOpen=()=>!$('#settings').hidden||!$('#editor').hidden||!$('#sceneEd').hidden;
+const settingsOpen=()=>!$('#settings').hidden||!$('#editor').hidden||!$('#sceneEd').hidden||!$('#watchOv').hidden;
 const practiceOpen=()=>!$('#practice').hidden;
 const overlayOpen=()=>settingsOpen()||practiceOpen()||!$('#auth').hidden;
 
@@ -813,7 +813,7 @@ function renderLadder(){
   box.innerHTML=`<div class="grp"><span>First words</span><div>${first.map(btn).join('')}</div></div>`+(core.length?`<div class="grp"><span>Core words</span><div>${core.map(btn).join('')}</div></div>`:'');
   box.querySelectorAll('.lad').forEach(b=>b.onclick=()=>setBoardSize(b.dataset.g));
   const [c,r]=dims(), keys=coreLayout(c,r,firstWords());
-  $('#ladderPreview').innerHTML=`<div class="lprev${settings.cvi?' cvi':''}" style="grid-template-columns:repeat(${c},minmax(0,1fr));--cvi:${settings.cviColour}">${keys.map(k=>{ const it=getItem(k); return `<span class="${settings.cvi?'':'fk-'+(it?it.c:'n')}">${it?esc((it.e?it.e+' ':'')+word(it)):''}</span>`; }).join('')}</div>`;
+  $('#ladderPreview').innerHTML=`<div class="lprev${settings.cvi?' cvi':''}" style="grid-template-columns:repeat(${c},minmax(0,1fr));--cvi:${settings.cviColour}">${keys.map(k=>{ const it=getItem(k); return `<span class="${settings.cvi?'':'fk-'+(it?it.c:'n')}" title="${it?esc(word(it)):''}">${it?esc(c>6?(it.e||word(it)):(it.e?it.e+' ':'')+word(it)):''}</span>`; }).join('')}</div>`;
   $('#ladderNote').textContent=firstWords()?`First words: ${cur.n} button${cur.n>1?'s':''}. Each step adds words around the ones the child already knows.`
     :(STARTER[cur.g]?`${cur.n} core words (chosen in Board & language). Tap a number above to switch to the First words set.`:`Core words: ${cur.n} buttons. Bigger boards add columns and rows, and every word keeps its order.`)+(settings.cvi?' CVI mode uses up to 9.':'');
 }
@@ -844,6 +844,8 @@ function renderQsVoice(){
 }
 function renderQuick(){ renderLadder(); renderPersonalChips(); renderQsVoice(); }
 $('#qsAdd').addEventListener('click',()=>openEditor(null));
+$$('[data-watch]').forEach(b=>b.addEventListener('click',()=>{ $('#watchFrame').src='/help/watch/#'+b.dataset.watch; $('#watchOv').hidden=false; }));
+$('#watchClose').addEventListener('click',()=>{ $('#watchOv').hidden=true; $('#watchFrame').src='about:blank'; });
 $('#qsEdit').addEventListener('click',startEditing);
 
 $('#edGroup').innerHTML=PERSONAL.map(([g,e,n])=>`<option value="${g}">${e} ${n[0]}</option>`).join('');

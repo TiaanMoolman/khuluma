@@ -349,6 +349,7 @@ textarea{font:inherit;width:100%;min-height:140px;border-radius:10px;border:1px 
 /* editors */
 .ed{display:grid;grid-template-columns:200px minmax(0,1fr);gap:18px;align-items:start}
 .ed .preview{height:200px}
+.ed .preview .tile{height:100%;width:100%}
 .ed .fields{display:grid;gap:12px}
 .ed .fields label{font-weight:600;font-size:.9rem;display:grid;gap:6px}
 .media-row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
@@ -608,6 +609,9 @@ html.has-plan #planBar{bottom:max(6px,env(safe-area-inset-bottom,0px))}
 .vguide li{background:var(--bg,#f4f5f7);border-radius:12px;padding:10px 12px;font-size:.92rem;line-height:1.45}
 .tile.is-hidden{opacity:.35;outline:3px dashed var(--muted);outline-offset:-6px}
 .tile.is-hidden::after{content:"Hidden";position:absolute;top:6px;right:8px;font:800 .7rem system-ui;background:var(--ink);color:#fff;padding:2px 6px;border-radius:6px}
+
+.watch-sheet{display:flex;flex-direction:column}
+#watchFrame{width:100%;flex:1;min-height:min(78vh,860px);border:0;border-radius:16px;background:#f6f4ee}
 </style>
 
 <div id="planBar" hidden role="status"></div>
@@ -663,7 +667,8 @@ html.has-plan #planBar{bottom:max(6px,env(safe-area-inset-bottom,0px))}
     </div>
 
     <div data-panel="quick" class="panel">
-      <p class="note-text" style="margin:0 0 12px">New to Khuluma? <a href="/help/" target="_blank" rel="noopener" style="color:var(--accent);font-weight:700">Open the how-to guides</a> for language, voice and board setup.</p>
+      <div class="card qs watchcard"><h2>Watch how</h2><p class="note-text" style="margin:0 0 12px">Short video guides that show each step. <a href="/help/" target="_blank" rel="noopener" style="color:var(--accent);font-weight:700">Written guides</a></p>
+        <div class="pchips"><button class="pchip" data-watch="language">▶ Change the language</button><button class="pchip" data-watch="voice">▶ Change the voice</button><button class="pchip" data-watch="board">▶ Board size &amp; personal words</button><button class="pchip" data-watch="cvi">▶ CVI mode</button></div></div>
       <div class="card qs" data-tier="therapist">
         <h2>Board size</h2>
         <p class="note-text" style="margin:0 0 12px">Start small and add buttons as the child is ready. Words keep their place as the board grows, so what the child has learnt still works.</p>
@@ -881,6 +886,13 @@ html.has-plan #planBar{bottom:max(6px,env(safe-area-inset-bottom,0px))}
         <div><button class="btn danger" id="edDelete" hidden>Delete this word</button></div>
       </div>
     </div>
+  </div>
+</section>
+
+<section id="watchOv" class="overlay" hidden aria-label="Watch how">
+  <div class="sheet watch-sheet">
+    <header><h1>Watch how</h1><div class="btns"><button class="btn primary" id="watchClose">Close</button></div></header>
+    <iframe id="watchFrame" title="Video guide" allow="autoplay"></iframe>
   </div>
 </section>
 
@@ -3263,7 +3275,7 @@ function activate(el){
   }
   if(settings.mode==='scan') setTimeout(startScan,30);
 }
-const settingsOpen=()=>!$('#settings').hidden||!$('#editor').hidden||!$('#sceneEd').hidden;
+const settingsOpen=()=>!$('#settings').hidden||!$('#editor').hidden||!$('#sceneEd').hidden||!$('#watchOv').hidden;
 const practiceOpen=()=>!$('#practice').hidden;
 const overlayOpen=()=>settingsOpen()||practiceOpen()||!$('#auth').hidden;
 
@@ -3518,7 +3530,7 @@ function renderLadder(){
   box.innerHTML=`<div class="grp"><span>First words</span><div>${first.map(btn).join('')}</div></div>`+(core.length?`<div class="grp"><span>Core words</span><div>${core.map(btn).join('')}</div></div>`:'');
   box.querySelectorAll('.lad').forEach(b=>b.onclick=()=>setBoardSize(b.dataset.g));
   const [c,r]=dims(), keys=coreLayout(c,r,firstWords());
-  $('#ladderPreview').innerHTML=`<div class="lprev${settings.cvi?' cvi':''}" style="grid-template-columns:repeat(${c},minmax(0,1fr));--cvi:${settings.cviColour}">${keys.map(k=>{ const it=getItem(k); return `<span class="${settings.cvi?'':'fk-'+(it?it.c:'n')}">${it?esc((it.e?it.e+' ':'')+word(it)):''}</span>`; }).join('')}</div>`;
+  $('#ladderPreview').innerHTML=`<div class="lprev${settings.cvi?' cvi':''}" style="grid-template-columns:repeat(${c},minmax(0,1fr));--cvi:${settings.cviColour}">${keys.map(k=>{ const it=getItem(k); return `<span class="${settings.cvi?'':'fk-'+(it?it.c:'n')}" title="${it?esc(word(it)):''}">${it?esc(c>6?(it.e||word(it)):(it.e?it.e+' ':'')+word(it)):''}</span>`; }).join('')}</div>`;
   $('#ladderNote').textContent=firstWords()?`First words: ${cur.n} button${cur.n>1?'s':''}. Each step adds words around the ones the child already knows.`
     :(STARTER[cur.g]?`${cur.n} core words (chosen in Board & language). Tap a number above to switch to the First words set.`:`Core words: ${cur.n} buttons. Bigger boards add columns and rows, and every word keeps its order.`)+(settings.cvi?' CVI mode uses up to 9.':'');
 }
@@ -3549,6 +3561,8 @@ function renderQsVoice(){
 }
 function renderQuick(){ renderLadder(); renderPersonalChips(); renderQsVoice(); }
 $('#qsAdd').addEventListener('click',()=>openEditor(null));
+$$('[data-watch]').forEach(b=>b.addEventListener('click',()=>{ $('#watchFrame').src='/help/watch/#'+b.dataset.watch; $('#watchOv').hidden=false; }));
+$('#watchClose').addEventListener('click',()=>{ $('#watchOv').hidden=true; $('#watchFrame').src='about:blank'; });
 $('#qsEdit').addEventListener('click',startEditing);
 
 $('#edGroup').innerHTML=PERSONAL.map(([g,e,n])=>`<option value="${g}">${e} ${n[0]}</option>`).join('');

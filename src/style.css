@@ -573,3 +573,6 @@ html.has-plan #planBar{bottom:max(6px,env(safe-area-inset-bottom,0px))}
 .vguide li{background:var(--bg,#f4f5f7);border-radius:12px;padding:10px 12px;font-size:.92rem;line-height:1.45}
 .tile.is-hidden{opacity:.35;outline:3px dashed var(--muted);outline-offset:-6px}
 .tile.is-hidden::after{content:"Hidden";position:absolute;top:6px;right:8px;font:800 .7rem system-ui;background:var(--ink);color:#fff;padding:2px 6px;border-radius:6px}
+
+.watch-sheet{display:flex;flex-direction:column}
+#watchFrame{width:100%;flex:1;min-height:min(78vh,860px);border:0;border-radius:16px;background:#f6f4ee}
