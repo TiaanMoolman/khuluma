@@ -551,3 +551,25 @@ html.has-plan #planBar{bottom:max(6px,env(safe-area-inset-bottom,0px))}
 #app.yesno-only #nav{position:fixed;left:max(8px,env(safe-area-inset-left,0px));bottom:max(8px,env(safe-area-inset-bottom,0px));z-index:5;display:block;width:auto;background:none}
 #app.yesno-only #nav .nv:not(.hold){display:none}
 #app.yesno-only #nav .nv.hold{opacity:.55;transform:scale(.8);transform-origin:left bottom}
+
+/* quick setup */
+.ladder{display:flex;flex-wrap:wrap;gap:8px;align-items:flex-end}
+.ladder .grp{display:grid;gap:6px}
+.ladder .grp>span{font:700 .72rem var(--font-ui,system-ui);letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}
+.ladder .grp>div{display:flex;gap:6px;flex-wrap:wrap}
+.lad{min-width:52px;height:52px;border-radius:14px;border:2px solid var(--line);background:var(--surface);color:var(--ink);font:800 1.15rem var(--font-ui,system-ui);cursor:pointer}
+.lad[aria-checked="true"]{background:var(--accent);border-color:var(--accent);color:#fff}
+.lad:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+#ladderPreview{margin-top:14px}
+.lprev{display:grid;gap:6px;max-width:560px}
+.lprev span{border-radius:10px;padding:10px 6px;text-align:center;font-weight:800;font-size:.9rem;background:var(--surface);border:1.5px solid var(--line);min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.lprev.cvi{background:#000;padding:10px;border-radius:14px}
+.lprev.cvi span{background:#000;border-color:var(--cvi,#ffd400);color:var(--cvi,#ffd400);padding:18px 6px}
+.pchips{display:flex;flex-wrap:wrap;gap:8px}
+.pchip{display:inline-flex;align-items:center;gap:8px;padding:10px 14px;border-radius:999px;border:1.5px solid var(--line);background:var(--surface);color:var(--ink);font:700 .95rem var(--font-ui,system-ui);cursor:pointer}
+.pchip.done{border-color:var(--accent);background:var(--accent-soft)}
+.pchip .ok{color:var(--accent)}
+.vguide{display:grid;gap:8px;margin:10px 0 0;padding:0;list-style:none}
+.vguide li{background:var(--bg,#f4f5f7);border-radius:12px;padding:10px 12px;font-size:.92rem;line-height:1.45}
+.tile.is-hidden{opacity:.35;outline:3px dashed var(--muted);outline-offset:-6px}
+.tile.is-hidden::after{content:"Hidden";position:absolute;top:6px;right:8px;font:800 .7rem system-ui;background:var(--ink);color:#fff;padding:2px 6px;border-radius:6px}

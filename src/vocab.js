@@ -78,8 +78,15 @@ const CORE_COLS=[
 const CORE=CORE_COLS.map(c=>reg('core',c));          // CORE[col][row] = key
 const COL_PRIORITY=[1,2,5,3,8,0,6,4,7,9];             // which columns appear first as the grid grows
 const ROW_PRIORITY=[0,1,2,3,4,5];
+// First words: an entry-level board that grows one step at a time (1, 2, 4, 6, 9 buttons).
+// Each word keeps its place relative to the others as the board grows: "more" is always left of "stop", with "I want" above them.
+const STARTER={'1x1':['more'],'2x1':['more','stop'],'2x2':['i','want','more','stop'],'3x2':['i','want','go','more','stop','help'],
+  '3x3':['i','want','go','more','stop','help','yes','no','finished']};
+const LADDER=[[1,'1x1'],[2,'2x1'],[4,'2x2'],[6,'3x2'],[9,'3x3'],[12,'4x3'],[20,'5x4'],[30,'6x5'],[48,'8x6'],[60,'10x6']];
+function starterLayout(c,r){ const s=STARTER[c+'x'+r]; return s?s.map(w=>'core:'+w):null; }
 const GRIDS=[['3x3','9 (3 × 3)'],['4x4','16 (4 × 4)'],['5x4','20 (5 × 4)'],['6x5','30 (6 × 5)'],['8x6','48 (8 × 6)'],['10x6','60 (10 × 6)']];
-function coreLayout(c,r){
+function coreLayout(c,r,first){
+  if(first){ const s=starterLayout(c,r); if(s) return s; }
   const cols=COL_PRIORITY.slice(0,Math.min(c,10)).sort((a,b)=>a-b), rows=ROW_PRIORITY.slice(0,Math.min(r,6)).sort((a,b)=>a-b);
   const out=[]; rows.forEach(rw=>cols.forEach(cl=>out.push(CORE[cl][rw])));
   return out;

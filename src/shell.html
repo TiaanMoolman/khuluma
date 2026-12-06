@@ -578,6 +578,28 @@ html.has-plan #planBar{bottom:max(6px,env(safe-area-inset-bottom,0px))}
 #app.yesno-only #nav{position:fixed;left:max(8px,env(safe-area-inset-left,0px));bottom:max(8px,env(safe-area-inset-bottom,0px));z-index:5;display:block;width:auto;background:none}
 #app.yesno-only #nav .nv:not(.hold){display:none}
 #app.yesno-only #nav .nv.hold{opacity:.55;transform:scale(.8);transform-origin:left bottom}
+
+/* quick setup */
+.ladder{display:flex;flex-wrap:wrap;gap:8px;align-items:flex-end}
+.ladder .grp{display:grid;gap:6px}
+.ladder .grp>span{font:700 .72rem var(--font-ui,system-ui);letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}
+.ladder .grp>div{display:flex;gap:6px;flex-wrap:wrap}
+.lad{min-width:52px;height:52px;border-radius:14px;border:2px solid var(--line);background:var(--surface);color:var(--ink);font:800 1.15rem var(--font-ui,system-ui);cursor:pointer}
+.lad[aria-checked="true"]{background:var(--accent);border-color:var(--accent);color:#fff}
+.lad:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+#ladderPreview{margin-top:14px}
+.lprev{display:grid;gap:6px;max-width:560px}
+.lprev span{border-radius:10px;padding:10px 6px;text-align:center;font-weight:800;font-size:.9rem;background:var(--surface);border:1.5px solid var(--line);min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.lprev.cvi{background:#000;padding:10px;border-radius:14px}
+.lprev.cvi span{background:#000;border-color:var(--cvi,#ffd400);color:var(--cvi,#ffd400);padding:18px 6px}
+.pchips{display:flex;flex-wrap:wrap;gap:8px}
+.pchip{display:inline-flex;align-items:center;gap:8px;padding:10px 14px;border-radius:999px;border:1.5px solid var(--line);background:var(--surface);color:var(--ink);font:700 .95rem var(--font-ui,system-ui);cursor:pointer}
+.pchip.done{border-color:var(--accent);background:var(--accent-soft)}
+.pchip .ok{color:var(--accent)}
+.vguide{display:grid;gap:8px;margin:10px 0 0;padding:0;list-style:none}
+.vguide li{background:var(--bg,#f4f5f7);border-radius:12px;padding:10px 12px;font-size:.92rem;line-height:1.45}
+.tile.is-hidden{opacity:.35;outline:3px dashed var(--muted);outline-offset:-6px}
+.tile.is-hidden::after{content:"Hidden";position:absolute;top:6px;right:8px;font:800 .7rem system-ui;background:var(--ink);color:#fff;padding:2px 6px;border-radius:6px}
 </style>
 
 <div id="planBar" hidden role="status"></div>
@@ -611,7 +633,7 @@ html.has-plan #planBar{bottom:max(6px,env(safe-area-inset-bottom,0px))}
 </div>
 
 <div id="restNote" hidden>Resting. Look at the orange button to start again.</div>
-<div id="editbar" hidden><span>Editing buttons. Tap a button to change its picture, voice or word.</span><button class="btn" id="editDone">Done</button></div>
+<div id="editbar" hidden><span>Editing buttons. Tap a button to change its photo, word or voice, or to hide it. A hidden button leaves its space empty, so the other words stay in place.</span><button class="btn" id="editDone">Done</button></div>
 
 <section id="settings" class="overlay" hidden aria-label="Carer settings">
   <div class="sheet">
@@ -621,7 +643,8 @@ html.has-plan #planBar{bottom:max(6px,env(safe-area-inset-bottom,0px))}
     </header>
     <p class="note-text" id="roleNote" hidden style="margin:0;background:var(--accent-soft);color:var(--ink);padding:10px 14px;border-radius:12px"></p>
     <div class="tabs" role="tablist">
-      <button class="tab" role="tab" data-tier="therapist" data-tab="access" aria-selected="true">Access</button>
+      <button class="tab" role="tab" data-tab="quick" aria-selected="true">Quick setup</button>
+      <button class="tab" role="tab" data-tier="therapist" data-tab="access">Access</button>
       <button class="tab" role="tab" data-tier="therapist" data-tab="vision">Vision &amp; CVI</button>
       <button class="tab" role="tab" data-tier="therapist" data-tab="board">Board &amp; language</button>
       <button class="tab" role="tab" data-tab="personal">Photos, voices &amp; scenes</button>
@@ -631,7 +654,27 @@ html.has-plan #planBar{bottom:max(6px,env(safe-area-inset-bottom,0px))}
       <button class="tab" role="tab" data-tab="account">Account &amp; subscription</button>
     </div>
 
-    <div data-panel="access" class="panel">
+    <div data-panel="quick" class="panel">
+      <div class="card qs" data-tier="therapist">
+        <h2>Board size</h2>
+        <p class="note-text" style="margin:0 0 12px">Start small and add buttons as the child is ready. Words keep their place as the board grows, so what the child has learnt still works.</p>
+        <div class="ladder" id="ladder" role="radiogroup" aria-label="Board size"></div>
+        <div id="ladderPreview"></div>
+        <p class="note-text" id="ladderNote" style="margin:10px 0 0"></p>
+      </div>
+      <div class="card qs">
+        <h2>Make it personal</h2>
+        <p class="note-text" style="margin:0 0 12px">Children talk most about the people and things they love. Tap one to add a photo and record your own voice saying it.</p>
+        <div class="pchips" id="personalChips"></div>
+        <div class="btns" style="margin-top:14px"><button class="btn" id="qsAdd">＋ Another word</button><button class="btn" data-tier="therapist" id="qsEdit">✏️ Change or hide buttons on the board</button></div>
+      </div>
+      <div class="card qs">
+        <h2>Voice</h2>
+        <div id="qsVoice"></div>
+      </div>
+    </div>
+
+    <div data-panel="access" class="panel" hidden>
       <div class="card">
         <h2>How the child selects</h2>
         <div class="modes" id="modes">
@@ -655,7 +698,7 @@ html.has-plan #planBar{bottom:max(6px,env(safe-area-inset-bottom,0px))}
       <div class="card">
         <h2>CVI mode</h2>
         <div class="row"><label for="cvi">Use CVI mode<small>Black background, few items, one bright highlight colour, nothing else competing for attention</small></label><span></span><input type="checkbox" id="cvi"></div>
-        <div class="row"><label for="cviGrid">Items on screen<small>Start with 1 or 2 and add more as the child is ready</small></label><select id="cviGrid"><option value="1x1">1</option><option value="2x1">2</option><option value="2x2">4</option><option value="3x2">6</option></select><span></span></div>
+        <div class="row"><label for="cviGrid">Items on screen<small>Start with 1 or 2 and add more as the child is ready</small></label><select id="cviGrid"><option value="1x1">1</option><option value="2x1">2</option><option value="2x2">4</option><option value="3x2">6</option><option value="3x3">9</option></select><span></span></div>
         <div class="row"><label>Highlight colour<small>Many children with CVI look first at red or yellow</small></label><div class="swatches" id="swatches"></div><span></span></div>
         <div class="row"><label for="sil">Single-colour pictures<small>Shows each picture as a solid shape in the highlight colour, removing inner detail</small></label><span></span><input type="checkbox" id="sil"></div>
         <div class="row"><label for="motion">Movement to attract looking<small>Breathing: pictures gently grow and shrink. Spotlight: one item at a time lights up and is said aloud</small></label><select id="motion"><option value="off">Off</option><option value="gentle">Breathing</option><option value="spotlight">Spotlight with voice</option></select><span></span></div>

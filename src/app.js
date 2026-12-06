@@ -83,7 +83,7 @@ const GRID_IDS=GRIDS.map(g=>g[0]);
 const validGrid=g=>{ const m=/^(\d+)x(\d+)$/.exec(g||''); return !!m&&+m[1]>=1&&+m[1]<=10&&+m[2]>=1&&+m[2]<=6; };
 const DEF={mode:'ipad',dwell:1200,scan:1500,guard:700,grid:'8x6',lang:'en',lang2:'',showL2:false,labels:true,speakEach:true,hc:false,voice:'',rate:0.9,
   psize:'220',restBtn:true,skipWeak:false,partner:false,simpleBody:false,mirror:true,grammar:true,hs:'124',layout:'core',
-  cvi:false,cviGrid:'2x1',cviColour:'#ffd400',sil:false,motion:'gentle',spotMs:3500,field:'centre',lookSpeak:false,suggest:true,tileSize:100,tileStyle:'classic',vocab:'standard',wordSize:100,bubble:false,bOut:8,bGap:5,bLight:false,bHide:false,cviFont:'nunito',cviText:110,gChoices:3,gTopic:'mix'};
+  cvi:false,cviGrid:'2x1',cviColour:'#ffd400',sil:false,motion:'gentle',spotMs:3500,field:'centre',lookSpeak:false,suggest:true,tileSize:100,tileStyle:'classic',vocab:'standard',words:'core',wordSize:100,bubble:false,bOut:8,bGap:5,bLight:false,bHide:false,cviFont:'nunito',cviText:110,gChoices:3,gTopic:'mix'};
 const CVI_FONTS={nunito:'"Nunito",system-ui,sans-serif',varela:'"Varela Round",system-ui,sans-serif',andika:'"Andika",system-ui,sans-serif',atkinson:'"Atkinson Hyperlegible",system-ui,sans-serif'};
 // Word bubbling: copies of the word stacked in rings. The gap ring (background colour) sits on top of the outline ring (highlight colour).
 function bubbleShadow(gap,out,col,bg){
@@ -137,7 +137,9 @@ function save(quiet){ls.set('khuluma.v1',settings);ls.set('khuluma.custom',custo
 let logTimer=0; function saveLog(){clearTimeout(logTimer);logTimer=setTimeout(()=>{ ls.set('khuluma.log',log); cloudChanged('log'); },400);}
 
 const gaze=()=>settings.layout==='gaze'||(settings.cvi&&settings.layout!=='yesno');
-let view=gaze()?'home':'core', hist=[], page=0, pages=1, msg=[], lastPType='mouse', editing=false, paused=false, painPart=null, lastAdd=0, typed='';
+const firstWords=()=>settings.words==='first'&&!!STARTER[(settings.cvi?settings.cviGrid:settings.grid)];
+const homeView=()=>firstWords()?'core':(gaze()?'home':'core');
+let view=homeView(), hist=[], page=0, pages=1, msg=[], lastPType='mouse', editing=false, paused=false, painPart=null, lastAdd=0, typed='';
 
 // IndexedDB for photos and recordings
 const mem=new Map();
@@ -274,9 +276,10 @@ function renderBoard(){
   grid.hidden=false;
   if(v==='core'){
     const [c,r]=dims(); sizeGrid(c,r);
-    grid.innerHTML=coreLayout(c,r).map(k=>{ const it=getItem(k); return it&&(!it.hidden||editing)?tileHTML(it):'<div class="tile empty" aria-hidden="true"></div>'; }).join('');
+    grid.innerHTML=coreLayout(c,r,firstWords()).map(k=>{ const it=getItem(k); return it&&(!it.hidden||editing)?tileHTML(it,it.hidden?'is-hidden':''):'<div class="tile empty" aria-hidden="true"></div>'; }).join('');
     pages=1; return;
   }
+  if(v==='home'&&firstWords()){ view='core'; return renderBoard(); }
   if(v==='home') return layCells(HOME.map(([id,e])=>folderHTML(id,e,viewTitle(id))));
   if(v==='library'||v==='topics') return layCells(libraryFolders());
   if(v==='quick') return layCells(visibleItems(QUICKFIRES).map(it=>tileHTML(it)));
@@ -290,7 +293,7 @@ function renderBoard(){
     if(!items.length){ const n=PERSONAL.find(p=>p[0]===g); return layCells([noteHTML(n?n[1]:'💛','Add words here: hold the gear › Photos, voices &amp; scenes › Add a personal word')]); }
     return layCells(items.map(it=>tileHTML(it)));
   }
-  if(v.startsWith('list:')){ const l=listOf(v.slice(5)); return layCells(l?visibleItems(l.items).map(it=>tileHTML(it)):[]); }
+  if(v.startsWith('list:')){ const l=listOf(v.slice(5)); return layCells(l?visibleItems(l.items).map(it=>tileHTML(it,it.hidden?'is-hidden':'')):[]); }
 }
 function renderNav(){
   const nav=[['back','↩︎','goback'],['core','⭐','core'],['yesno','👍','yesno'],['library','📚','library'],['quick','⚡','quick'],['keyboard','⌨️','keyboard'],['pain','🩹','pain'],['scenes','🖼️','scenes']];
@@ -372,7 +375,7 @@ function renderAll(){ renderUI(); renderNav(); renderBoard(); renderYesNo(); ren
 
 // ---------- navigation ----------
 function go(v){ if(!v||v===view) return; hist.push(view); if(hist.length>30) hist.shift(); view=v; page=0; painPart=null; typed=''; afterNav(); }
-function back(){ view=hist.length?hist.pop():(gaze()?'home':'core'); page=0; painPart=null; afterNav(); }
+function back(){ view=hist.length?hist.pop():homeView(); page=0; painPart=null; afterNav(); }
 function afterNav(){ renderBoard(); renderNav(); renderUI(); renderNext(); startSpot(); }
 
 // ---------- keyboard with word prediction ----------
@@ -458,7 +461,7 @@ function painItem(p,lv){ return {key:'pain',e:LEVELS[lv].tight?'⚡':'🩹',w:LC
 
 // ---------- speech ----------
 let voices=[];
-function loadVoices(){ try{voices=speechSynthesis.getVoices();}catch(e){voices=[];} fillVoiceSelect(); }
+function loadVoices(){ try{voices=speechSynthesis.getVoices();}catch(e){voices=[];} fillVoiceSelect(); if(typeof renderQsVoice==='function'&&$('#qsVoice')&&!$('#settings').hidden) renderQsVoice(); }
 const langVoices=code=>voices.filter(v=>v.lang.replace('_','-').toLowerCase().startsWith(code));
 const VOICE_READY=['en'];   // languages with a built-in Khuluma voice; the others use family recordings until their voice is ready
 const voiceSoon=code=>!VOICE_READY.includes(code||settings.lang);
@@ -692,12 +695,12 @@ $('#gear2').addEventListener('click',()=>toast('Press and hold for 1.5 seconds t
 
 // ---------- settings ----------
 function showTab(name){ $$('.tab').forEach(t=>t.setAttribute('aria-selected',t.dataset.tab===name)); $$('[data-panel]').forEach(p=>p.hidden=p.dataset.panel!==name);
-  if(name==='account') cloudChanged('account-tab'); if(name==='insights') renderInsights(); if(name==='training') renderZoneMap(); if(name==='board'){ renderGramDemo(); renderCoreMap(); } if(name==='personal'){ renderSceneList(); renderRecList(); } }
+  if(name==='quick') renderQuick(); if(name==='account') cloudChanged('account-tab'); if(name==='insights') renderInsights(); if(name==='training') renderZoneMap(); if(name==='board'){ renderGramDemo(); renderCoreMap(); } if(name==='personal'){ renderSceneList(); renderRecList(); } }
 $$('.tab').forEach(t=>t.addEventListener('click',()=>showTab(t.dataset.tab)));
 function openSettings(tab){ stopScan(); stopSpot(); startDwell(null); stopAll(); syncSettings(); $('#settings').hidden=false; cloudChanged('settings-open');
-  let name=typeof tab==='string'?tab:(($$('.tab').find(t=>t.getAttribute('aria-selected')==='true')||{dataset:{tab:'access'}}).dataset.tab);
+  let name=typeof tab==='string'?tab:(($$('.tab').find(t=>t.getAttribute('aria-selected')==='true')||{dataset:{tab:'quick'}}).dataset.tab);
   if(role==='parent'&&($$('.tab').find(t=>t.dataset.tab===name)||{dataset:{}}).dataset.tier==='therapist') name='personal';
-  showTab(name); }
+  showTab(name); if(name==='quick') renderQuick(); }
 function closeSettings(){ $('#settings').hidden=true; save(); renderAll(); applyMode(); }
 $('#closeSettings').addEventListener('click',closeSettings);
 $('#lang').innerHTML=Object.entries(LANGS).map(([k,v])=>`<option value="${k}">${v.name}${voiceSoon(k)?' (voice coming soon)':''}</option>`).join('');
@@ -734,7 +737,7 @@ $('#lang2').addEventListener('change',e=>{ settings.lang2=e.target.value; save()
 function syncGridCustom(){ const [c,r]=settings.grid.split('x').map(Number), cu=$('#gridSize').value==='custom';
   $('#gridCustom').hidden=!cu; $('#gCols').value=c; $('#gRows').value=r; $('#gColsOut').textContent=c; $('#gRowsOut').textContent=r;
   $('#gridTotal').textContent=c*r+' buttons per page'; }
-$('#gridSize').addEventListener('change',e=>{ if(e.target.value!=='custom') settings.grid=e.target.value; page=0; save(); syncGridCustom(); renderCoreMap(); });
+$('#gridSize').addEventListener('change',e=>{ settings.words='core'; if(e.target.value!=='custom') settings.grid=e.target.value; page=0; save(); syncGridCustom(); renderCoreMap(); });
 ['gCols','gRows'].forEach(id=>$('#'+id).addEventListener('input',()=>{ settings.grid=$('#gCols').value+'x'+$('#gRows').value; page=0; save(); syncGridCustom(); renderCoreMap(); }));
 $('#wordSize').addEventListener('input',e=>{ settings.wordSize=+e.target.value; $('#wordSizeOut').textContent=settings.wordSize+'%'; save(); });
 $('#vocab').addEventListener('change',e=>{ settings.vocab=e.target.value; save(); });
@@ -746,11 +749,11 @@ $('#layout').addEventListener('change',e=>{ settings.layout=e.target.value; hist
 $('#hs').addEventListener('change',e=>{ settings.hs=e.target.value; save(); });
 BOOLS.forEach(k=>$('#'+k).addEventListener('change',e=>{ settings[k]=e.target.checked; save(); if(k==='grammar') renderGramDemo(); if(['sil','bubble','bLight','bHide'].includes(k)) renderPreview(); }));
 $('#partnerOn').addEventListener('change',e=>{ settings.partner=e.target.checked; save(); });
-$('#cvi').addEventListener('change',e=>{ settings.cvi=e.target.checked; hist=[]; page=0; view=gaze()?'home':'core';
+$('#cvi').addEventListener('change',e=>{ settings.cvi=e.target.checked; hist=[]; page=0; view=homeView();
   if(settings.cvi){ if(settings.dwell<1800) settings.dwell=2000; settings.lookSpeak=true; } save(); syncSettings(); });
 [['bOut','px'],['bGap','px'],['cviText','%']].forEach(([k,u])=>$('#'+k).addEventListener('input',e=>{ settings[k]=+e.target.value; $('#'+k+'Out').textContent=settings[k]+(u==='%'?'%':' px'); save(); renderPreview(); }));
 $('#cviFont').addEventListener('change',e=>{ settings.cviFont=e.target.value; save(); renderPreview(); });
-$('#cviGrid').addEventListener('change',e=>{ settings.cviGrid=e.target.value; page=0; save(); });
+$('#cviGrid').addEventListener('change',e=>{ settings.cviGrid=e.target.value; if(!STARTER[settings.cviGrid]) settings.words='core'; page=0; save(); });
 $('#motion').addEventListener('change',e=>{ settings.motion=e.target.value; save(); renderPreview(); });
 $('#field').addEventListener('change',e=>{ settings.field=e.target.value; save(); });
 $('#spotMs').addEventListener('input',e=>{ settings.spotMs=+e.target.value; $('#spotMsOut').textContent=fmt.spotMs(settings.spotMs); save(); });
@@ -783,7 +786,7 @@ function renderGramDemo(){
   $('#gramDemo').innerHTML=ex.map(s=>{ const list=k(s); return `<div><span>${esc(list.map(it=>it.w[L()]).join(' + '))}</span><span>${LC.map(l=>`<b>${LANGS[l].code}</b> ${esc(compose(list,l,settings.grammar))}`).join('<br>')}</span></div>`; }).join('');
 }
 function renderCoreMap(){
-  const [c,r]=dims(); const keys=coreLayout(c,r);
+  const [c,r]=dims(); const keys=coreLayout(c,r,firstWords());
   $('#coreMap').innerHTML=`<p class="note-text" style="margin:4px 0 8px">Core words at this size:</p><div class="coremap" style="grid-template-columns:repeat(${c},minmax(54px,1fr))">${keys.map(k=>{const it=ITEMS[k]; return `<span class="fk-${it.c}">${esc(it.w[L()])}</span>`;}).join('')}</div>`;
 }
 
@@ -794,6 +797,55 @@ function stopEditing(){ editing=false; $('#editbar').hidden=true; renderAll(); a
 $('#startEdit').addEventListener('click',startEditing);
 $('#editDone').addEventListener('click',stopEditing);
 $('#addWord').addEventListener('click',()=>openEditor(null));
+// ---------- quick setup: board size ladder, personal words, voice ----------
+const PERSONAL_PRESETS=[['Mom','family','👩'],['Dad','family','👨'],['Brother','family','👦'],['Sister','family','👧'],['Granny','family','👵'],['Grandpa','family','👴'],
+  ['Our pet','family','🐕'],['Friend','friends','🧒'],['Teacher','school','🧑‍🏫'],['Favourite food','foods','🍕'],['Favourite toy','leisure','🧸'],['Home','places','🏠']];
+function curSize(){ const [c,r]=dims(); return {g:c+'x'+r,n:c*r,first:firstWords()}; }
+function setBoardSize(g){
+  const n=g.split('x').reduce((x,y)=>x*y,1);
+  if(settings.cvi) settings.cviGrid=g; else { settings.grid=g; if(settings.layout==='yesno') settings.layout='core'; }
+  settings.words=n<=9?'first':'core'; hist=[]; page=0; view=homeView(); save(); syncSettings(); renderQuick(); renderAll();
+}
+function renderLadder(){
+  const box=$('#ladder'); if(!box) return; const cur=curSize(), steps=settings.cvi?LADDER.filter(([n])=>n<=9):LADDER;
+  const btn=([n,g])=>`<button class="lad" role="radio" data-g="${g}" aria-checked="${cur.g===g&&(n>9||cur.first)}" aria-label="${n} button${n>1?'s':''}">${n}</button>`;
+  const first=steps.filter(([n])=>n<=9), core=steps.filter(([n])=>n>9);
+  box.innerHTML=`<div class="grp"><span>First words</span><div>${first.map(btn).join('')}</div></div>`+(core.length?`<div class="grp"><span>Core words</span><div>${core.map(btn).join('')}</div></div>`:'');
+  box.querySelectorAll('.lad').forEach(b=>b.onclick=()=>setBoardSize(b.dataset.g));
+  const [c,r]=dims(), keys=coreLayout(c,r,firstWords());
+  $('#ladderPreview').innerHTML=`<div class="lprev${settings.cvi?' cvi':''}" style="grid-template-columns:repeat(${c},minmax(0,1fr));--cvi:${settings.cviColour}">${keys.map(k=>{ const it=getItem(k); return `<span class="${settings.cvi?'':'fk-'+(it?it.c:'n')}">${it?esc((it.e?it.e+' ':'')+word(it)):''}</span>`; }).join('')}</div>`;
+  $('#ladderNote').textContent=firstWords()?`First words: ${cur.n} button${cur.n>1?'s':''}. Each step adds words around the ones the child already knows.`
+    :(STARTER[cur.g]?`${cur.n} core words (chosen in Board & language). Tap a number above to switch to the First words set.`:`Core words: ${cur.n} buttons. Bigger boards add columns and rows, and every word keeps its order.`)+(settings.cvi?' CVI mode uses up to 9.':'');
+}
+function renderPersonalChips(){
+  const box=$('#personalChips'); if(!box) return; const have=new Set(custom.map(c=>(c.label||'').toLowerCase()));
+  box.innerHTML=PERSONAL_PRESETS.map(([l,g,e],i)=>{ const done=have.has(l.toLowerCase())||custom.some(c=>c.e===e&&c.group===g); return `<button class="pchip${done?' done':''}" data-i="${i}"><span aria-hidden="true">${e}</span>${esc(l)}${done?' <span class="ok">✓</span>':''}</button>`; }).join('');
+  box.querySelectorAll('.pchip').forEach(b=>b.onclick=()=>{ const [l,g,e]=PERSONAL_PRESETS[+b.dataset.i]; openEditor(null); if(!ed) return;
+    ed.label=['Favourite food','Favourite toy','Our pet','Friend','Teacher'].includes(l)?'':l; ed.e=e; ed.group=g;
+    $('#edLabel').value=ed.label; $('#edLabel').placeholder={'Favourite food':'e.g. Pizza, Pap','Favourite toy':'e.g. Teddy, Ball','Our pet':'e.g. Rusty','Friend':'e.g. Thabo','Teacher':'e.g. Mrs Naidoo'}[l]||l;
+    $('#edEmoji').value=e; $('#edGroup').value=g; edPreview(); setTimeout(()=>$('#edLabel').focus(),50); });
+}
+function renderQsVoice(){
+  const box=$('#qsVoice'); if(!box) return; const n=LANGS[settings.lang].name;
+  if(!('speechSynthesis' in window)){ box.innerHTML='<p class="note-text">This browser cannot speak aloud. Use Safari on iPad or Mac, or Chrome or Edge on a computer.</p>'; return; }
+  if(settings.lang!=='en'){ box.innerHTML=`<p class="note-text">The ${esc(n)} voice is coming soon. Until then, record your own voice for each word (tap a person above, or use ✏️ to choose any button).</p>`; return; }
+  const za=langVoices('en').filter(v=>/ZA/i.test(v.lang)), cur=pickVoice();
+  if(za.length){ const using=cur&&/ZA/i.test(cur.lang);
+    box.innerHTML=using?`<p class="note-text">✅ Khuluma speaks with a South African English voice: <b>${esc(cur.name)}</b>.</p>`
+      :`<p class="note-text">A South African English voice (<b>${esc(za[0].name)}</b>) is on this device, but another voice is chosen.</p><div class="btns"><button class="btn primary" id="qsUseZA">Use the South African voice</button></div>`;
+    if($('#qsUseZA')) $('#qsUseZA').onclick=()=>{ settings.voice=za[0].voiceURI; save(); renderQsVoice(); fillVoiceSelect(); sayText('Hello. I am ready to talk.'); };
+    return; }
+  box.innerHTML=`<p class="note-text">This device has no South African English voice yet, so Khuluma uses ${cur?'<b>'+esc(cur.name)+'</b>':'the default voice'}. Add the free South African voice (Tessa on Apple devices) once:</p>
+    <ul class="vguide"><li><b>iPad or iPhone:</b> Settings › Accessibility › Spoken Content › Voices › English › English (South Africa) › Tessa › download.</li>
+    <li><b>Mac:</b> System Settings › Accessibility › Spoken Content › System voice › Manage Voices… › English (South Africa) › tick Tessa.</li>
+    <li><b>Windows:</b> open Khuluma in Microsoft Edge, which includes South African English voices.</li></ul>
+    <div class="btns" style="margin-top:12px"><button class="btn" id="qsVoiceCheck">I have added it: check again</button></div>`;
+  $('#qsVoiceCheck').onclick=()=>{ loadVoices(); setTimeout(()=>{ renderQsVoice(); toast(langVoices('en').some(v=>/ZA/i.test(v.lang))?'South African voice found':'Not found yet. Close and reopen Khuluma after downloading.'); },400); };
+}
+function renderQuick(){ renderLadder(); renderPersonalChips(); renderQsVoice(); }
+$('#qsAdd').addEventListener('click',()=>openEditor(null));
+$('#qsEdit').addEventListener('click',startEditing);
+
 $('#edGroup').innerHTML=PERSONAL.map(([g,e,n])=>`<option value="${g}">${e} ${n[0]}</option>`).join('');
 // signed-in parents may add and change personal words; the therapist sets up everything else
 let role='';
@@ -878,7 +930,7 @@ $('#edSave').addEventListener('click',()=>{
     if(Object.keys(o).length) ov[ed.key]=o; else delete ov[ed.key];
   }
   const wasNew=ed.isNew, g=ed.group; save(); recByWord=null; closeEditor(); gcMedia(); refreshMsg(); renderAll();
-  toast(wasNew?`Added to ${PERSONAL.find(p=>p[0]===g)[2][0]}`:'Button saved');
+  toast(wasNew?`Added to ${PERSONAL.find(p=>p[0]===g)[2][0]}`:'Button saved'); if(!$('#settings').hidden) renderQuick();
 });
 $('#edDelete').addEventListener('click',()=>{ custom=custom.filter(z=>'mine:'+z.id!==ed.key); save(); recByWord=null; closeEditor(); gcMedia(); renderAll(); toast('Word deleted'); });
 
@@ -998,7 +1050,7 @@ $('#restoreFile').addEventListener('change',async e=>{ const f=e.target.files[0]
     settings=Object.assign({},DEF,d.settings||{}); if(!LANGS[settings.lang]) settings.lang='en'; if(!validGrid(settings.grid)) settings.grid='8x6';
     custom=(d.custom||[]).map(c=>Object.assign({group:'family'},c)); ov=d.ov||{}; scenesC=d.scenes||[]; log=Object.assign(LOGDEF(),d.log||{});
     custom.forEach(c=>{ if(!c.audioL) c.audioL={}; }); const old=(d.recv||0)<REC_V; cleanLegacy(old); msg=[];
-    save(); purgeMedia(); saveLog(); recByWord=null; await preloadMedia(); view=gaze()?'home':'core'; hist=[]; syncSettings(); renderAll(); $('#backupNote').textContent=old?'Backup restored. It was made before English and Afrikaans recordings were separated, so its recordings were left out. Record them again in each language.':'Backup restored.'; toast('Backup restored');
+    save(); purgeMedia(); saveLog(); recByWord=null; await preloadMedia(); view=homeView(); hist=[]; syncSettings(); renderAll(); $('#backupNote').textContent=old?'Backup restored. It was made before English and Afrikaans recordings were separated, so its recordings were left out. Record them again in each language.':'Backup restored.'; toast('Backup restored');
   }catch(err){ $('#backupNote').textContent='That file is not a Khuluma backup.'; } });
 
 // ---------- gaze training ----------
@@ -1107,7 +1159,7 @@ window.__khulumaApp={
     custom=(d.custom||[]).map(c=>Object.assign({group:'family',audioL:{}},c,{audio:''})); ov=d.ov||{}; scenesC=d.scenes||[];
     if(!keepLog) log=Object.assign(LOGDEF(),d.log||{});
     cleanLegacy(false); recByWord=null; msg=[]; save(true); ls.set('khuluma.log',log);
-    await preloadMedia(); view=gaze()?'home':'core'; hist=[]; syncSettings(); renderAll(); applyMode(); },
+    await preloadMedia(); view=homeView(); hist=[]; syncSettings(); renderAll(); applyMode(); },
   usedMedia, idb, mediaURL, toast, setRole, setLock, setBanner, openSettings, showTab, esc, renderAll, inClaudeFrame,
   freshLocal:()=>{ ls.set('khuluma.v1',DEF); }, LOGDEF };
 window.__khuluma={compose,ITEMS,getItem,go:v=>{go(v);},suggestions,fresh,get msg(){return msg;},set msg(v){msg=v;},get ov(){return ov;},get custom(){return custom;},refreshMsg};
