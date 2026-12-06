@@ -520,7 +520,7 @@ function today(){ const d=new Date(); return d.getFullYear()+'-'+String(d.getMon
 function logSel(key){ log.selections++; log.sel[key]=(log.sel[key]||0)+1; const t=today(); log.days[t]=(log.days[t]||0)+1; saveLog(); }
 
 // ---------- activation ----------
-let last={key:'',t:0};
+let last={key:'',t:0}; let modelling=false;
 const PRACTICE_ACTS=new Set(['target','explore','choose','match']);
 function flash(el){ el.classList.remove('fired'); void el.offsetWidth; el.classList.add('fired'); }
 function activate(el){
@@ -558,13 +558,13 @@ function activate(el){
   }
   if(settings.mode==='scan') setTimeout(startScan,30);
 }
-const settingsOpen=()=>!$('#settings').hidden||!$('#editor').hidden||!$('#sceneEd').hidden||!$('#watchOv').hidden||!$('#printOv').hidden||!$('#passOv').hidden;
+const settingsOpen=()=>!$('#coachOv').hidden||!$('#settings').hidden||!$('#editor').hidden||!$('#sceneEd').hidden||!$('#watchOv').hidden||!$('#printOv').hidden||!$('#passOv').hidden;
 const practiceOpen=()=>!$('#practice').hidden;
 const overlayOpen=()=>settingsOpen()||practiceOpen()||!$('#auth').hidden;
 
 document.addEventListener('pointerdown',e=>{
   lastPType=e.pointerType||'mouse';
-  if(settings.mode==='scan' && !overlayOpen() && !editing && !e.target.closest('#gear2,#gearNav,#editbar')){ e.preventDefault(); switchSelect(); }
+  if(settings.mode==='scan' && !modelling && !overlayOpen() && !editing && !e.target.closest('#gear2,#gearNav,#editbar')){ e.preventDefault(); switchSelect(); }
 },true);
 document.addEventListener('click',e=>{
   const el=e.target.closest('.dwell'); if(!el||el.disabled) return;
@@ -664,7 +664,7 @@ function stepScan(){
   paintScan();
 }
 function restartTimer(){ clearInterval(S.timer); S.timer=setInterval(stepScan,settings.scan); }
-function startScan(){ if(settings.mode!=='scan'||editing) return; S.groups=scanGroups(); S.level=0; S.gi=0; S.ii=0; S.loops=0; paintScan(); restartTimer(); }
+function startScan(){ if(settings.mode!=='scan'||editing||modelling) return; S.groups=scanGroups(); S.level=0; S.gi=0; S.ii=0; S.loops=0; paintScan(); restartTimer(); }
 function stopScan(){ clearInterval(S.timer); clearScan(); }
 function switchSelect(){
   const g=S.groups[S.gi]; if(!g) return startScan();
@@ -1018,7 +1018,7 @@ function reportText(){
   const lines=[`Khuluma AAC report · ${new Date().toLocaleDateString('en-ZA',{day:'numeric',month:'long',year:'numeric'})}`,
     `Access: ${({ipad:'Eye gaze (iPad Eye Tracking)',dwell:'Eye gaze (app dwell)',scan:'Switch scanning',touch:'Touch'})[settings.mode]}; dwell ${fmt.dwell(settings.dwell)}; layout ${settings.layout==='gaze'?'eye gaze':'core board'}; ${dims()[0]*dims()[1]} core words`,
     `Languages: ${LANGS[settings.lang].name}${settings.lang2?' + '+LANGS[settings.lang2].name:''}`,
-    `Selections ${log.selections}; messages spoken ${log.spoken}; average words per message ${mlu}; days used ${Object.keys(log.days).length}; deleted within 3 s ${log.undo}`,'',
+    `Selections ${log.selections}; messages spoken ${log.spoken}; partner modelling ${log.model||0} words on ${Object.keys(log.modelDays||{}).length} days; average words per message ${mlu}; days used ${Object.keys(log.days).length}; deleted within 3 s ${log.undo}`,'',
     'Most-used words:',...Object.entries(log.sel).sort((a,b)=>b[1]-a[1]).slice(0,10).map(([k,n])=>`  ${keyLabel(k)}: ${n}`),'',
     'Recent messages:',...(log.recent.length?log.recent.slice(0,10).map(r=>`  ${fmtDate(r.t)} · ${r.s}`):['  none']),'',
     'Pain diary (latest 15):',...(log.pain.length?log.pain.slice(0,15).map(p=>`  ${fmtDate(p.t)} · ${painLabel(p)} · ${LEVELS[p.level].lbl[0]}`):['  none']),''];
@@ -1281,3 +1281,95 @@ $('#psPhoto').addEventListener('change',e=>{ const f=e.target.files[0]; if(!f) r
   im.onload=()=>{ const s=320, sc=Math.min(1,s/Math.max(im.width,im.height)), cv=document.createElement('canvas'); cv.width=Math.round(im.width*sc); cv.height=Math.round(im.height*sc);
     cv.getContext('2d').drawImage(im,0,0,cv.width,cv.height); ps().photo=cv.toDataURL('image/jpeg',.8); $('#psPhotoPrev').innerHTML=`<img src="${ps().photo}" alt="">`; URL.revokeObjectURL(u); };
   im.src=u; e.target.value=''; });
+
+// ---------- partner coach + modelling ----------
+const COACH=[
+ ['start','🌱','Start here',[
+  ['💬','Talk with the board, not just about it','Children learn a language by seeing and hearing other people use it for years before they speak. With AAC it is the same: your child needs to see you use the board, many times a day.','While you talk, tap one or two key words on the board.','At breakfast say “Do you want MORE?” and tap MORE.','Waiting for your child to “be ready” before you start. Modelling is how they get ready.'],
+  ['🎯','One or two words is enough','You don’t have to tap every word you say. Show the most important word, one step ahead of what your child can do now.','If your child uses single words, model two-word phrases.','“GO outside”, “MORE juice”, “I LIKE that”.','Long sentences tapped word by word. They become too slow to follow.'],
+  ['🎁','No test, no pressure','Modelling is a gift, not a quiz. You show; your child watches. They may not respond for weeks. That is normal and it is still working.','Model, smile, and carry on with the activity.','Model 5 words during bath time without asking anything back.','“Show me MORE. Where is MORE? Touch MORE.” Repeated asking turns talking into a test.'],
+  ['🧠','Presume competence','Many children who can’t speak understand far more than they can show. Talk to your child as someone who understands.','Explain what is happening and why, at their age level.','Tell them the plan for the day before you start it.','Talking about your child in front of them as if they are not there.']]],
+ ['model','👆','Modelling',[
+  ['🔁','Same word, many places','Core words like GO, STOP, MORE, LIKE, NOT and WANT work all day, in every room. Repetition across activities is how meaning sticks.','Pick one word of the week and model it everywhere.','Word of the week: GO. Cars GO, bath water GO, “let’s GO”.','Only modelling food words at meal times.'],
+  ['➕','Add one word','When your child says something, say it back and add one word. This shows them the next step.','Child taps “dog”. You tap “BIG dog” or “dog GO”.','Expand three of your child’s messages today.','Correcting them: “No, say I WANT dog.”'],
+  ['😮','Model feelings and comments, not only requests','Children need words to comment, complain, joke and say how they feel, not just to ask for things.','Model words like FUNNY, OH NO, YUCK, LIKE, NOT, FINISHED.','When something falls, tap OH NO. When a song ends, tap AGAIN.','Only modelling “I want…” requests.'],
+  ['🙊','It’s fine to make mistakes','If you tap the wrong word, say “oops” and fix it. That teaches your child that mistakes are fine and how to repair them.','Say “oops, I meant…” and tap the right word.','Make one deliberate mistake and fix it out loud.','Not modelling because you don’t know where the words are yet.']]],
+ ['wait','⏳','Waiting',[
+  ['⏳','Wait longer than feels comfortable','Moving the eyes, a head or a switch takes real effort and time. Many children need 10 to 30 seconds to answer.','Ask, then count slowly in your head. Look at your child, not the board.','Use the ⏳ Wait button while modelling to time 10 seconds.','Asking again, or answering for them, after 3 seconds.'],
+  ['👀','Watch for small signals','Answers may be a look, a sound, a smile, a change in breathing or body tension. Every attempt counts as communication.','Respond to every attempt as if it was meant. Say what you saw.','“You looked at the door. You want to GO?” and tap GO.','Only accepting a “proper” tap on the board.']]],
+ ['yn','✅','Yes and no',[
+  ['✅','Know their natural yes and no','A reliable body yes and no is the fastest way to talk. Everyone who works with your child should know it.','Fill in the About me passport so everyone uses the same signs.','Show grandparents and the class teacher the passport this week.','Each adult using a different signal.'],
+  ['❓','Ask one clear question at a time','“Do you want juice or water?” is two questions, which makes yes/no confusing.','Ask “Do you want juice?” Wait. Then “Do you want water?”','Offer two choices by holding them apart, on their best side.','Asking questions you already know the answer to, just to test.']]],
+ ['see','👁️','Eye gaze and CVI',[
+  ['🔆','Make it easy to see','For children with CVI, clutter and glare make pictures hard to find. A simple, high-contrast view helps.','Plain dark background behind the board, light from behind you, not behind the iPad.','Turn on the CVI board and try the highlight colour your child notices most.','Busy backgrounds, shiny screens facing a window.'],
+  ['🪑','Positioning comes first','Good sitting makes eye gaze and switch use much easier. A stable head and trunk free the eyes and hands.','Check seating, head support and the screen height before you start.','Screen at eye level, about an arm’s length away, straight in front (or on the best side).','Using the board while your child is slumped or tired.']]],
+ ['team','🏫','Home and school',[
+  ['🤝','Everyone uses the same board','Children learn fastest when home, school and therapy use the same words in the same places.','Share the board with the team and print the same paper board for places the iPad can’t go.','Put a paper board in the car, at the bath and on the fridge.','A different board in every setting.'],
+  ['🕒','Short, often, every day','Five minutes of modelling in every routine beats one long session a week.','Choose three daily routines: meals, dressing, play. Model in each.','Pick tonight’s routine and model three words.','Keeping the board in the bag “for therapy”. It should be with the child, always.']]]
+];
+const COACH_ALL=COACH.flatMap(([c,,,tips])=>tips.map(t=>({c,t})));
+let coachCat='start', coachI=0;
+function tipHTML(t){ const [e,title,why,dO,tRy,avoid]=t;
+  return `<div class="ct-e">${e}</div><h2>${esc(title)}</h2><p class="ct-why">${esc(why)}</p><div class="ct-box ct-do"><b>Do</b>${esc(dO)}</div><div class="ct-box ct-try"><b>Try today</b>${esc(tRy)}</div><div class="ct-box ct-no"><b>Avoid</b>${esc(avoid)}</div>`; }
+function renderCoach(){
+  $('#coachCats').innerHTML=COACH.map(([id,e,n])=>`<button class="pchip" role="tab" data-cc="${id}" aria-selected="${id===coachCat}">${e} ${esc(n)}</button>`).join('');
+  const tips=COACH.find(c=>c[0]===coachCat)[3]; coachI=(coachI+tips.length)%tips.length;
+  $('#coachTip').innerHTML=tipHTML(tips[coachI]); $('#coachPos').textContent=`${coachI+1} of ${tips.length}`;
+}
+function tipOfDay(){ return COACH_ALL[Math.floor(Date.now()/864e5)%COACH_ALL.length].t; }
+function renderCoachToday(){ const t=tipOfDay(); const el=$('#coachToday'); if(el) el.innerHTML=`<b>Tip of the day: ${t[0]} ${esc(t[1])}</b>${esc(t[4])}`; }
+function openCoach(cat){ if(cat) { coachCat=cat; coachI=0; } renderCoach(); $('#coachOv').hidden=false; }
+$('#openCoach').addEventListener('click',()=>openCoach());
+$('#coachClose').addEventListener('click',()=>$('#coachOv').hidden=true);
+$('#coachCats').addEventListener('click',e=>{ const b=e.target.closest('[data-cc]'); if(!b) return; coachCat=b.dataset.cc; coachI=0; renderCoach(); });
+$('#coachPrev').addEventListener('click',()=>{ coachI--; renderCoach(); });
+$('#coachNext').addEventListener('click',()=>{ const tips=COACH.find(c=>c[0]===coachCat)[3]; if(coachI===tips.length-1){ const k=COACH.findIndex(c=>c[0]===coachCat); coachCat=COACH[(k+1)%COACH.length][0]; coachI=0; } else coachI++; renderCoach(); });
+renderCoachToday();
+
+// modelling mode: the partner taps words to show them; nothing goes into the child's message
+let modelWords=[], modelT=0, modelN=0;
+function startModel(){
+  modelling=true; modelWords=[]; modelN=0; $('#mbSaid').textContent='';
+  ['#settings','#coachOv'].forEach(s=>$(s).hidden=true); save(); renderAll(); applyMode();
+  stopScan(); startDwell(null); document.documentElement.dataset.model='1'; $('#modelBar').hidden=false;
+  if(!ls.get('khuluma.modelIntro',0)){ ls.set('khuluma.modelIntro',1); toast('Tap words while you talk. Your child watches and hears. Nothing is added to their message.'); }
+}
+function stopModel(){
+  modelling=false; delete document.documentElement.dataset.model; $('#modelBar').hidden=true; stopWait();
+  if(modelN){ log.model=(log.model||0)+modelN; log.modelDays=log.modelDays||{}; const t=today(); log.modelDays[t]=(log.modelDays[t]||0)+modelN; saveLog(); toast(`Well done: you modelled ${modelN} word${modelN>1?'s':''}.`); }
+  applyMode(); if(settings.mode==='scan') startScan();
+}
+function modelTap(el){
+  const act=el.dataset.act, id=el.dataset.id||'';
+  if(['go','back','prev','next','lang'].includes(act)){ activate(el); stopScan(); return; }
+  if(act!=='tile'&&act!=='pred'&&act!=='yn1') return;
+  const it=getItem(id); if(!it) return;
+  el.classList.remove('modelled'); void el.offsetWidth; el.classList.add('modelled');
+  stopAll(); sayItems([it]);
+  if(Date.now()-modelT>8000) modelWords=[]; modelT=Date.now();
+  modelN++; modelWords.push(word(it)); $('#mbSaid').textContent=modelWords.slice(-6).join(' ');
+}
+$('#startModel').addEventListener('click',startModel);
+$('#coachModel').addEventListener('click',startModel);
+$('#mbDone').addEventListener('click',stopModel);
+$('#mbTip').addEventListener('click',()=>{ const t=COACH.find(c=>c[0]==='model')[3][Math.floor(Math.random()*4)]; toast(`${t[0]} ${t[1]}: ${t[3]}`); });
+document.addEventListener('pointerdown',e=>{
+  if(!modelling) return;
+  if(e.target.closest('#modelBar,#waitOv')) return;
+  const el=e.target.closest('.dwell'); e.preventDefault(); e.stopImmediatePropagation();
+  if(el&&!el.disabled) modelTap(el);
+},true);
+document.addEventListener('click',e=>{ if(modelling&&!e.target.closest('#modelBar,#waitOv')){ e.preventDefault(); e.stopImmediatePropagation(); } },true);
+document.addEventListener('pointerover',e=>{ if(modelling) e.stopImmediatePropagation(); },true);
+// wait timer
+let waitT=0;
+function startWait(){
+  const n0=+(settings.passport&&settings.passport.wait)||10; let n=n0; const ring=$('#wRing'), C=326.7;
+  $('#waitOv').hidden=false; $('#wMsg').textContent='Wait. Look at your child and give them time to answer.'; ring.style.transition='none'; ring.style.strokeDashoffset=0; void ring.offsetWidth; ring.style.transition='';
+  $('#wN').textContent=n; clearInterval(waitT);
+  waitT=setInterval(()=>{ n--; $('#wN').textContent=Math.max(n,0); ring.style.strokeDashoffset=C*(1-n/n0);
+    if(n<=0){ clearInterval(waitT); $('#wN').textContent='✓'; $('#wMsg').textContent='If there is no answer yet: model the word again, or offer two choices.'; setTimeout(()=>{ if(!$('#waitOv').hidden&&!waitT) stopWait(); },6000); waitT=0; } },1000);
+}
+function stopWait(){ clearInterval(waitT); waitT=0; $('#waitOv').hidden=true; }
+$('#mbWait').addEventListener('click',startWait);
+$('#wStop').addEventListener('click',stopWait);
