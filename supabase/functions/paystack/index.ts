@@ -1,6 +1,6 @@
 // Khuluma AAC – Paystack payments (Supabase Edge Function "paystack").
 // Deploy with "Verify JWT" switched OFF: Paystack's webhook has no Supabase login. The app's own calls are checked below.
-// Secrets (Edge Functions › Secrets): PAYSTACK_SECRET_KEY, and PAYSTACK_WEBHOOK_SECRET if Paystack shows a webhook signing secret. Optional: PAYSTACK_PLAN_MONTH, PAYSTACK_PLAN_YEAR, SITE_URL.
+// Secrets (Edge Functions › Secrets): PAYSTACK_SECRET_KEY, RESEND_API_KEY (sign-up emails), ADMIN_EMAIL (optional), and PAYSTACK_WEBHOOK_SECRET if Paystack shows a webhook signing secret. Optional: PAYSTACK_PLAN_MONTH, PAYSTACK_PLAN_YEAR, SITE_URL.
 import { createClient } from "npm:@supabase/supabase-js@2.49.4";
 
 const PS_KEY = Deno.env.get("PAYSTACK_SECRET_KEY") ?? "";
@@ -101,10 +101,40 @@ async function isParent(uid: string, cid: string) {
   return data?.role === "parent";
 }
 
+// ---------- email the admin about a new sign-up (called by the database, see signups.sql) ----------
+const ADMIN_EMAIL = Deno.env.get("ADMIN_EMAIL") ?? "physiotiaan@gmail.com";
+const escH = (s: unknown) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]!));
+async function notifySignup(uid: string) {
+  const KEY = Deno.env.get("RESEND_API_KEY"); if (!KEY || !uid) return;
+  const { data: p } = await db.from("profiles").select("full_name, role, profession, hpcsa, created_at").eq("id", uid).maybeSingle();
+  const { data: u } = await db.auth.admin.getUserById(uid);
+  if (!p) return;
+  const ther = p.role === "therapist", email = u?.user?.email ?? "";
+  const when = new Date(p.created_at).toLocaleString("en-ZA", { timeZone: "Africa/Johannesburg", dateStyle: "medium", timeStyle: "short" });
+  const rows = [["Name", p.full_name || "(not given)"], ["Email", email], ["Type", ther ? "Therapist" : "Parent / family"], ...(ther ? [["Profession", p.profession || ""], ["HPCSA number", p.hpcsa || ""]] : []), ["Signed up", when]];
+  const html = `<div style="font-family:Arial,sans-serif;font-size:15px;color:#1b1b1b">
+    <h2 style="margin:0 0 12px;color:#1d6b57">New ${ther ? "therapist" : "parent"} on Khuluma</h2>
+    <table style="border-collapse:collapse">${rows.map(([k, v]) => `<tr><td style="padding:4px 14px 4px 0;color:#666">${k}</td><td style="padding:4px 0"><b>${escH(v)}</b></td></tr>`).join("")}</table>
+    ${ther ? `<p style="margin:16px 0 0;background:#fff4d6;padding:10px 14px;border-radius:8px">This therapist is <b>waiting for your approval</b>. Check the HPCSA number, then approve them in Khuluma: hold the settings button › Account &amp; subscription › Admin.</p>` : ""}
+    <p style="margin:16px 0 0"><a href="${SITE}app/" style="color:#1d6b57">Open Khuluma</a></p></div>`;
+  const r = await fetch("https://api.resend.com/emails", { method: "POST", headers: { Authorization: "Bearer " + KEY, "Content-Type": "application/json" },
+    body: JSON.stringify({ from: "Khuluma <noreply@getkhuluma.com>", to: [ADMIN_EMAIL], subject: ther ? `New therapist to approve: ${p.full_name || email}` : `New parent sign-up: ${p.full_name || email}`, html }) });
+  if (!r.ok) console.error("resend", r.status, await r.text());
+}
+
 Deno.serve(async (req) => {
   if (req.method === "OPTIONS") return new Response("ok", { headers: CORS });
   if (!PS_KEY) return json({ error: "PAYSTACK_SECRET_KEY is not set" }, 500);
   const raw = await req.text();
+
+  // ---------- new sign-up (sent by the database trigger) ----------
+  const hook = req.headers.get("x-khuluma-hook");
+  if (hook) {
+    const { data: hs } = await db.from("hook_secret").select("value").eq("id", 1).maybeSingle();
+    if (!hs?.value || hs.value !== hook) return json({ error: "bad hook" }, 401);
+    try { const b = JSON.parse(raw || "{}"); await notifySignup(b.signup); } catch (e) { console.error("signup email", e); }
+    return json({ ok: true });
+  }
 
   // ---------- Paystack webhook ----------
   const sig = req.headers.get("x-paystack-signature");
