@@ -1,0 +1,217 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Khuluma how-to guides</title>
+<meta name="description" content="Short guides for parents and therapists: open settings, change the language, change the voice and customise the Khuluma board.">
+<meta name="theme-color" content="#1d6b57">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:wght@400;700&family=Lexend:wght@500;600;700&display=swap">
+<style>
+:root{--bg:#f6f4ee;--surface:#fff;--ink:#14201b;--muted:#56635d;--line:#e2ddd1;--accent:#1d6b57;--accent-soft:#dcece5;--warn:#fff4dc;
+  --f-h:"Lexend","Avenir Next","Segoe UI",system-ui,sans-serif;--f-b:"Atkinson Hyperlegible","Verdana",system-ui,sans-serif}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{margin:0;background:var(--bg);color:var(--ink);font:400 1.05rem/1.6 var(--f-b)}
+img{max-width:100%;height:auto;display:block}
+h1,h2,h3{font-family:var(--f-h);line-height:1.15;margin:0;text-wrap:balance}
+p{margin:0}
+.wrap{max-width:900px;margin:0 auto;padding-left:max(20px,env(safe-area-inset-left,0px));padding-right:max(20px,env(safe-area-inset-right,0px))}
+.keystrip{display:flex;height:6px}.keystrip i{flex:1}
+.keystrip i:nth-child(1){background:#e9be14}.keystrip i:nth-child(2){background:#35a24a}.keystrip i:nth-child(3){background:#3a7fd0}.keystrip i:nth-child(4){background:#ec7f22}.keystrip i:nth-child(5){background:#e0599a}.keystrip i:nth-child(6){background:#8b5bd0}
+header{border-bottom:1px solid var(--line);background:var(--bg)}
+.nav{display:flex;align-items:center;gap:16px;padding-block:12px}
+.logo{display:flex;align-items:center;gap:10px;text-decoration:none;font:700 1.3rem var(--f-h);color:var(--accent)}
+.logo span{width:36px;height:36px;border-radius:12px 12px 12px 4px;background:var(--accent);color:#fff;display:grid;place-items:center;font-size:1rem}
+.nav a.open{margin-left:auto;font:600 .95rem var(--f-h);text-decoration:none;background:var(--accent);color:#fff;padding:10px 16px;border-radius:12px}
+.intro{padding-block:44px 24px}
+.eyebrow{font:600 .78rem var(--f-h);letter-spacing:.12em;text-transform:uppercase;color:var(--accent)}
+.intro h1{font-size:clamp(2rem,5vw,3rem);margin-top:10px}
+.intro p{color:var(--muted);margin-top:14px;font-size:1.12rem;max-width:40em}
+.toc{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:10px;margin-top:26px}
+.toc a{display:flex;gap:10px;align-items:center;text-decoration:none;background:var(--surface);border:1px solid var(--line);border-radius:16px;padding:14px 16px;font:600 1rem var(--f-h)}
+.toc a span{font-size:1.4rem}
+.toc a:hover{border-color:var(--accent)}
+section{padding-block:30px;border-top:1px solid var(--line)}
+section h2{font-size:clamp(1.5rem,3.4vw,2rem);display:flex;gap:12px;align-items:center}
+section h2 .n{flex:none;width:40px;height:40px;border-radius:50%;background:var(--accent);color:#fff;display:grid;place-items:center;font-size:1.05rem}
+section>.wrap>p.lead{color:var(--muted);margin-top:10px}
+.guide{display:grid;gap:18px;margin-top:22px}
+.how{background:var(--surface);border:1px solid var(--line);border-radius:20px;padding:22px;display:grid;gap:14px}
+.how h3{font-size:1.15rem}
+ol.steps{margin:0;padding-left:1.4em;display:grid;gap:8px}
+ol.steps li::marker{font-family:var(--f-h);font-weight:700;color:var(--accent)}
+.path{font-family:var(--f-h);font-weight:600;background:var(--accent-soft);padding:1px 8px;border-radius:8px;white-space:nowrap}
+.shot{border:1px solid var(--line);border-radius:14px;overflow:hidden}
+.tip{background:var(--accent-soft);border-radius:14px;padding:12px 16px;font-size:.98rem}
+.tip b{font-family:var(--f-h)}
+.who{background:var(--warn);border-radius:14px;padding:12px 16px;font-size:.98rem}
+.ladder{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0}
+.ladder span{min-width:40px;text-align:center;padding:6px 10px;border-radius:10px;border:1.5px solid var(--line);background:var(--bg);font:700 .95rem var(--f-h)}
+.ladder span.f{border-color:var(--accent);color:var(--accent)}
+footer{border-top:1px solid var(--line);padding-block:26px;color:var(--muted);font-size:.92rem}
+footer .wrap{display:flex;flex-wrap:wrap;justify-content:space-between;gap:10px}
+footer a{color:var(--muted)}
+:focus-visible{outline:3px solid #ec7f22;outline-offset:3px;border-radius:8px}
+@media print{header .open,.toc{display:none}section{break-inside:avoid}}
+</style>
+</head>
+<body>
+<div class="keystrip" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i></div>
+<header><div class="wrap nav"><a class="logo" href="/?home"><span>K</span>Khuluma</a><a class="open" href="/app/">Open the app</a></div></header>
+
+<main>
+<div class="wrap intro">
+  <p class="eyebrow">How-to guides for parents and therapists</p>
+  <h1>Set up Khuluma in a few minutes</h1>
+  <p>Short, step-by-step guides with pictures. Each one takes 1 to 3 minutes. Do them on the device your child uses.</p>
+  <nav class="toc" aria-label="Guides">
+    <a href="#settings"><span>⚙️</span>Open the settings</a>
+    <a href="#language"><span>🌍</span>Change the language</a>
+    <a href="#voice"><span>🔊</span>Change the voice</a>
+    <a href="#board"><span>🧩</span>Customise the board</a>
+  </nav>
+</div>
+
+<section id="settings"><div class="wrap">
+  <h2><span class="n">1</span>Open the settings</h2>
+  <p class="lead">The settings are behind a button that needs a long press, so a child cannot open them by accident.</p>
+  <div class="guide">
+    <div class="how">
+      <ol class="steps">
+        <li>Find <b>Hold for settings</b> at the top of the menu on the left (circled in orange). In CVI or eye-gaze layout it is the small dashed <b>⚙</b> button in the top left corner.</li>
+        <li><b>Press and hold</b> it for about 2 seconds, until the bar fills and Carer settings opens.</li>
+        <li>When you are done, tap <b>Back to board</b> at the top right.</li>
+      </ol>
+      <img class="shot" src="img/01-board.webp" width="1400" height="664" alt="The Khuluma board with the Hold for settings button circled in orange at the top of the left menu">
+      <p class="tip"><b>Tip:</b> settings always open on <b>Quick setup</b>: board size, family words and the voice, all in one place.</p>
+      <p class="who"><b>Parents:</b> if a therapist set up your child’s board, you see fewer tabs. You can still add personal words, photos and recordings, and change the voice. Ask the therapist to change the language or board size.</p>
+    </div>
+  </div>
+</div></section>
+
+<section id="language"><div class="wrap">
+  <h2><span class="n">2</span>Change the language</h2>
+  <p class="lead">Khuluma shows words in English, Afrikaans, isiZulu, isiXhosa and Sesotho. English speaks out loud today; the other voices are coming soon, so record your own voice for those words in the meantime.</p>
+  <div class="guide">
+    <div class="how">
+      <h3>Choose the main language</h3>
+      <ol class="steps">
+        <li>Open the settings (guide 1) and tap the <span class="path">Board &amp; language</span> tab.</li>
+        <li>Under <b>Main language</b>, choose the language your child uses most.</li>
+        <li>Tap <b>Back to board</b>. All words and sentences now show in that language.</li>
+      </ol>
+      <img class="shot" src="img/05-language.webp" width="1400" height="315" alt="The Main language and Second language settings, with English and Afrikaans selected">
+    </div>
+    <div class="how">
+      <h3>Two languages, for example English at school and Afrikaans at home</h3>
+      <ol class="steps">
+        <li>In <span class="path">Board &amp; language</span>, choose a <b>Second language</b>.</li>
+        <li>A <b>Language</b> button (for example “EN ⇄ AF”) appears at the top of the board. One tap switches the whole board.</li>
+        <li>Optional: tick <b>Show second-language word under each picture</b> to see both words on every button.</li>
+      </ol>
+      <p class="tip"><b>Good to know:</b> recordings are kept per language. A recording made in English plays only when the board is in English, so each word is always said in the right language.</p>
+    </div>
+  </div>
+</div></section>
+
+<section id="voice"><div class="wrap">
+  <h2><span class="n">3</span>Change the voice</h2>
+  <p class="lead">Khuluma can use the device’s computer voice, or your own recorded voice for any word.</p>
+  <div class="guide">
+    <div class="how">
+      <h3>Use a South African English voice</h3>
+      <ol class="steps">
+        <li>Open the settings. On <span class="path">Quick setup</span>, look at the <b>Voice</b> box.</li>
+        <li>If it says a South African voice is in use, you are done. If it offers <b>Use the South African voice</b>, tap it.</li>
+        <li>If the device has no South African voice yet, add the free one (called Tessa on Apple devices):
+          <br><b>iPad or iPhone:</b> Settings › Accessibility › Spoken Content › Voices › English › English (South Africa) › Tessa › download.
+          <br><b>Mac:</b> System Settings › Accessibility › Spoken Content › System voice › Manage Voices… › English (South Africa) › tick Tessa.
+          <br><b>Windows:</b> open Khuluma in Microsoft Edge, which includes South African English voices.</li>
+        <li>Back in Khuluma, tap <b>I have added it: check again</b>. If it is still not found, close Khuluma and open it again.</li>
+      </ol>
+    </div>
+    <div class="how">
+      <h3>Choose another voice or change the speed</h3>
+      <ol class="steps">
+        <li>Open the settings and tap the <span class="path">Photos, voices &amp; scenes</span> tab.</li>
+        <li>Under <b>Computer voice</b>, pick a voice and tap <b>Test</b> to hear it.</li>
+        <li>Move <b>Speaking speed</b> to the left for slower speech, which many children find easier to follow.</li>
+      </ol>
+      <img class="shot" src="img/06-voice.webp" width="1400" height="183" alt="The Computer voice menu with a Test button, and the Speaking speed slider">
+    </div>
+    <div class="how">
+      <h3>Record your own voice for a word</h3>
+      <ol class="steps">
+        <li>Open the settings. On <span class="path">Quick setup</span>, tap <b>✏️ Change or hide buttons on the board</b>.</li>
+        <li>Tap the button you want, for example “more”.</li>
+        <li>Tap <b>🎙️ Record now</b>, say the word clearly, then tap <b>■ Stop recording</b>. Tap <b>Play</b> to check it.</li>
+        <li>Tap <b>Save</b>, then <b>Done</b> at the top of the board. A small 🎙️ on the button shows it has a recording.</li>
+      </ol>
+      <p class="tip"><b>Tip:</b> record in a quiet room, about a hand’s width from the microphone. Say just the word, the way you would say it to your child.</p>
+    </div>
+  </div>
+</div></section>
+
+<section id="board"><div class="wrap">
+  <h2><span class="n">4</span>Customise the board</h2>
+  <p class="lead">Start small, make it personal, and make the buttons easy to see and reach.</p>
+  <div class="guide">
+    <div class="how">
+      <h3>Choose the board size: from 1 button to 60</h3>
+      <ol class="steps">
+        <li>Open the settings. On <span class="path">Quick setup</span>, find <b>Board size</b>.</li>
+        <li>Tap a number. The preview underneath shows the words straight away.</li>
+        <li>Tap <b>Back to board</b> and try it with your child.</li>
+      </ol>
+      <div class="ladder" aria-label="Board sizes"><span class="f">1</span><span class="f">2</span><span class="f">4</span><span class="f">6</span><span class="f">9</span><span>12</span><span>20</span><span>30</span><span>48</span><span>60</span></div>
+      <p><b>First words</b> (1 to 9) start with “more”, then “stop”, “I”, “want”, “go” and “help”, then “yes”, “no” and “finished”. Each step adds words <b>around</b> the ones your child already knows, so nothing moves. <b>Core words</b> (12 to 60) is the full board for building sentences.</p>
+      <img class="shot" src="img/03-size.webp" width="1400" height="751" alt="The Board size setting with the numbers 1 to 60 and a preview of the 6 first words">
+      <p class="tip"><b>When to move up:</b> when your child uses most of the buttons on purpose and reaches them easily, try the next size for a week.</p>
+    </div>
+    <div class="how">
+      <h3>Add family, friends and favourites</h3>
+      <ol class="steps">
+        <li>On <span class="path">Quick setup</span>, under <b>Make it personal</b>, tap a person or thing, for example <b>Mom</b>.</li>
+        <li>Change the word if you like (for example “Mama”), tap <b>Choose or take photo</b>, and tap <b>🎙️ Record now</b> to add your voice.</li>
+        <li>Tap <b>Save</b>. A ✓ shows it is done. Your child finds these words in <b>Library › Personal</b>, on the page you chose (for example Family names).</li>
+      </ol>
+      <img class="shot" src="img/09-editor.webp" width="1400" height="750" alt="Adding a personal word: Family names page, the word Mom, a photo button and a Record now button">
+    </div>
+    <div class="how">
+      <h3>Change a picture or word, or hide a button</h3>
+      <ol class="steps">
+        <li>On <span class="path">Quick setup</span>, tap <b>✏️ Change or hide buttons on the board</b>. All buttons get a dashed border.</li>
+        <li>Tap a button. Change the word, emoji, photo or recording, or tick <b>Hide this button from the board</b>.</li>
+        <li>Tap <b>Save</b>, then <b>Done</b> at the top.</li>
+      </ol>
+      <img class="shot" src="img/10-editmode.webp" width="1400" height="664" alt="The board in edit mode: a green bar at the top and dashed borders around every button">
+      <p class="tip"><b>Why hide instead of delete?</b> A hidden button leaves its space empty, so every other word stays exactly where your child expects it. Show it again any time.</p>
+    </div>
+    <div class="how">
+      <h3>Make the buttons and words easier to see</h3>
+      <ol class="steps">
+        <li>Open the settings and tap <span class="path">Board &amp; language</span>.</li>
+        <li><b>Word size</b> makes the words bigger. <b>Button size</b> adds space between buttons, which helps eye gaze. <b>Button style</b> changes the look.</li>
+        <li><b>Screen layout</b>: <i>Core board</i> (menu on the left), <i>Eye gaze</i> (big choices with Yes and No always on the right) or <i>Yes / No only</i>.</li>
+      </ol>
+      <img class="shot" src="img/07-look.webp" width="1400" height="904" alt="Settings for screen layout, button style, word size and button size">
+    </div>
+    <div class="how">
+      <h3>For children with CVI</h3>
+      <ol class="steps">
+        <li>Open the settings and tap <span class="path">Vision &amp; CVI</span>, then switch on <b>Use CVI mode</b>.</li>
+        <li>Choose how many <b>Items on screen</b> (start with 1 or 2), the <b>Highlight colour</b> your child notices most (often red or yellow), and whether to use <b>Single-colour pictures</b>.</li>
+        <li>The <b>Board size</b> on Quick setup works in CVI mode too, from 1 to 9 first words on a calm black background.</li>
+      </ol>
+      <img class="shot" src="img/08-cvi.webp" width="1400" height="484" alt="CVI settings: Use CVI mode, Items on screen and Single-colour pictures">
+    </div>
+  </div>
+</div></section>
+</main>
+
+<footer><div class="wrap"><span>© Khuluma AAC · Made in South Africa</span><span><a href="/app/">Open the app</a> · <a href="/?home">About Khuluma</a></span></div></footer>
+</body>
+</html>
