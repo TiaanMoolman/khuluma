@@ -144,7 +144,7 @@ function legacySession(k){                        // before therapist_hours.sql 
     A.setBanner(`Therapist session · ${esc(k.name)} · ${left} min left`); };
   tick(); sessT=setInterval(tick,30000); }
 function applyAccess(){
-  clearInterval(sessT); A.setBanner('');
+  clearInterval(sessT); A.setBanner(''); window.khulumaChildName=(kid()||{}).name||'';
   const k0=kid(); if(!acct){ A.setLock(false); return; }
   const k=k0||(profile&&profile.role==='therapist'&&session?{id:null,name:'practice board'}:null);   // a therapist without a child still uses her daily time
   if(!k){ A.setLock(false); return; }

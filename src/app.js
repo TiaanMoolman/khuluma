@@ -558,7 +558,7 @@ function activate(el){
   }
   if(settings.mode==='scan') setTimeout(startScan,30);
 }
-const settingsOpen=()=>!$('#settings').hidden||!$('#editor').hidden||!$('#sceneEd').hidden||!$('#watchOv').hidden;
+const settingsOpen=()=>!$('#settings').hidden||!$('#editor').hidden||!$('#sceneEd').hidden||!$('#watchOv').hidden||!$('#printOv').hidden||!$('#passOv').hidden;
 const practiceOpen=()=>!$('#practice').hidden;
 const overlayOpen=()=>settingsOpen()||practiceOpen()||!$('#auth').hidden;
 
@@ -1168,3 +1168,116 @@ window.__khulumaApp={
 window.__khuluma={compose,ITEMS,getItem,go:v=>{go(v);},suggestions,fresh,get msg(){return msg;},set msg(v){msg=v;},get ov(){return ov;},get custom(){return custom;},refreshMsg};
 (async()=>{ renderAll(); applyMode(); wake(); await idb.open(); await preloadMedia(); renderAll(); applyMode(); purgeMedia();
   if(recReset) setTimeout(()=>toast('Recordings were cleared so English and Afrikaans stay separate. Record each word again with the board in its own language.'),800); })();
+
+// ---------- low-tech: print a board, yes/no cards, topic pages, About me passport ----------
+const PR={kind:'board'};
+const PCOL={p:'#e9be14',v:'#35a24a',d:'#3a7fd0',n:'#ec7f22',s:'#e0599a',q:'#8b5bd0',x:'#999'};
+const ROWCOL=['#3a7fd0','#35a24a','#ec7f22','#8b5bd0','#e0599a','#e9be14'];
+function childName(){ return (settings.passport&&settings.passport.name)||window.khulumaChildName||''; }
+function pcellHTML(it,o){ if(!it) return '<div class="pcell empty"></div>';
+  const u=it.img&&urls.get(it.img), l2=o.l2&&settings.lang2&&!it.custom&&!it.label?`<small>${esc(it.w[L(settings.lang2)])}</small>`:'';
+  return `<div class="pcell fk-${it.c||'x'}${o.cut?' cut':''}">${''}<div class="pw">${esc(word(it))}${l2}</div><div class="pp">${u?`<img src="${u}" alt="">`:`<span>${esc(it.e||'')}</span>`}</div></div>`; }
+function pageHTML(o,title,body,cls=''){
+  const nm=childName();
+  return `<div class="ppage ${o.orient}${o.cvi?' cvi':''} ${cls}" style="--pcvi:${settings.cviColour}"><div class="ph"><span>${esc(title)}${nm?' · '+esc(nm):''}</span><small>Khuluma · getkhuluma.com</small></div>${body}<div class="pf">Point to, look at or touch a picture to talk. Wait, and give time to answer.</div></div>`; }
+function gridHTML(keys,c,r,o){
+  const n=c*r, cell=Math.min(o.orient==='portrait'?190/c:277/c,(o.orient==='portrait'?255:170)/r);   // mm per cell, for font sizing
+  const st=`grid-template-columns:repeat(${c},minmax(0,1fr));grid-template-rows:repeat(${r},minmax(0,1fr));--c:${c};--pfs:${Math.max(9,Math.min(40,cell*.42)).toFixed(1)}pt;--pes:${Math.max(16,Math.min(130,cell*1.5)).toFixed(0)}pt`;
+  if(o.scan){ let h=''; for(let y=0;y<r;y++){ h+=`<div class="prow" style="background:${ROWCOL[y%ROWCOL.length]}">${y+1}</div>`; for(let x=0;x<c;x++) h+=pcellHTML(getItem(keys[y*c+x]),o); }
+    return `<div class="pgrid scan" style="${st}">${h}</div>`; }
+  return `<div class="pgrid" style="${st}">${keys.slice(0,n).map(k=>pcellHTML(k&&getItem(k),o)).join('')}</div>`; }
+function prOpts(){ return {orient:$('#prOrient').value,cvi:$('#prCvi').checked,l2:$('#prL2').checked,scan:$('#prScan').checked,cut:$('#prCut').checked}; }
+function buildPrint(){
+  const o=prOpts(), k=PR.kind; let pages=[];
+  if(k==='board'){ const g=$('#prSize').value, [c,r]=g.split('x').map(Number), first=c*r<=9;
+    const keys=coreLayout(c,r,first).map(x=>{ const it=getItem(x); return it&&!it.hidden?x:null; });
+    pages.push(pageHTML(o,first?'My first words':'My core words',gridHTML(keys,c,r,o))); }
+  if(k==='yesno'){ const four=$('#prYn4').checked, oo={...o,scan:false};
+    const card=(cls,e,w)=>`<div class="pcell ${cls}${o.cut?' cut':''}"><div class="pw">${esc(w)}</div><div class="pp"><span>${e}</span></div></div>`;
+    const yes=UI_WORD('yes'), no=UI_WORD('no');
+    const cells=[card('p-yes','✅',yes),card('p-no','❌',no)].concat(four?[card('fk-q','🤷',UI_WORD('dontknow')),card('fk-x','✋',UI_WORD('stop'))]:[]);
+    const cols=four?2:2, rows=four?2:1;
+    pages.push(pageHTML(oo,'Yes and no',`<div class="pgrid ynp" style="grid-template-columns:repeat(${cols},minmax(0,1fr));grid-template-rows:repeat(${rows},minmax(0,1fr))">${cells.join('')}</div>`,'ynp')); }
+  if(k==='topic'){ const t=$('#prTopic').value, [c,r]=$('#prPer').value.split('x').map(Number), per=c*r;
+    let keys=[], title='';
+    if(t.startsWith('pgroup:')){ const g=t.slice(7), p=PERSONAL.find(x=>x[0]===g); keys=visibleItems(custom.filter(x=>x.group===g).map(x=>'mine:'+x.id)).map(it=>it.key); title=p?p[2][L()]:'My words'; }
+    else { const l=listOf(t); keys=l?visibleItems(l.items).map(it=>it.key):[]; title=l?l.n[L()]:''; }
+    if(!keys.length) pages.push(pageHTML(o,title,'<p style="font-size:16pt;margin:auto">No words here yet. Add personal words with photos first.</p>'));
+    for(let i=0;i<keys.length;i+=per){ const slice=keys.slice(i,i+per); while(slice.length<per) slice.push(null);
+      pages.push(pageHTML(o,title+(keys.length>per?` (${i/per+1}/${Math.ceil(keys.length/per)})`:''),gridHTML(slice,c,r,{...o,scan:false}))); } }
+  if(k==='pass') pages.push(passportHTML());
+  return pages.join('');
+}
+function UI_WORD(id){ const it=getItem('core:'+id); if(it) return word(it); return ({dontknow:'I don’t know',stop:'stop',yes:'yes',no:'no'})[id]||id; }
+function renderPrint(){
+  $$('#prKind .pchip').forEach(b=>b.setAttribute('aria-pressed',b.dataset.k===PR.kind));
+  $$('.pr-o').forEach(d=>d.hidden=!d.dataset.for.split(' ').includes(PR.kind));
+  $('#prL2').closest('.pr-o').hidden=$('#prL2').closest('.pr-o').hidden||!settings.lang2;
+  $('#prPrev').innerHTML=buildPrint();
+  $('#prTip').textContent={board:'Tip: print the same size the child uses on the screen, so the words are in the same places. Laminate it, or slip it into a plastic sleeve.',
+    yesno:'Tip: hold the cards up apart, wide enough for the child to look at or reach one clearly. Always keep YES and NO on the same sides.',
+    topic:'Tip: topic pages make a flip book. Print, cut on the lines, and keep them on a ring.',
+    pass:'Fill in the About me passport first, then print it for school, family and new therapists.'}[PR.kind];
+}
+function openPrint(kind){
+  PR.kind=kind||PR.kind;
+  $('#prSize').innerHTML=LADDER.map(([n,g])=>`<option value="${g}">${n} button${n>1?'s':''}${n<=9?' (first words)':''}</option>`).join('');
+  const cur=(settings.cvi?settings.cviGrid:settings.grid); $('#prSize').value=LADDER.some(([n,g])=>g===cur)?cur:'3x3';
+  const lists=[...PERSONAL.map(([g,e,n])=>[`pgroup:${g}`,`${e} ${n[L()]} (my words)`]),...LIST_ORDER.filter(id=>id!=='personal').map(id=>[`list:${id}`,`${LISTS[id].e} ${LISTS[id].n[L()]}`]),...TOPIC_ORDER.map(id=>[`list:${id}`,`${TOPICS[id].e} ${TOPICS[id].n[L()]}`])];
+  $('#prTopic').innerHTML=lists.map(([v,n])=>`<option value="${v.replace('list:','')}">${esc(n)}</option>`).join('');
+  $('#prCvi').checked=!!settings.cvi; $('#prL2').checked=!!settings.showL2;
+  $('#prOrient').value=PR.kind==='pass'?'portrait':'landscape';
+  $('#printOv').hidden=false; renderPrint();
+}
+function doPrint(){
+  const o=prOpts(), html=buildPrint(); const orient=PR.kind==='pass'?'portrait':o.orient;
+  let st=$('#pageSize'); if(!st){ st=document.createElement('style'); st.id='pageSize'; document.head.appendChild(st); }
+  st.textContent=`@page{size:A4 ${orient};margin:0}`;
+  $('#printArea').innerHTML=html; document.body.classList.add('printing');
+  const done=()=>{ document.body.classList.remove('printing'); $('#printArea').innerHTML=''; window.removeEventListener('afterprint',done); };
+  window.addEventListener('afterprint',done);
+  setTimeout(()=>{ try{ window.print(); }catch(e){ toast('Printing is not available here. Open Khuluma in Safari or Chrome.'); } setTimeout(done,1500); },150);
+}
+$('#openPrint').addEventListener('click',()=>openPrint('board'));
+$('#prClose').addEventListener('click',()=>$('#printOv').hidden=true);
+$('#prGo').addEventListener('click',doPrint);
+$$('#prKind .pchip').forEach(b=>b.addEventListener('click',()=>{ PR.kind=b.dataset.k; if(PR.kind==='pass') $('#prOrient').value='portrait'; renderPrint(); }));
+['#prSize','#prTopic','#prPer','#prYn4','#prOrient','#prCvi','#prL2','#prScan','#prCut'].forEach(s=>$(s).addEventListener('change',renderPrint));
+
+// About me passport
+const YES_OPTS=['looks up','smiles','nods','raises a hand','touches or looks at the YES card','makes a sound','blinks once'];
+const NO_OPTS=['looks down','turns head away','shakes head','frowns','pushes away','touches or looks at the NO card','closes eyes'];
+const TALK_OPTS=['Talk to me, not about me','Give me time to answer','Offer me 2 choices at a time','Show me on my board while you talk (modelling)','Tell me what is going to happen before it happens','Ask yes/no questions one at a time','Hold choices where I can see them best'];
+const PS_FIELDS=['name','about','yesOther','noOther','wait','talkOther','love','dislike','upset','important','c1','c2'];
+function ps(){ if(!settings.passport) settings.passport={yes:[],no:[],talk:[]}; return settings.passport; }
+function chkHTML(id,opts,sel){ return opts.map((t,i)=>`<label><input type="checkbox" data-g="${id}" value="${i}"${sel.includes(i)?' checked':''}> ${esc(t)}</label>`).join(''); }
+function openPass(){
+  const p=ps(); if(!p.name&&window.khulumaChildName) p.name=window.khulumaChildName;
+  PS_FIELDS.forEach(f=>{ const el=$('#ps'+f[0].toUpperCase()+f.slice(1)); if(el) el.value=p[f]||''; });
+  $('#psYes').innerHTML=chkHTML('yes',YES_OPTS,p.yes||[]); $('#psNo').innerHTML=chkHTML('no',NO_OPTS,p.no||[]); $('#psTalk').innerHTML=chkHTML('talk',TALK_OPTS,p.talk||[]);
+  $('#psPhotoPrev').innerHTML=p.photo?`<img src="${p.photo}" alt="">`:''; $('#passOv').hidden=false;
+}
+function readPass(){ const p=ps();
+  PS_FIELDS.forEach(f=>{ const el=$('#ps'+f[0].toUpperCase()+f.slice(1)); if(el) p[f]=el.value.trim(); });
+  ['yes','no','talk'].forEach(g=>p[g]=$$(`#passOv input[data-g="${g}"]:checked`).map(i=>+i.value)); save(); }
+function accessText(){ return ({ipad:'I use eye gaze (iPad Eye Tracking).',dwell:'I use eye gaze: I look at a picture until it is chosen.',scan:'I use a switch: the pictures light up in turn and I press my switch to choose.',touch:'I touch the pictures.'})[settings.mode]||''; }
+function passportHTML(){ const p=ps(), nm=p.name||childName()||'me';
+  const list=(opts,sel,other)=>{ const a=(sel||[]).map(i=>opts[i]).filter(Boolean); if(other) a.push(other); return a.length?`<ul>${a.map(t=>`<li>${esc(t)}</li>`).join('')}</ul>`:'<p style="color:#888">Ask my family.</p>'; };
+  const [c,r]=(settings.cvi?settings.cviGrid:settings.grid).split('x').map(Number);
+  const talk=(p.talk||[]).map(i=>TALK_OPTS[i]).filter(Boolean); if(p.wait) talk.unshift(`Wait at least ${p.wait} seconds for my answer before you help.`); if(p.talkOther) talk.push(p.talkOther);
+  const how=[accessText(),`My Khuluma board has ${c*r} picture${c*r>1?'s':''} on a page.`,`My language${settings.lang2?'s are':' is'} ${LANGS[settings.lang].name}${settings.lang2?' and '+LANGS[settings.lang2].name:''}.`].filter(Boolean);
+  const see=settings.cvi?[`I have CVI (cortical visual impairment). Show me a few large pictures on a plain, dark background.`,`I notice ${({'#ffd400':'yellow','#ff3b30':'red','#ff2d2d':'red','#00e5ff':'bright blue','#39ff14':'green','#ff9500':'orange','#ff4fd8':'pink'})[(settings.cviColour||'').toLowerCase()]||'this colour'} best.`,settings.field&&settings.field!=='centre'&&settings.field!=='full'?`I see best on my ${({left:'left side',right:'right side',lower:'lower half'})[settings.field]}. Hold things there.`:'' ].filter(Boolean):[];
+  const box=(t,inner)=>inner?`<div class="p-box"><h3>${t}</h3>${inner}</div>`:'';
+  const para=t=>t?`<p style="margin:0">${esc(t)}</p>`:'';
+  return `<div class="ppage portrait pass"><div class="p-hd">${p.photo?`<img src="${p.photo}" alt="">`:''}<div><h2>Hello, my name is ${esc(nm)}</h2><p>${esc(p.about||'I understand more than I can say. I talk with my body, my yes and no, and my Khuluma board.')}</p></div></div>
+    <div class="p-yn"><div class="p-box p-yes"><h3>✅ This is how I say YES</h3><div class="p-big">${list(YES_OPTS,p.yes,p.yesOther)}</div></div><div class="p-box p-no"><h3>❌ This is how I say NO</h3><div class="p-big">${list(NO_OPTS,p.no,p.noOther)}</div></div></div>
+    <div class="p-cols">${box('🗣️ How I communicate',`<ul>${how.map(t=>`<li>${esc(t)}</li>`).join('')}</ul>`)}${box('🤝 How to talk with me',talk.length?`<ul>${talk.map(t=>`<li>${esc(t)}</li>`).join('')}</ul>`:'')}${box('👁️ How I see',see.length?`<ul>${see.map(t=>`<li>${esc(t)}</li>`).join('')}</ul>`:'')}${box('💛 Things I love',para(p.love))}${box('🙅 Things I don’t like',para(p.dislike))}${box('😟 When I am upset, tired or sore',para(p.upset))}${box('⭐ Important to know',para(p.important))}${box('📞 Contacts',(p.c1||p.c2)?`<ul>${p.c1?`<li>Family: ${esc(p.c1)}</li>`:''}${p.c2?`<li>Therapist: ${esc(p.c2)}</li>`:''}</ul>`:'')}</div>
+    <div class="pf">About me passport · made with Khuluma · getkhuluma.com</div></div>`; }
+$('#openPass').addEventListener('click',openPass);
+$('#psClose').addEventListener('click',()=>{ readPass(); $('#passOv').hidden=true; toast('About me passport saved'); });
+$('#psPrint').addEventListener('click',()=>{ readPass(); PR.kind='pass'; $('#prOrient').value='portrait'; doPrint(); });
+$('#psPhotoDel').addEventListener('click',()=>{ ps().photo=''; $('#psPhotoPrev').innerHTML=''; });
+$('#psPhoto').addEventListener('change',e=>{ const f=e.target.files[0]; if(!f) return; const im=new Image(); const u=URL.createObjectURL(f);
+  im.onload=()=>{ const s=320, sc=Math.min(1,s/Math.max(im.width,im.height)), cv=document.createElement('canvas'); cv.width=Math.round(im.width*sc); cv.height=Math.round(im.height*sc);
+    cv.getContext('2d').drawImage(im,0,0,cv.width,cv.height); ps().photo=cv.toDataURL('image/jpeg',.8); $('#psPhotoPrev').innerHTML=`<img src="${ps().photo}" alt="">`; URL.revokeObjectURL(u); };
+  im.src=u; e.target.value=''; });
