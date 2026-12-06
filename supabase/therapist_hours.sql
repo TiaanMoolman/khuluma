@@ -7,6 +7,7 @@ do $$ begin
 end $$;
 
 alter table public.profiles add column if not exists hour_credit_min int not null default 0;
+alter table public.profiles add column if not exists free_min int;   -- own free minutes a day for one therapist (empty = the standard amount)
 insert into public.app_settings values ('therapist_free_min','60') on conflict (key) do nothing;
 
 create table if not exists public.hour_packs (
@@ -35,7 +36,7 @@ create or replace function public.therapist_used_today(uid uuid) returns int lan
 
 create or replace function public.therapist_hours() returns json language sql stable security definer set search_path = public as $$
   select json_build_object(
-    'free_min', coalesce((select value::int from public.app_settings where key='therapist_free_min'),60),
+    'free_min', coalesce((select free_min from public.profiles where id = auth.uid()),(select value::int from public.app_settings where key='therapist_free_min'),60),
     'used_today', public.therapist_used_today(auth.uid()),
     'credit_min', coalesce((select hour_credit_min from public.profiles where id = auth.uid()),0),
     'packs', coalesce((select json_agg(json_build_object('id',id,'name',name,'hours',hours,'price_cents',price_cents) order by sort) from public.hour_packs where active),'[]'::json)) $$;
@@ -45,7 +46,7 @@ create or replace function public.therapist_tick(cid uuid) returns json language
 declare uid uuid := auth.uid(); free int; used int; credit int; last timestamptz;
 begin
   if not public.is_therapist(cid) then raise exception 'Not this child''s therapist' using errcode = '42501'; end if;
-  free := coalesce((select value::int from public.app_settings where key='therapist_free_min'),60);
+  free := coalesce((select free_min from public.profiles where id = uid),(select value::int from public.app_settings where key='therapist_free_min'),60);
   select max(at) into last from public.therapist_ticks where therapist_id = uid;
   used := public.therapist_used_today(uid);
   select hour_credit_min into credit from public.profiles where id = uid;
@@ -95,3 +96,22 @@ insert into public.hour_packs (id,name,hours,price_cents,active,sort) values
   ('hours_2','2 extra hours',2,8900,true,1),('hours_5','5 extra hours',5,14900,true,2),
   ('hours_10','10 extra hours',10,24900,true,3),('hours_20','20 extra hours',20,34900,true,4)
 on conflict (id) do update set name=excluded.name, hours=excluded.hours, price_cents=excluded.price_cents, active=true, sort=excluded.sort;
+
+-- ---------- update 6 Dec 2026: own daily free time per therapist (admin) ----------
+alter table public.profiles add column if not exists free_min int;
+create or replace function public.admin_set_free_time(em text, minutes int) returns text language plpgsql security definer set search_path = public as $$
+declare uid uuid; nm text;
+begin
+  if not public.is_admin() then raise exception 'Admins only' using errcode = '42501'; end if;
+  select u.id, coalesce(nullif(p.full_name,''),u.email) into uid, nm from auth.users u join public.profiles p on p.id = u.id where lower(u.email) = lower(trim(em));
+  if uid is null then raise exception 'No Khuluma account with that email'; end if;
+  update public.profiles set free_min = case when minutes is null or minutes < 0 then null else minutes end where id = uid;
+  return nm;
+end $$;
+create or replace function public.admin_free_time_list() returns json language plpgsql stable security definer set search_path = public as $$
+begin
+  if not public.is_admin() then raise exception 'Admins only' using errcode = '42501'; end if;
+  return coalesce((select json_agg(json_build_object('name',coalesce(nullif(p.full_name,''),u.email),'email',u.email,'free_min',p.free_min) order by u.email)
+    from public.profiles p join auth.users u on u.id = p.id where p.free_min is not null),'[]'::json);
+end $$;
+grant execute on function public.admin_set_free_time(text,int), public.admin_free_time_list() to authenticated;
