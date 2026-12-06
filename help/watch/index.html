@@ -105,7 +105,7 @@ function show(n,animate=true){
   if(f.t){ const [x,y,w,h]=f.t, pad=6; Object.assign(hl.style,{left:(x-pad)/W*100+'%',top:(y-pad)/H*100+'%',width:(w+2*pad)/W*100+'%',height:(h+2*pad)/H*100+'%'}); hl.classList.add('on');
     const cx=(x+Math.min(w/2,60))/W*100, cy=(y+h/2)/H*100; ptr.classList.add('on'); ptr.style.left=cx+'%'; ptr.style.top=cy+'%';
     // gentle zoom towards the target so small buttons are readable on a phone
-    const small=$('#stage').clientWidth<600, z=f.t[2]*f.t[3]<W*H*.25?(small?1.9:1.35):1, tx=Math.max(0,Math.min(W*(z-1),(x+w/2)*z-W/2)), ty=Math.max(0,Math.min(H*(z-1),(y+h/2)*z-H/2));
+    const small=$('#stage').clientWidth<600, z=Math.max(1,Math.min(small?1.9:1.35,.55*W/(w+120),.55*H/(h+80))), tx=Math.max(0,Math.min(W*(z-1),(x+w/2)*z-W/2)), ty=Math.max(0,Math.min(H*(z-1),(y+h/2)*z-H/2));
     cam.style.transform=`translate(${-tx/W*100}%,${-ty/H*100}%) scale(${z})`;
     if(animate&&f.a==='tap') setTimeout(()=>{ rip.style.left=cx+'%'; rip.style.top=cy+'%'; rip.classList.remove('go'); void rip.offsetWidth; rip.classList.add('go'); },1100);
     if(animate&&f.a==='hold') setTimeout(()=>{ hr.style.left=cx+'%'; hr.style.top=cy+'%'; hr.classList.add('on'); },1000);
