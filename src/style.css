@@ -671,3 +671,32 @@ html[data-model="1"] #board{outline:6px solid #8e6ee0;outline-offset:-6px}
 #waitOv .w-bg{fill:none;stroke:#ece8f7;stroke-width:10}#waitOv .w-fg{fill:none;stroke:#5b3fa8;stroke-width:10;stroke-linecap:round;stroke-dasharray:326.7;transition:stroke-dashoffset 1s linear}
 #waitOv .w-n{position:absolute;top:22px;width:120px;height:120px;display:grid;place-items:center;font:800 2.4rem var(--f-ui);color:#5b3fa8}
 #waitOv p{margin:0;font-weight:700}
+
+/* yes / no placement on eye-gaze and CVI boards */
+#app.gaze{--ynw:clamp(104px,12vw,150px)}
+#app.gaze.cvi{--ynw:clamp(150px,19vw,290px)}
+#app.gaze.cvi .yn .sym{font-size:clamp(3.4rem,12vh,7.5rem)}
+#app.gaze.cvi .yn .lbl{font-size:calc(clamp(1.4rem,3.4vw,2.8rem) * var(--cvi-scale,1))}
+#app.gaze.cvi .yn{gap:6px}
+#app.gaze.cvi #yesno{gap:22px}
+@media (min-width:761px){
+  #app.gaze{grid-template-columns:minmax(0,1fr) var(--ynw)}
+  #app.gaze[data-yn="split"]{grid-template-columns:var(--ynw) minmax(0,1fr) var(--ynw);grid-template-areas:"partner partner partner" "msg msg msg" "next next next" "yes board no"}
+  #app.gaze[data-yn="split"] #yesno{display:contents}
+  #app.gaze[data-yn="split"] #yesno .yn:first-child{grid-area:yes}
+  #app.gaze[data-yn="split"] #yesno .yn:last-child{grid-area:no}
+  #app.gaze[data-yn="left"]{grid-template-columns:var(--ynw) minmax(0,1fr);grid-template-areas:"partner partner" "msg msg" "next next" "yesno board"}
+  #app.gaze[data-yn="bottom"]{grid-template-columns:minmax(0,1fr);grid-template-rows:auto auto auto minmax(0,1fr) clamp(110px,22vh,220px);grid-template-areas:"partner" "msg" "next" "board" "yesno"}
+  #app.gaze[data-yn="bottom"] #yesno{flex-direction:row}
+  #app.gaze[data-yn="bottom"] .yn{flex-direction:row;gap:18px}
+  #app.gaze[data-yn="off"]{grid-template-columns:minmax(0,1fr);grid-template-areas:"partner" "msg" "next" "board"}
+}
+#app.gaze[data-yn="off"] #yesno,#app.gaze.ynpage #yesno{display:none!important}
+@media (min-width:761px){ #app.gaze.ynpage{grid-template-columns:minmax(0,1fr);grid-template-areas:"partner" "msg" "next" "board"} }
+#app.ynpage #grid .ynb .pic{font-size:min(30vh,22vw)}
+#app.ynpage #grid .ynb .lbl{font-size:clamp(2.4rem,7vw,5.5rem)}
+.cvi #grid .ynb[data-id="core:yes"]{border-color:#2fd35a!important;border-width:6px}
+.cvi #grid .ynb[data-id="core:no"]{border-color:#ff3b30!important;border-width:6px}
+#app.gaze.cvi #yesno .yn:first-child{border:5px solid #2fd35a}
+#app.gaze.cvi #yesno .yn:last-child{border:5px solid #ff3b30}
+@media (max-width:760px){ #app.gaze #yesno{height:clamp(84px,13vh,120px)} #app.gaze.cvi .yn{flex-direction:row;gap:10px} #app.gaze.cvi .yn .sym{font-size:clamp(2.2rem,8vh,3.4rem)} #app.gaze.cvi .yn .lbl{font-size:1.5rem} }

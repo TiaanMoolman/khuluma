@@ -81,7 +81,7 @@ SCENES.forEach(s=>{ xfill(s.n); s.hot.forEach(h=>xfill(h.w)); });
 const GRID_IDS=GRIDS.map(g=>g[0]);
 // any grid from 1 × 1 to 10 columns × 6 rows can be chosen; the presets are just shortcuts
 const validGrid=g=>{ const m=/^(\d+)x(\d+)$/.exec(g||''); return !!m&&+m[1]>=1&&+m[1]<=10&&+m[2]>=1&&+m[2]<=6; };
-const DEF={mode:'ipad',dwell:1200,scan:1500,guard:700,grid:'8x6',lang:'en',lang2:'',showL2:false,labels:true,speakEach:true,hc:false,voice:'',rate:0.9,
+const DEF={ynPos:'split',mode:'ipad',dwell:1200,scan:1500,guard:700,grid:'8x6',lang:'en',lang2:'',showL2:false,labels:true,speakEach:true,hc:false,voice:'',rate:0.9,
   psize:'220',restBtn:true,skipWeak:false,partner:false,simpleBody:false,mirror:true,grammar:true,hs:'124',layout:'core',
   cvi:false,cviGrid:'2x1',cviColour:'#ffd400',sil:false,motion:'gentle',spotMs:3500,field:'centre',lookSpeak:false,suggest:true,tileSize:100,tileStyle:'classic',vocab:'standard',words:'core',wordSize:100,bubble:false,bOut:8,bGap:5,bLight:false,bHide:false,cviFont:'nunito',cviText:110,gChoices:3,gTopic:'mix'};
 const CVI_FONTS={nunito:'"Nunito","Apple Color Emoji","Segoe UI Emoji","Noto Color Emoji",system-ui,sans-serif',varela:'"Varela Round","Apple Color Emoji","Segoe UI Emoji","Noto Color Emoji",system-ui,sans-serif',andika:'"Andika","Apple Color Emoji","Segoe UI Emoji","Noto Color Emoji",system-ui,sans-serif',atkinson:'"Atkinson Hyperlegible","Apple Color Emoji","Segoe UI Emoji","Noto Color Emoji",system-ui,sans-serif'};
@@ -247,7 +247,7 @@ function layCells(cells){
   $('#dots').innerHTML=Array.from({length:pages},(_,i)=>`<i class="${i===page?'on':''}"></i>`).join('');
 }
 const visibleItems=keys=>keys.map(getItem).filter(it=>it&&(editing||!it.hidden));
-const HOME=[['core','⭐'],['quick','⚡'],['pain','🩹'],['list:feel','😊'],['list:body','♿'],['list:food','🍎'],['list:drinks','🥤'],['list:toys','🧸'],
+const HOME=[['core','⭐'],['yesno','👍'],['quick','⚡'],['pain','🩹'],['list:feel','😊'],['list:body','♿'],['list:food','🍎'],['list:drinks','🥤'],['list:toys','🧸'],
   ['personal','💛'],['scenes','🖼️'],['library','📚'],['keyboard','⌨️']];
 function viewTitle(v){ if(v.startsWith('list:')) return listOf(v.slice(5)).n[L()]; return UI[v]?ui(v):v; }
 function libraryFolders(){
@@ -263,6 +263,7 @@ function emergKeys(){ const seen=new Set(); return EMERG_EN.map(w=>Object.keys(I
 function setLock(on){ lockMode=!!on; document.documentElement.classList.toggle('locked',lockMode); if(lockMode&&view!=='pain') view='core'; renderBoard(); renderNav&&renderNav(); }
 function setBanner(html){ const b=$('#planBar'); if(!b) return; b.innerHTML=html||''; b.hidden=!html; if(!html) b.classList.remove('warn'); document.documentElement.classList.toggle('has-plan',!!html); }
 function renderBoard(){
+  app.classList.toggle('ynpage',view==='yesno');
   grid.hidden=true; painEl.hidden=true; sceneEl.hidden=true; kbdEl.hidden=true; $('#pager').hidden=true;
   if(settings.layout==='yesno'&&!lockMode) view='yesno';
   if(view==='yesno'&&!lockMode){ grid.hidden=false; grid.style.setProperty('--c',2); grid.style.setProperty('--r',1); grid.style.removeProperty('gap');
@@ -360,7 +361,7 @@ function renderUI(){
   document.documentElement.lang=LANGS[settings.lang].bcp;
   $('#langBtn').hidden=!settings.lang2;
   if(settings.lang2) $('#langCodes').textContent=`${LANGS[settings.lang].code} ⇄ ${LANGS[settings.lang2].code}`;
-  app.classList.toggle('gaze',gaze()&&settings.layout!=='yesno'); app.classList.toggle('yesno-only',settings.layout==='yesno');
+  app.classList.toggle('gaze',gaze()&&settings.layout!=='yesno'); app.classList.toggle('yesno-only',settings.layout==='yesno'); app.dataset.yn=settings.ynPos||'split';
   app.classList.toggle('cvi',!!settings.cvi); app.classList.toggle('ts-classic',settings.tileStyle==='classic'&&!settings.cvi); app.style.setProperty('--word-scale',(settings.wordSize||100)/100); document.body.classList.toggle('cvi-on',!!settings.cvi);
   app.classList.toggle('sil',!!settings.sil); ['gentle','spotlight'].forEach(m=>app.classList.toggle('motion-'+m,settings.cvi&&settings.motion===m));
   ['left','right','lower','centre'].forEach(f=>app.classList.toggle('field-'+f,settings.cvi&&settings.field===f));
@@ -719,7 +720,7 @@ function syncSettings(){
   $('#vocab').value=settings.vocab; $('#tileStyle').value=settings.tileStyle; $('#wordSize').value=settings.wordSize; $('#wordSizeOut').textContent=settings.wordSize+'%'; $('#tileSize').value=settings.tileSize; $('#tileSizeOut').textContent=settings.tileSize>=100?'Fill the space':settings.tileSize+'%'; $('#layout').value=settings.layout; $('#hs').value=settings.hs;
   BOOLS.forEach(k=>$('#'+k).checked=!!settings[k]);
   $('#partnerOn').checked=settings.partner;
-  $('#cvi').checked=!!settings.cvi; $('#cviGrid').value=settings.cviGrid; $('#motion').value=settings.motion; $('#field').value=settings.field;
+  $('#cvi').checked=!!settings.cvi; $('#cviGrid').value=settings.cviGrid; $('#ynPos').value=settings.ynPos||'split'; $('#motion').value=settings.motion; $('#field').value=settings.field;
   $('#spotMs').value=settings.spotMs; $('#spotMsOut').textContent=fmt.spotMs(settings.spotMs);
   [['bOut','px'],['bGap','px'],['cviText','%']].forEach(([k,u])=>{ $('#'+k).value=settings[k]; $('#'+k+'Out').textContent=settings[k]+(u==='%'?'%':' px'); });
   $('#cviFont').value=settings.cviFont;
@@ -754,6 +755,7 @@ $('#cvi').addEventListener('change',e=>{ settings.cvi=e.target.checked; hist=[];
   if(settings.cvi){ if(settings.dwell<1800) settings.dwell=2000; settings.lookSpeak=true; } save(); syncSettings(); });
 [['bOut','px'],['bGap','px'],['cviText','%']].forEach(([k,u])=>$('#'+k).addEventListener('input',e=>{ settings[k]=+e.target.value; $('#'+k+'Out').textContent=settings[k]+(u==='%'?'%':' px'); save(); renderPreview(); }));
 $('#cviFont').addEventListener('change',e=>{ settings.cviFont=e.target.value; save(); renderPreview(); });
+$('#ynPos').addEventListener('change',e=>{ settings.ynPos=e.target.value; save(); });
 $('#cviGrid').addEventListener('change',e=>{ settings.cviGrid=e.target.value; if(!STARTER[settings.cviGrid]) settings.words='core'; page=0; save(); });
 $('#motion').addEventListener('change',e=>{ settings.motion=e.target.value; save(); renderPreview(); });
 $('#field').addEventListener('change',e=>{ settings.field=e.target.value; save(); });
