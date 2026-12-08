@@ -700,3 +700,7 @@ html[data-model="1"] #board{outline:6px solid #8e6ee0;outline-offset:-6px}
 #app.gaze.cvi #yesno .yn:first-child{border:5px solid #2fd35a}
 #app.gaze.cvi #yesno .yn:last-child{border:5px solid #ff3b30}
 @media (max-width:760px){ #app.gaze #yesno{height:clamp(84px,13vh,120px)} #app.gaze.cvi .yn{flex-direction:row;gap:10px} #app.gaze.cvi .yn .sym{font-size:clamp(2.2rem,8vh,3.4rem)} #app.gaze.cvi .yn .lbl{font-size:1.5rem} }
+
+/* photo scenes always fit inside the board */
+#scene{container-type:size}
+#scene .sbox.photo{width:min(100cqw,calc(100cqh * var(--ar,1.333)));height:min(100cqh,calc(100cqw / var(--ar,1.333)));max-width:100%;max-height:100%;flex:none}

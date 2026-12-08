@@ -418,8 +418,7 @@ function renderScene(id){
   else { cls='photo'; const u=urls.get(c.img)||'';
     inner=`<img class="bgimg" src="${u}" alt="">`+c.hot.map((h,i)=>`<button class="hot dwell" data-act="tile" data-id="scn:${c.id}:${i}" style="left:${h.x}%;top:${h.y}%"><span class="lbl">${esc(h.label)}</span></button>`).join(''); }
   sceneEl.innerHTML=`<div class="sbox ${cls}" style="${style};--hs:${hs}px">${inner}</div>`;
-  if(c){ const box=sceneEl.firstElementChild; const W=sceneEl.clientWidth, H=sceneEl.clientHeight, ar=(c.w||4)/(c.h||3);
-    if(W/H>ar){ box.style.height=H+'px'; box.style.width=(H*ar)+'px'; } else { box.style.width=W+'px'; box.style.height=(W/ar)+'px'; } }
+  if(c){ sceneEl.firstElementChild.style.setProperty('--ar',(c.w||4)/(c.h||3)); }   // the photo fits inside the board (CSS container units), never taller than the screen
 }
 
 // ---------- body map ----------
