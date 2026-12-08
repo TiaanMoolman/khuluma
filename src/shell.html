@@ -732,6 +732,10 @@ html[data-model="1"] #board{outline:6px solid #8e6ee0;outline-offset:-6px}
 #waitOv .w-bg{fill:none;stroke:#ece8f7;stroke-width:10}#waitOv .w-fg{fill:none;stroke:#5b3fa8;stroke-width:10;stroke-linecap:round;stroke-dasharray:326.7;transition:stroke-dashoffset 1s linear}
 #waitOv .w-n{position:absolute;top:22px;width:120px;height:120px;display:grid;place-items:center;font:800 2.4rem var(--f-ui);color:#5b3fa8}
 #waitOv p{margin:0;font-weight:700}
+
+.photo-use{display:flex;gap:12px;align-items:center;flex-wrap:wrap;background:var(--accent-soft);border-radius:14px;padding:10px 16px;margin:0 0 14px;font-weight:700}
+.photo-use .pu-bar{flex:1 1 160px;height:10px;border-radius:99px;background:rgba(0,0,0,.1);overflow:hidden}.photo-use .pu-bar .pu-fill{display:block;height:100%;background:var(--accent)}
+.photo-use.full .pu-fill{background:#d33}
 </style>
 
 <div id="planBar" hidden role="status"></div>
@@ -913,6 +917,7 @@ html[data-model="1"] #board{outline:6px solid #8e6ee0;outline-offset:-6px}
         <div class="btns"><button class="btn danger holdbtn" id="wipeDevice">Hold to delete everything on this device</button></div></div></div>
 
     <div data-panel="personal" class="panel" hidden>
+      <div class="photo-use" id="photoUse" hidden></div>
       <div class="card">
         <h2>Personal pages</h2>
         <p class="note-text" style="margin:0 0 12px">Add the child's family names, friends, favourite foods, places, shows, school and shops. Each word can have a real photo and a family member's recorded voice.</p>

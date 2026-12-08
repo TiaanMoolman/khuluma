@@ -704,3 +704,7 @@ html[data-model="1"] #board{outline:6px solid #8e6ee0;outline-offset:-6px}
 /* photo scenes always fit inside the board */
 #scene{container-type:size}
 #scene .sbox.photo{width:min(100cqw,calc(100cqh * var(--ar,1.333)));height:min(100cqh,calc(100cqw / var(--ar,1.333)));max-width:100%;max-height:100%;flex:none}
+
+.photo-use{display:flex;gap:12px;align-items:center;flex-wrap:wrap;background:var(--accent-soft);border-radius:14px;padding:10px 16px;margin:0 0 14px;font-weight:700}
+.photo-use .pu-bar{flex:1 1 160px;height:10px;border-radius:99px;background:rgba(0,0,0,.1);overflow:hidden}.photo-use .pu-bar .pu-fill{display:block;height:100%;background:var(--accent)}
+.photo-use.full .pu-fill{background:#d33}

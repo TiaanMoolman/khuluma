@@ -162,6 +162,10 @@ async function mediaURL(k){ if(!k) return ''; if(urls.has(k)) return urls.get(k)
   if(u) urls.set(k,u); return u; }
 function dropURL(k){ if(urls.has(k)){ const u=urls.get(k); if(u.startsWith('blob:')) try{URL.revokeObjectURL(u);}catch(e){} urls.delete(k);} }
 function usedMedia(){ const used=new Set(); Object.values(ov).forEach(o=>{o.img&&used.add(o.img);Object.values(o.audioL||{}).forEach(a=>a&&used.add(a));}); custom.forEach(c=>{c.img&&used.add(c.img);Object.values(c.audioL||{}).forEach(a=>a&&used.add(a));}); scenesC.forEach(s=>{s.img&&used.add(s.img);}); return used; }
+function photoKeys(){ const s=new Set(); Object.values(ov).forEach(o=>o.img&&s.add(o.img)); custom.forEach(c=>c.img&&s.add(c.img)); scenesC.forEach(z=>z.img&&s.add(z.img)); return s; }
+const photoCount=()=>photoKeys().size;
+// true when one more photo would go past this child's allowance (50 included; 200 after the once-off upgrade)
+function photoFull(replacing){ const lim=window.khulumaPhotoLimit; if(!lim) return false; const n=photoCount()+(replacing&&photoKeys().has(replacing)?0:1); if(n<=lim) return false; window.khulumaPhotoFull&&window.khulumaPhotoFull(); return true; }
 async function preloadMedia(){ await Promise.all([...usedMedia()].map(mediaURL)); }
 async function gcMedia(){ const used=usedMedia(); [...urls.keys()].forEach(k=>{ if(!used.has(k)){ idb.del(k); dropURL(k);} }); }
 async function purgeMedia(){ const used=usedMedia(); const keys=new Set();
@@ -698,7 +702,7 @@ $('#gear2').addEventListener('click',()=>toast('Press and hold for 1.5 seconds t
 
 // ---------- settings ----------
 function showTab(name){ $$('.tab').forEach(t=>t.setAttribute('aria-selected',t.dataset.tab===name)); $$('[data-panel]').forEach(p=>p.hidden=p.dataset.panel!==name);
-  if(name==='quick') renderQuick(); if(name==='account') cloudChanged('account-tab'); if(name==='insights') renderInsights(); if(name==='training') renderZoneMap(); if(name==='board'){ renderGramDemo(); renderCoreMap(); } if(name==='personal'){ renderSceneList(); renderRecList(); } }
+  if(name==='quick') renderQuick(); if(name==='account') cloudChanged('account-tab'); if(name==='insights') renderInsights(); if(name==='training') renderZoneMap(); if(name==='board'){ renderGramDemo(); renderCoreMap(); } if(name==='personal'){ renderSceneList(); renderRecList(); renderPhotoUse(); } }
 $$('.tab').forEach(t=>t.addEventListener('click',()=>showTab(t.dataset.tab)));
 function openSettings(tab){ stopScan(); stopSpot(); startDwell(null); stopAll(); syncSettings(); $('#settings').hidden=false; cloudChanged('settings-open');
   let name=typeof tab==='string'?tab:(($$('.tab').find(t=>t.getAttribute('aria-selected')==='true')||{dataset:{tab:'quick'}}).dataset.tab);
@@ -881,7 +885,7 @@ $('#edLabel').addEventListener('input',e=>{ ed.label=e.target.value; edPreview()
 $('#edEmoji').addEventListener('input',e=>{ ed.e=e.target.value.trim(); edPreview(); });
 $('#edGroup').addEventListener('change',e=>{ ed.group=e.target.value; });
 $('#edHide').addEventListener('change',e=>{ ed.hidden=e.target.checked; });
-$('#edPhotoBtn').addEventListener('click',()=>$('#edPhoto').click());
+$('#edPhotoBtn').addEventListener('click',()=>{ if(!photoFull(ed.img)) $('#edPhoto').click(); });
 $('#edAudioBtn').addEventListener('click',()=>$('#edAudio').click());
 async function shrinkImage(file,max=520){
   const url=URL.createObjectURL(file);
@@ -892,7 +896,7 @@ async function shrinkImage(file,max=520){
     return {blob,w:c.width,h:c.height};
   } finally { URL.revokeObjectURL(url); }
 }
-$('#edPhoto').addEventListener('change',async e=>{ const f=e.target.files[0]; e.target.value=''; if(!f) return;
+$('#edPhoto').addEventListener('change',async e=>{ const f=e.target.files[0]; e.target.value=''; if(!f) return; if(photoFull(ed.img)) return;
   try{ const {blob}=await shrinkImage(f); const k=uid('img'); await idb.put(k,blob); await mediaURL(k); ed.newMedia.push(k); ed.img=k; edPreview(); }
   catch(err){ toast('That photo could not be opened. Try a JPEG or PNG.'); } });
 $('#edAudio').addEventListener('change',async e=>{ const f=e.target.files[0]; e.target.value=''; if(!f) return;
@@ -954,6 +958,10 @@ function renderRecList(){
 }
 $('#recList')&&$('#recList').addEventListener('click',async e=>{ const b=e.target.closest('[data-play]'); if(!b) return; const k=b.dataset.play; stopAll();
   const r=await playKey(k); const out=$(`[data-res="${CSS.escape(k)}"]`); if(out) out.textContent=r==='ok'?'✓ played':r==='missing'?'✗ not saved on this device':'✗ could not play this file type'; });
+function renderPhotoUse(){ const el=$('#photoUse'), lim=window.khulumaPhotoLimit; if(!el) return; if(!lim){ el.hidden=true; return; }
+  const n=photoCount(); el.hidden=false; el.classList.toggle('full',n>=lim);
+  el.innerHTML=`<span>📷 Photos on this board: ${n} of ${lim}</span><span class="pu-bar"><span class="pu-fill" style="width:${Math.min(100,n/lim*100)}%"></span></span><button class="linkbtn" id="photoMore">${n>=lim*.8?'Get more photos':'About the photo allowance'}</button>`;
+  $('#photoMore').onclick=()=>window.khulumaPhotoFull&&window.khulumaPhotoFull(); }
 function renderSceneList(){
   $('#sceneList').innerHTML=scenesC.length?scenesC.map(s=>`<div><span>📷 ${esc(s.title)} · ${s.hot.length} hotspot${s.hot.length===1?'':'s'}</span><button class="btn" data-edit-scene="${esc(s.id)}">Edit</button></div>`).join(''):
     '<div class="empty-state" style="display:block">No photo scenes yet. The board already has Kitchen, Bath time, Bedtime and Park.</div>';
@@ -980,8 +988,8 @@ $('#seAdd').addEventListener('click',()=>{ const l=$('#seLabel').value.trim();
   if(!se.img){ toast('Choose a photo first.'); return; } if(!se.pending){ toast('Tap the photo to place the hotspot.'); return; } if(!l){ $('#seLabel').focus(); toast('Type what the hotspot should say.'); return; }
   se.hot.push({x:se.pending.x,y:se.pending.y,label:l}); se.pending=null; $('#seLabel').value=''; seRender(); });
 $('#seList').addEventListener('click',e=>{ const b=e.target.closest('[data-rmhot]'); if(!b) return; se.hot.splice(+b.dataset.rmhot,1); seRender(); });
-$('#sePhotoBtn').addEventListener('click',()=>$('#sePhoto').click());
-$('#sePhoto').addEventListener('change',async e=>{ const f=e.target.files[0]; e.target.value=''; if(!f) return;
+$('#sePhotoBtn').addEventListener('click',()=>{ if(!photoFull(se.img)) $('#sePhoto').click(); });
+$('#sePhoto').addEventListener('change',async e=>{ const f=e.target.files[0]; e.target.value=''; if(!f) return; if(photoFull(se.img)) return;
   try{ const r=await shrinkImage(f,1400); const k=uid('scn'); await idb.put(k,r.blob); await mediaURL(k); se.newMedia.push(k); se.img=k; se.w=r.w; se.h=r.h; seRender(); }
   catch(err){ toast('That photo could not be opened. Try a JPEG or PNG.'); } });
 $('#seTitle').addEventListener('input',e=>{ se.title=e.target.value; });
@@ -1158,7 +1166,7 @@ $('#resetZones').addEventListener('click',()=>{ log.zones=LOGDEF().zones; saveLo
 async function wake(){ try{ await navigator.wakeLock?.request('screen'); }catch(e){} }
 document.addEventListener('visibilitychange',()=>{ if(document.visibilityState==='visible') wake(); });
 let rz=0; addEventListener('resize',()=>{ clearTimeout(rz); rz=setTimeout(()=>{ if(!practiceOpen()) renderBoard(); if(settings.mode==='scan'&&!overlayOpen()) startScan(); },200); });
-window.__khulumaApp={
+window.__khulumaApp={ photoCount,
   getData:()=>({settings,custom,ov,scenes:scenesC,log}),
   async setData(d,keepLog){
     settings=Object.assign({},DEF,d.settings||{}); if(!LANGS[settings.lang]) settings.lang='en'; if(!validGrid(settings.grid)) settings.grid='8x6';

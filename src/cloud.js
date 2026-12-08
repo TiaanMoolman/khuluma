@@ -133,6 +133,15 @@ let hoursOn=null, hrs=null;   // therapist hours (therapist_hours.sql); null = n
 const fmtMin=m=>{ m=Math.max(0,m|0); const h=Math.floor(m/60), r=m%60; return h?(h+' h'+(r?' '+r+' min':'')):(r+' min'); };
 async function therTick(k){ try{ const r=await sb.rpc('therapist_tick',{cid:k.id||null});
   if(r.error) return /function|schema cache|PGRST202/i.test(r.error.message||'')?'missing':null; return r.data; }catch(e){ return null; } }
+
+// ---------- personal photos: 50 included (fair use), once-off upgrade to 200, more = contact us ----------
+let photoInfo=null;   // the contact address for "more photos" comes from app_settings (contact_email), never from the code
+async function loadPhotoLimit(){ const k=kid(); photoInfo=null; window.khulumaPhotoLimit=null;
+  if(!sb||!session||!k||!k.id) return;
+  try{ const r=await sb.rpc('child_photo_limit',{cid:k.id}); if(!r.error&&r.data&&kid()===k){ photoInfo=r.data; window.khulumaPhotoLimit=r.data.limit; } }catch(e){} }
+async function goPhotos(){ try{ toast('Opening the secure Paystack payment page…'); const r=await payCall('photos',{child_id:kid().id}); location.href=r.url; }catch(e){ toast(e.message); } }
+window.khulumaPhotoFull=()=>{ $('#settings').hidden=true; $('#editor').hidden=true; $('#sceneEd').hidden=true; showAuth('photos'); };
+window.khulumaPhotoInfo=()=>photoInfo;
 async function goHours(pack){ try{ toast('Opening the secure Paystack payment page…'); const r=await payCall('hours',{pack_id:pack}); location.href=r.url; }catch(e){ toast(e.message); } }
 function legacySession(k){                        // before therapist_hours.sql is run: 60-minute sessions
   const key='khuluma.cloud.sess.'+k.id; sessEnd=LS.get(key,0);
@@ -144,7 +153,7 @@ function legacySession(k){                        // before therapist_hours.sql 
     A.setBanner(`Therapist session · ${esc(k.name)} · ${left} min left`); };
   tick(); sessT=setInterval(tick,30000); }
 function applyAccess(){
-  clearInterval(sessT); A.setBanner(''); window.khulumaChildName=(kid()||{}).name||'';
+  clearInterval(sessT); A.setBanner(''); window.khulumaChildName=(kid()||{}).name||''; loadPhotoLimit();
   const k0=kid(); if(!acct){ A.setLock(false); return; }
   const k=k0||(profile&&profile.role==='therapist'&&session?{id:null,name:'practice board'}:null);   // a therapist without a child still uses her daily time
   if(!k){ A.setLock(false); return; }
@@ -253,7 +262,8 @@ const perTxt=p=>p.period==='month'?'per month':p.period==='year'?'per year':'onc
 const pName=id=>{ const p=plansNow().find(x=>x.id===id)||plansNow()[0]; return p.name.replace(/\s*\(.*\)/,'')+' '+R$(p.price_cents); };
 function planCards(sel){ const m=plansNow().find(x=>x.period==='month');
   const save=p=>!m||p.period==='month'?'':p.period==='year'?`<span class="pill">Save ${R$(m.price_cents*12-p.price_cents)}</span>`:'<span class="pill">Pay once, use for life</span>';
-  return `<div class="plans">${plansNow().map(p=>`<button class="plan" data-plan="${p.id}" aria-pressed="${p.id===sel}"><span>${esc(p.name)}</span><b>${R$(p.price_cents)}</b><span class="note-text" style="margin:0">${perTxt(p)}</span>${save(p)}</button>`).join('')}</div>`; }
+  return `<div class="plans">${plansNow().map(p=>`<button class="plan" data-plan="${p.id}" aria-pressed="${p.id===sel}"><span>${esc(p.name)}</span><b>${R$(p.price_cents)}</b><span class="note-text" style="margin:0">${perTxt(p)}</span>${save(p)}</button>`).join('')}</div>
+  <p class="note-text" style="margin:8px 0 0">Every plan includes all the words and up to ${(pub&&pub.photos&&pub.photos.free)||50} personal photos per child (fair use). Need more? ${(pub&&pub.photos&&pub.photos.plus)||200} photos for ${R$((pub&&pub.photos&&pub.photos.plus_cents)||34900)} once-off.</p>`; }
 function showAuth(screen,opts){ $('#auth').hidden=false; window.khulumaAuthReady&&khulumaAuthReady(); document.documentElement.classList.add('auth-open'); renderAuth(screen,opts||{}); }
 function hideAuth(){ $('#auth').hidden=true; window.khulumaAuthReady&&khulumaAuthReady(); document.documentElement.classList.remove('auth-open'); }
 const brand=`<div class="brand"><span class="bubble-logo">K</span><b>Khuluma</b></div>`;
@@ -398,6 +408,23 @@ async function renderAuth(screen,o={}){
       <p class="note-text" style="margin:0">We sent a confirmation link to <b>${esc(o.email||'your email')}</b>. Open it on this device to finish. You can then sign in.</p>
       <div class="btns" style="margin-top:12px"><button class="btn" id="aBack">Back to sign in</button></div></div>`;
     $('#aBack').onclick=()=>renderAuth(LS.get('khuluma.cloud.invite','')?'invite':'welcome');
+  }
+  if(screen==='photos'){
+    await loadPhotoLimit(); const k=kid()||{}, pi=photoInfo||{limit:50,standard:50,plus:200,plus_cents:34900,upgraded:false};
+    const used=A.photoCount?A.photoCount():0, parent=k.role==='parent', canBuy=!pi.upgraded&&pi.limit<pi.plus;
+    const ct=pi.contact||'', mail=ct?`mailto:${ct}?subject=${encodeURIComponent('More photos for '+(k.name||'my child'))}`:'';
+    body.innerHTML=`${brand}<div class="card pay-card">
+      <div><p class="eyebrow">Personal photos</p><h1>${used>=pi.limit?esc(k.name||'This board')+' has '+pi.limit+' photos':'Photos on '+esc(k.name||'this board')}</h1></div>
+      <p class="pay-lead">Every plan includes all the words and up to ${pi.standard} personal photos per child (fair use). Photos on words and on scenes both count. Voice recordings don’t count.</p>
+      <ul class="sub-rows"><li><span>Photos on this board</span><b>${used} of ${pi.limit}</b></li></ul>
+      ${canBuy?(parent?`<button class="hr-pack" id="phBuy" style="width:100%"><b>Up to ${pi.plus} photos for ${esc(k.name||'this child')}</b><span>${R$(pi.plus_cents)} once-off</span><small>Pay once. It stays on this child’s board for good.</small></button>`
+        :`<p class="note-text">Only ${esc(k.name||'the child')}’s parent can buy the bigger photo allowance (${pi.plus} photos, ${R$(pi.plus_cents)} once-off). They can do it in Account &amp; subscription.</p>`)
+        :`<p class="note-text">Need more than ${pi.limit} photos? ${ct?`Email us at <a href="${mail}">${esc(ct)}</a> and we’ll help.`:'Contact Khuluma and we’ll help.'}</p>`}
+      <p class="note-text">You can also make space: remove photos you no longer use in hold settings › Photos, voices &amp; scenes.</p>
+      ${err}<button class="btn pay-later" id="aLater">Not now</button>
+      ${canBuy&&parent?'<p class="pay-secure"><span>Once-off card payment through <b>Paystack</b>. No subscription.</span></p>':''}</div>`;
+    if($('#phBuy')) $('#phBuy').onclick=goPhotos;
+    $('#aLater').onclick=()=>{ hideAuth(); applyAccess(); };
   }
   if(screen==='hours'){
     let h=hrs; try{ const r=await sb.rpc('therapist_hours'); if(!r.error) h=r.data; }catch(e){}

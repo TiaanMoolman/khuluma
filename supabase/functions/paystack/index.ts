@@ -64,6 +64,15 @@ async function handleCharge(t: any) {
     await db.rpc("add_hour_credit", { uid: meta.user_id, minutes: (pk?.hours ?? 0) * 60 });
     return "ok";
   }
+  if (kind === "photos") {   // a family bought the bigger photo allowance (once-off)
+    if (!cid) return "ignored";
+    if (!(await logPayment(cid, "photos_plus", t.amount, t.reference))) return "already handled";
+    const { data: st } = await db.from("app_settings").select("value").eq("key", "photo_plus").maybeSingle();
+    const plus = parseInt(st?.value ?? "200", 10) || 200;
+    const { data: ch } = await db.from("children").select("photo_limit").eq("id", cid).maybeSingle();
+    await db.from("children").update({ photo_limit: Math.max(plus, ch?.photo_limit ?? 0) }).eq("id", cid);
+    return "ok";
+  }
   if (!cid || !kind) return "ignored";
   if (!(await logPayment(cid, planId, t.amount, t.reference))) return "already handled";
   const cust = t.customer?.customer_code, auth = t.authorization?.authorization_code;
@@ -179,6 +188,18 @@ Deno.serve(async (req) => {
       const back = SITE + (SITE.includes("?") ? "&" : "?") + "paid=1";
       const t = await ps("/transaction/initialize", "POST", { email: user.email, currency: "ZAR", amount: pk.price_cents, callback_url: back,
         metadata: { kind: "hours", pack_id: pk.id, user_id: user.id } });
+      return json({ url: t.authorization_url, reference: t.reference });
+    }
+    if (body.action === "photos") {   // a parent buys 200 photos for one child (once-off card payment)
+      const cid = body.child_id;
+      if (!(await isParent(user.id, cid))) return json({ error: "Only the child's parent can buy more photos." }, 403);
+      const { data: rows } = await db.from("app_settings").select("key, value").in("key", ["photo_plus", "photo_plus_cents"]);
+      const val = (k: string, d: number) => parseInt(rows?.find((r: any) => r.key === k)?.value ?? String(d), 10) || d;
+      const { data: ch } = await db.from("children").select("photo_limit").eq("id", cid).maybeSingle();
+      if ((ch?.photo_limit ?? 0) >= val("photo_plus", 200)) return json({ error: "This board already has the bigger photo allowance. For more photos, please contact us." }, 400);
+      const back = SITE + (SITE.includes("?") ? "&" : "?") + "paid=1";
+      const t = await ps("/transaction/initialize", "POST", { email: user.email, currency: "ZAR", amount: val("photo_plus_cents", 34900), callback_url: back,
+        metadata: { kind: "photos", child_id: cid, user_id: user.id } });
       return json({ url: t.authorization_url, reference: t.reference });
     }
     if (body.action === "start") {
