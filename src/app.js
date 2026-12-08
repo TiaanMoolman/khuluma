@@ -361,7 +361,8 @@ function renderUI(){
   document.documentElement.lang=LANGS[settings.lang].bcp;
   $('#langBtn').hidden=!settings.lang2;
   if(settings.lang2) $('#langCodes').textContent=`${LANGS[settings.lang].code} ⇄ ${LANGS[settings.lang2].code}`;
-  app.classList.toggle('gaze',gaze()&&settings.layout!=='yesno'); app.classList.toggle('yesno-only',settings.layout==='yesno'); app.dataset.yn=settings.ynPos||(settings.cvi?'split':'right');
+  app.classList.toggle('gaze',gaze()&&settings.layout!=='yesno'); app.classList.toggle('yesno-only',settings.layout==='yesno'); if(settings.ynPos==='split'&&!settings.ynSet) settings.ynPos='';   // undo yesterday's default for boards that never chose
+  app.dataset.yn=settings.ynPos||(settings.cvi?'split':'right');
   app.classList.toggle('cvi',!!settings.cvi); app.classList.toggle('ts-classic',settings.tileStyle==='classic'&&!settings.cvi); app.style.setProperty('--word-scale',(settings.wordSize||100)/100); document.body.classList.toggle('cvi-on',!!settings.cvi);
   app.classList.toggle('sil',!!settings.sil); ['gentle','spotlight'].forEach(m=>app.classList.toggle('motion-'+m,settings.cvi&&settings.motion===m));
   ['left','right','lower','centre'].forEach(f=>app.classList.toggle('field-'+f,settings.cvi&&settings.field===f));
@@ -755,7 +756,7 @@ $('#cvi').addEventListener('change',e=>{ settings.cvi=e.target.checked; hist=[];
   if(settings.cvi){ if(settings.dwell<1800) settings.dwell=2000; settings.lookSpeak=true; } save(); syncSettings(); });
 [['bOut','px'],['bGap','px'],['cviText','%']].forEach(([k,u])=>$('#'+k).addEventListener('input',e=>{ settings[k]=+e.target.value; $('#'+k+'Out').textContent=settings[k]+(u==='%'?'%':' px'); save(); renderPreview(); }));
 $('#cviFont').addEventListener('change',e=>{ settings.cviFont=e.target.value; save(); renderPreview(); });
-$('#ynPos').addEventListener('change',e=>{ settings.ynPos=e.target.value; save(); });
+$('#ynPos').addEventListener('change',e=>{ settings.ynPos=e.target.value; settings.ynSet=1; save(); });
 $('#cviGrid').addEventListener('change',e=>{ settings.cviGrid=e.target.value; if(!STARTER[settings.cviGrid]) settings.words='core'; page=0; save(); });
 $('#motion').addEventListener('change',e=>{ settings.motion=e.target.value; save(); renderPreview(); });
 $('#field').addEventListener('change',e=>{ settings.field=e.target.value; save(); });
