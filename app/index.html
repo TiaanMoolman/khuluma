@@ -3070,7 +3070,7 @@ let logTimer=0; function saveLog(){clearTimeout(logTimer);logTimer=setTimeout(()
 
 const gaze=()=>settings.layout==='gaze'||(settings.cvi&&settings.layout!=='yesno');
 const firstWords=()=>settings.words==='first'&&!!STARTER[(settings.cvi?settings.cviGrid:settings.grid)];
-const homeView=()=>firstWords()?'core':(gaze()?'home':'core');
+const homeView=()=>firstWords()?'core':(gaze()&&settings.cvi?'home':'core');   // boards open on core words (CVI keeps its topics page); Back from core opens the topics page
 let view=homeView(), hist=[], page=0, pages=1, msg=[], lastPType='mouse', editing=false, paused=false, painPart=null, lastAdd=0, typed='';
 
 // IndexedDB for photos and recordings
@@ -3166,8 +3166,9 @@ function sizeGrid(c,r){ grid.style.setProperty('--c',c); grid.style.setProperty(
   if(ts>=1||!box||!box.width){ grid.style.removeProperty('gap'); return; }
   const base=settings.cvi?28:gaze()?18:8, cell=Math.min(box.width/c,box.height/r);
   grid.style.gap=Math.round(base+cell*(1-ts))+'px'; }
-function layCells(cells){
-  const [c,r]=dims(); sizeGrid(c,r);
+function layCells(cells,fit){
+  let [c,r]=dims();
+  if(fit&&!settings.cvi&&c*r>fit){ const opts=[[2,2],[3,2],[3,3],[4,3],[5,3],[6,3],[6,4],[8,4]]; const o=opts.find(([x,y])=>x*y>=fit&&x<=c&&y<=r); if(o) [c,r]=o; } sizeGrid(c,r);
   const mask=cellMask(c,r), usable=[]; mask.forEach((m,i)=>m&&usable.push(i));
   const per=Math.max(1,usable.length);
   pages=Math.max(1,Math.ceil(cells.length/per)); if(page>=pages) page=pages-1; if(page<0) page=0;
@@ -3213,7 +3214,7 @@ function renderBoard(){
     pages=1; return;
   }
   if(v==='home'&&firstWords()){ view='core'; return renderBoard(); }
-  if(v==='home') return layCells(HOME.map(([id,e])=>folderHTML(id,e,viewTitle(id))));
+  if(v==='home') return layCells(HOME.map(([id,e])=>folderHTML(id,e,viewTitle(id))),HOME.length);
   if(v==='library'||v==='topics') return layCells(libraryFolders());
   if(v==='quick') return layCells(visibleItems(QUICKFIRES).map(it=>tileHTML(it)));
   if(v==='scenes'){
@@ -3302,14 +3303,14 @@ function renderUI(){
   const restOn=settings.restBtn&&(settings.mode==='dwell'||settings.mode==='ipad');
   const rt=$('#restTop'); rt.classList.toggle('on',restOn); rt.setAttribute('aria-pressed',String(paused));
   rt.querySelector('.restLbl').textContent=paused?ui('resume'):ui('rest'); rt.querySelector('.i').textContent=paused?'▶️':'😌';
-  $('#backTop').classList.toggle('on',gaze()&&view!=='home');
+  $('#backTop').classList.toggle('on',gaze()&&view!=='home'&&!(firstWords()&&view==='core'&&!hist.length));
   document.body.classList.toggle('paused',paused); $('#restNote').hidden=!paused;
 }
 function renderAll(){ renderUI(); renderNav(); renderBoard(); renderYesNo(); renderMsg(); startSpot(); }
 
 // ---------- navigation ----------
 function go(v){ if(!v||v===view) return; hist.push(view); if(hist.length>30) hist.shift(); view=v; page=0; painPart=null; typed=''; afterNav(); }
-function back(){ view=hist.length?hist.pop():homeView(); page=0; painPart=null; afterNav(); }
+function back(){ view=hist.length?hist.pop():(gaze()&&view!=='home'&&!firstWords()?'home':homeView()); page=0; painPart=null; afterNav(); }
 function afterNav(){ renderBoard(); renderNav(); renderUI(); renderNext(); startSpot(); }
 
 // ---------- keyboard with word prediction ----------
@@ -3679,7 +3680,7 @@ $('#vocab').addEventListener('change',e=>{ settings.vocab=e.target.value; save()
 $('#tileStyle').addEventListener('change',e=>{ settings.tileStyle=e.target.value; save(); });
 $('#tileSize').addEventListener('input',e=>{ settings.tileSize=+e.target.value; $('#tileSizeOut').textContent=settings.tileSize>=100?'Fill the space':settings.tileSize+'%'; save(); });
 $('#layout').addEventListener('change',e=>{ settings.layout=e.target.value; hist=[]; page=0;
-  if(settings.layout==='yesno'){ view='yesno'; } else if(gaze()){ view='home'; if(['8x6','10x6','6x5'].includes(settings.grid)) settings.grid='4x4'; } else { view='core'; }
+  if(settings.layout==='yesno'){ view='yesno'; } else if(gaze()){ view=homeView(); if(['8x6','10x6','6x5'].includes(settings.grid)) settings.grid='4x4'; } else { view='core'; }
   save(); syncSettings(); renderCoreMap(); });
 $('#hs').addEventListener('change',e=>{ settings.hs=e.target.value; save(); });
 BOOLS.forEach(k=>$('#'+k).addEventListener('change',e=>{ settings[k]=e.target.checked; save(); if(k==='grammar') renderGramDemo(); if(['sil','bubble','bLight','bHide'].includes(k)) renderPreview(); }));
