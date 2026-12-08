@@ -848,7 +848,7 @@ html[data-model="1"] #board{outline:6px solid #8e6ee0;outline-offset:-6px}
         <h2>CVI mode</h2>
         <div class="row"><label for="cvi">Use CVI mode<small>Black background, few items, one bright highlight colour, nothing else competing for attention</small></label><span></span><input type="checkbox" id="cvi"></div>
         <div class="row"><label for="cviGrid">Items on screen<small>Start with 1 or 2 and add more as the child is ready</small></label><select id="cviGrid"><option value="1x1">1</option><option value="2x1">2</option><option value="2x2">4</option><option value="3x2">6</option><option value="3x3">9</option></select><span></span></div>
-        <div class="row"><label for="ynPos">YES and NO<small>Where YES and NO sit on eye-gaze and CVI boards. Keep them in the same place every day.</small></label><select id="ynPos"><option value="split">YES on the left, NO on the right</option><option value="right">Both on the right</option><option value="left">Both on the left</option><option value="bottom">Both along the bottom</option><option value="off">Hide (use the Yes / No page)</option></select><span></span></div>
+        <div class="row"><label for="ynPos">YES and NO<small>Where YES and NO sit on eye-gaze and CVI boards. Keep them in the same place every day.</small></label><select id="ynPos"><option value="">Automatic (split on CVI boards, right side otherwise)</option><option value="split">YES on the left, NO on the right</option><option value="right">Both on the right</option><option value="left">Both on the left</option><option value="bottom">Both along the bottom</option><option value="off">Hide (use the Yes / No page)</option></select><span></span></div>
         <div class="row"><label>Highlight colour<small>Many children with CVI look first at red or yellow</small></label><div class="swatches" id="swatches"></div><span></span></div>
         <div class="row"><label for="sil">Single-colour pictures<small>Shows each picture as a solid shape in the highlight colour, removing inner detail</small></label><span></span><input type="checkbox" id="sil"></div>
         <div class="row"><label for="motion">Movement to attract looking<small>Breathing: pictures gently grow and shrink. Spotlight: one item at a time lights up and is said aloud</small></label><select id="motion"><option value="off">Off</option><option value="gentle">Breathing</option><option value="spotlight">Spotlight with voice</option></select><span></span></div>
@@ -3013,7 +3013,7 @@ SCENES.forEach(s=>{ xfill(s.n); s.hot.forEach(h=>xfill(h.w)); });
 const GRID_IDS=GRIDS.map(g=>g[0]);
 // any grid from 1 × 1 to 10 columns × 6 rows can be chosen; the presets are just shortcuts
 const validGrid=g=>{ const m=/^(\d+)x(\d+)$/.exec(g||''); return !!m&&+m[1]>=1&&+m[1]<=10&&+m[2]>=1&&+m[2]<=6; };
-const DEF={ynPos:'split',mode:'ipad',dwell:1200,scan:1500,guard:700,grid:'8x6',lang:'en',lang2:'',showL2:false,labels:true,speakEach:true,hc:false,voice:'',rate:0.9,
+const DEF={ynPos:'',mode:'ipad',dwell:1200,scan:1500,guard:700,grid:'8x6',lang:'en',lang2:'',showL2:false,labels:true,speakEach:true,hc:false,voice:'',rate:0.9,
   psize:'220',restBtn:true,skipWeak:false,partner:false,simpleBody:false,mirror:true,grammar:true,hs:'124',layout:'core',
   cvi:false,cviGrid:'2x1',cviColour:'#ffd400',sil:false,motion:'gentle',spotMs:3500,field:'centre',lookSpeak:false,suggest:true,tileSize:100,tileStyle:'classic',vocab:'standard',words:'core',wordSize:100,bubble:false,bOut:8,bGap:5,bLight:false,bHide:false,cviFont:'nunito',cviText:110,gChoices:3,gTopic:'mix'};
 const CVI_FONTS={nunito:'"Nunito","Apple Color Emoji","Segoe UI Emoji","Noto Color Emoji",system-ui,sans-serif',varela:'"Varela Round","Apple Color Emoji","Segoe UI Emoji","Noto Color Emoji",system-ui,sans-serif',andika:'"Andika","Apple Color Emoji","Segoe UI Emoji","Noto Color Emoji",system-ui,sans-serif',atkinson:'"Atkinson Hyperlegible","Apple Color Emoji","Segoe UI Emoji","Noto Color Emoji",system-ui,sans-serif'};
@@ -3293,7 +3293,7 @@ function renderUI(){
   document.documentElement.lang=LANGS[settings.lang].bcp;
   $('#langBtn').hidden=!settings.lang2;
   if(settings.lang2) $('#langCodes').textContent=`${LANGS[settings.lang].code} ⇄ ${LANGS[settings.lang2].code}`;
-  app.classList.toggle('gaze',gaze()&&settings.layout!=='yesno'); app.classList.toggle('yesno-only',settings.layout==='yesno'); app.dataset.yn=settings.ynPos||'split';
+  app.classList.toggle('gaze',gaze()&&settings.layout!=='yesno'); app.classList.toggle('yesno-only',settings.layout==='yesno'); app.dataset.yn=settings.ynPos||(settings.cvi?'split':'right');
   app.classList.toggle('cvi',!!settings.cvi); app.classList.toggle('ts-classic',settings.tileStyle==='classic'&&!settings.cvi); app.style.setProperty('--word-scale',(settings.wordSize||100)/100); document.body.classList.toggle('cvi-on',!!settings.cvi);
   app.classList.toggle('sil',!!settings.sil); ['gentle','spotlight'].forEach(m=>app.classList.toggle('motion-'+m,settings.cvi&&settings.motion===m));
   ['left','right','lower','centre'].forEach(f=>app.classList.toggle('field-'+f,settings.cvi&&settings.field===f));
@@ -3652,7 +3652,7 @@ function syncSettings(){
   $('#vocab').value=settings.vocab; $('#tileStyle').value=settings.tileStyle; $('#wordSize').value=settings.wordSize; $('#wordSizeOut').textContent=settings.wordSize+'%'; $('#tileSize').value=settings.tileSize; $('#tileSizeOut').textContent=settings.tileSize>=100?'Fill the space':settings.tileSize+'%'; $('#layout').value=settings.layout; $('#hs').value=settings.hs;
   BOOLS.forEach(k=>$('#'+k).checked=!!settings[k]);
   $('#partnerOn').checked=settings.partner;
-  $('#cvi').checked=!!settings.cvi; $('#cviGrid').value=settings.cviGrid; $('#ynPos').value=settings.ynPos||'split'; $('#motion').value=settings.motion; $('#field').value=settings.field;
+  $('#cvi').checked=!!settings.cvi; $('#cviGrid').value=settings.cviGrid; $('#ynPos').value=settings.ynPos||''; $('#motion').value=settings.motion; $('#field').value=settings.field;
   $('#spotMs').value=settings.spotMs; $('#spotMsOut').textContent=fmt.spotMs(settings.spotMs);
   [['bOut','px'],['bGap','px'],['cviText','%']].forEach(([k,u])=>{ $('#'+k).value=settings[k]; $('#'+k+'Out').textContent=settings[k]+(u==='%'?'%':' px'); });
   $('#cviFont').value=settings.cviFont;
