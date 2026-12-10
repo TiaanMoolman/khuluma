@@ -875,6 +875,13 @@ html[data-model="1"] #board{outline:6px solid #8e6ee0;outline-offset:-6px}
 .ac-q{border:1.5px dashed var(--line);border-radius:14px;padding:12px 14px;display:grid;gap:8px}
 .ac-q button{text-align:left;border:2px solid var(--line);background:var(--surface);border-radius:10px;padding:10px 12px;font:inherit;cursor:pointer;color:var(--ink)}
 .ac-q button.right{border-color:#2e9b48;background:#e3f4e8}.ac-q button.wrong{border-color:#d33;background:#fdeceb}
+
+/* organisations */
+.org-card h3{margin:14px 0 6px;font-size:1rem}
+.org-kid{flex-wrap:wrap}.org-staff{display:flex;flex-wrap:wrap;gap:4px;margin-top:4px}
+.org-assign{display:flex;gap:6px;flex-wrap:wrap;align-items:center}.org-assign select{width:auto}
+.org-code{background:var(--accent-soft);border-radius:12px;padding:10px 14px;margin-bottom:12px}.org-code .mono{font-family:ui-monospace,Menlo,monospace;font-size:.85rem;word-break:break-all}
+.org-addkid{border-top:1px solid var(--line);margin-top:12px;padding-top:12px;display:grid;gap:8px}.org-addkid select{width:auto}
 </style>
 
 <div id="planBar" hidden role="status"></div>
@@ -5359,12 +5366,12 @@ async function afterSignIn(){
   if(inv){ showAuth('invite'); return; }
   if(!session){ A.setRole(''); const st=startParam(); if(st) showAuth(st); else if(!localOnly&&!childId) showAuth('welcome'); renderAccount(); return; }
   if(!(await registerDevice())) return;
-  await loadMe(); if(PAY) await payReturn();
+  await loadMe(); if(PAY) await payReturn(); await joinPendingOrg();
   if(childId&&!kid()){ if(kids.length||online){ toast('This device no longer has access to that child’s board.'); setChild(''); } }
   if(!childId){
     if(kids.length===1) await openChild(kids[0].id,{replace:true});
     else if(kids.length>1) showAuth('pick');
-    else if(profile&&profile.role==='parent'){ showAuth('addChild'); return; }
+    else if(profile&&profile.role==='parent'&&!(orgs||[]).length){ showAuth('addChild'); return; }
     else { hideAuth(); A.openSettings('account'); }
   } else { A.setRole(uiRole()); hideAuth(); await pull(); applyAccess(); }
   renderAccount();
@@ -5382,10 +5389,11 @@ async function loadMe(){
     const m=await sb.from('child_members').select('child_id,role,children(display_name)').eq('user_id',uid);
     if(!m.error) kids=(m.data||[]).map(r=>({id:r.child_id,role:r.role,name:(r.children||{}).display_name||'Child',has_therapist:true,licence:{state:'active'}})).sort((a,b)=>a.name.localeCompare(b.name)); }
   LS.set('khuluma.cloud.kids',kids);
+  await loadOrgs();
 }
 if(!kids.length) kids=LS.get('khuluma.cloud.kids',[]);   // offline: remember whose board this is
 // a parent sees only personal words when a therapist set up the board; a parent without a therapist sets up everything
-const uiRole=()=>{ const k=kid(); return !k||isTher()||!k.has_therapist?'':'parent'; };
+const uiRole=()=>{ const k=kid(); if(k&&k.role==='teacher') return 'parent'; return !k||isTher()||!k.has_therapist?'':'parent'; };   // teachers: like a parent
 if(childId&&kid()) A.setRole(uiRole());
 
 // ---------- subscriptions and therapist sessions ----------
@@ -5460,6 +5468,47 @@ window.khulumaGoals=(()=>{
     who(){ const k=kid()||{}; return {name:k.name||'',role:k.role||'',therapist:!session||!!(profile&&profile.role==='therapist'&&k.role!=='parent'),signedIn:!!session}; }
   };
 })();
+
+// ---------- Khuluma Connect: schools, practices and other organisations ----------
+let orgs=[];
+async function loadOrgs(){ if(!sb||!session) return; try{ const r=await sb.rpc('my_orgs'); orgs=r.error?null:(r.data||[]); }catch(e){ orgs=null; } }
+const orgCovered=cid=>(orgs||[]).some(o=>o.covered_until&&o.covered_until>=new Date().toISOString().slice(0,10)&&(o.child_ids||[]).includes(cid));
+function orgParam(){ try{ const u=new URL(location.href), v=u.searchParams.get('org'); if(!v) return; LS.set('khuluma.cloud.orgcode',v); u.searchParams.delete('org'); history.replaceState(null,'',u.pathname+u.search+u.hash); }catch(e){} }
+orgParam();
+async function joinPendingOrg(){ const code=LS.get('khuluma.cloud.orgcode',''); if(!code||!session) return; LS.del('khuluma.cloud.orgcode');
+  const r=await sb.rpc('org_join',{jcode:code,jtitle:''}); if(r.error) toast(r.error.message); else { await loadOrgs(); toast('You joined your organisation. Your administrator will add you to children’s boards.'); } }
+async function renderOrgs(){ const box=$('#orgBox'); if(!box) return;
+  if(orgs===null){ box.innerHTML=''; return; }                                   // orgs.sql not run yet
+  const today=new Date().toISOString().slice(0,10);
+  let h=(orgs||[]).map(o=>{ const adm=o.role==='admin', cov=o.covered_until&&o.covered_until>=today;
+    let x=`<div class="card org-card" data-org="${o.id}"><p class="eyebrow">${esc(({school:'School',practice:'Practice',ngo:'NGO',sponsor:'Sponsor',other:'Organisation'})[o.kind]||'Organisation')}</p><h2>${esc(o.name)}</h2>
+      <p class="note-text" style="margin:0 0 10px">You are ${adm?'the administrator':esc((o.title||'staff').toLowerCase())}. ${cov?`Khuluma licence active until ${fmtD(o.covered_until)} for the children in ${esc(o.name)}.`:'No organisation licence yet: Khuluma sets this up after your agreement.'}</p>`;
+    if(!adm){ x+=`<p class="note-text" style="margin:0">${(o.child_ids||[]).length?`You are on ${(o.child_ids||[]).length} child${(o.child_ids||[]).length>1?'ren':''}’s board${(o.child_ids||[]).length>1?'s':''}: open them under “Your children”.`:'Your administrator will add you to children’s boards.'}</p></div>`; return x; }
+    const staff=o.members||[], kidsIn=o.children||[], myKids=kids.filter(k=>!kidsIn.some(c=>c.child_id===k.id));
+    x+=`<h3>Staff (${staff.length})</h3><div class="slist" style="margin-top:0">${staff.map(m=>`<div class="kid"><span class="who"><b>${esc(m.name||m.email)}</b><span class="note-text" style="margin:0">${esc(m.title||(m.role==='admin'?'Administrator':'Staff'))}${m.therapist?' · approved therapist':''} · ${esc(m.email||'')}</span></span>${m.user_id!==session.user.id?`<span class="acts"><button class="linkbtn" data-orgrm="${m.user_id}">Remove</button></span>`:''}</div>`).join('')}</div>
+      <div class="btns" style="margin:8px 0 14px"><button class="btn" data-orgcode="staff">Invite staff</button><button class="btn" data-orgcode="admin">Invite another administrator</button></div><div class="org-code" hidden></div>
+      <h3>Children (${kidsIn.length})</h3>${kidsIn.length?`<div class="slist" style="margin-top:0">${kidsIn.map(c=>`<div class="kid org-kid"><span class="who"><b>${esc(c.name)}</b><span class="note-text" style="margin:0">${c.classroom?esc(c.classroom)+' · ':''}${['active','lifetime'].includes(c.licence)?'licence active':'no licence'}</span>
+        <span class="org-staff">${(c.staff||[]).map(s=>{ const m=staff.find(z=>z.user_id===s.user_id); return m?`<span class="gl-chip">${esc(m.name||m.email)} · ${esc(roleName(s.role))}${['teacher','therapist'].includes(s.role)?` <button class="linkbtn" data-orgun="${c.child_id}|${s.user_id}" aria-label="Remove">×</button>`:''}</span>`:''; }).join(' ')}</span></span>
+        <span class="acts org-assign"><select data-orgwho="${c.child_id}"><option value="">Add staff…</option>${staff.filter(m=>!(c.staff||[]).some(s=>s.user_id===m.user_id)).map(m=>`<option value="${m.user_id}" data-ther="${m.therapist?1:0}">${esc(m.name||m.email)}</option>`).join('')}</select><select data-orgas="${c.child_id}"><option value="teacher">as teacher</option><option value="therapist">as therapist</option></select><button class="btn" data-orgadd="${c.child_id}">Add</button><button class="linkbtn" data-orgkidrm="${c.child_id}">Remove child</button></span></div>`).join('')}</div>`:'<p class="note-text">No children yet.</p>'}
+      ${myKids.length?`<div class="org-addkid"><b>Add a child to ${esc(o.name)}</b><div class="btns"><select data-orgkid>${myKids.map(k=>`<option value="${k.id}">${esc(k.name)}</option>`).join('')}</select><input class="txt" data-orgroom placeholder="Class or group (optional)" maxlength="60" style="flex:1;min-width:160px"><button class="btn primary" data-orgkidadd>Add</button></div><p class="note-text">Only children whose board you are already on can be added. Families keep their own account; the school only sees names, classes and staff, not the boards.</p></div>`:''}</div>`;
+    return x; }).join('');
+  h+=`<div class="card"><h2>School or practice</h2><p class="note-text" style="margin:0 0 10px">${(orgs||[]).length?'Join another organisation, or create one.':'Work at a school, practice or NGO? Join it with the code from your administrator, or create it if you are the administrator.'}</p>
+    <div class="btns"><input class="txt" id="orgJoinCode" placeholder="Code, e.g. 7F3A9C21" maxlength="12" style="width:170px"><input class="txt" id="orgJoinTitle" placeholder="Your role, e.g. Teacher" maxlength="40" style="width:190px"><button class="btn" id="orgJoin">Join</button></div>
+    <div class="btns" style="margin-top:10px"><input class="txt" id="orgNewName" placeholder="Organisation name" maxlength="120" style="flex:1;min-width:200px"><select id="orgNewKind" style="width:auto"><option value="school">School</option><option value="practice">Therapy practice</option><option value="ngo">NGO</option><option value="sponsor">Sponsor</option><option value="other">Other</option></select><button class="btn" id="orgCreate">Create</button></div></div>`;
+  box.innerHTML=h;
+  const err=r=>{ if(r.error){ toast(r.error.message); return true; } return false; }, again=async()=>{ await loadOrgs(); renderOrgs(); };
+  $('#orgJoin').onclick=async()=>{ const c=$('#orgJoinCode').value.trim(); if(!c) return toast('Type the code first'); if(!err(await sb.rpc('org_join',{jcode:c,jtitle:$('#orgJoinTitle').value.trim()}))){ toast('Joined'); again(); } };
+  $('#orgCreate').onclick=async()=>{ const n=$('#orgNewName').value.trim(); if(n.length<2) return toast('Type the organisation’s name'); if(!err(await sb.rpc('org_create',{oname:n,okind:$('#orgNewKind').value}))){ toast('Organisation created'); again(); } };
+  box.querySelectorAll('[data-orgcode]').forEach(b=>b.onclick=async()=>{ const card=b.closest('[data-org]'), oid=card.dataset.org, r=await sb.rpc('org_code',{oid,crole:b.dataset.orgcode}); if(err(r)) return;
+    const link=location.origin+'/app/?org='+r.data, out=card.querySelector('.org-code'); out.hidden=false;
+    out.innerHTML=`<p><b>Code: ${esc(r.data)}</b> (valid for 14 days) · ${b.dataset.orgcode==='admin'?'administrator':'staff'}</p><p class="note-text">Send this link: <span class="mono">${esc(link)}</span> <button class="linkbtn" data-copy="${esc(link)}">Copy</button></p>`;
+    out.querySelector('[data-copy]').onclick=async e=>{ try{ await navigator.clipboard.writeText(e.target.dataset.copy); toast('Link copied'); }catch(x){} }; });
+  box.querySelectorAll('[data-orgrm]').forEach(b=>{ let armed=0; b.onclick=async()=>{ if(Date.now()-armed>3000){ armed=Date.now(); b.textContent='Tap again to remove'; return; } if(!err(await sb.rpc('org_remove_member',{oid:b.closest('[data-org]').dataset.org,uid:b.dataset.orgrm}))) again(); }; });
+  box.querySelectorAll('[data-orgadd]').forEach(b=>b.onclick=async()=>{ const cid=b.dataset.orgadd, card=b.closest('[data-org]'), uid=card.querySelector(`[data-orgwho="${cid}"]`).value, ar=card.querySelector(`[data-orgas="${cid}"]`).value;
+    if(!uid) return toast('Choose a staff member'); if(!err(await sb.rpc('org_assign',{oid:card.dataset.org,cid,uid,arole:ar}))){ toast('Added to the board'); again(); } });
+  box.querySelectorAll('[data-orgun]').forEach(b=>b.onclick=async()=>{ const [cid,uid]=b.dataset.orgun.split('|'); if(!err(await sb.rpc('org_unassign',{oid:b.closest('[data-org]').dataset.org,cid,uid}))) again(); });
+  box.querySelectorAll('[data-orgkidrm]').forEach(b=>{ let armed=0; b.onclick=async()=>{ if(Date.now()-armed>3000){ armed=Date.now(); b.textContent='Tap again: remove from the organisation'; return; } if(!err(await sb.rpc('org_remove_child',{oid:b.closest('[data-org]').dataset.org,cid:b.dataset.orgkidrm}))) again(); }; });
+  box.querySelectorAll('[data-orgkidadd]').forEach(b=>b.onclick=async()=>{ const card=b.closest('[data-org]'); if(!err(await sb.rpc('org_add_child',{oid:card.dataset.org,cid:card.querySelector('[data-orgkid]').value,room:card.querySelector('[data-orgroom]').value.trim()}))){ toast('Child added'); await loadMe(); again(); } }); }
 async function goHours(pack){ try{ toast('Opening the secure Paystack payment page…'); const r=await payCall('hours',{pack_id:pack}); location.href=r.url; }catch(e){ toast(e.message); } }
 function legacySession(k){                        // before therapist_hours.sql is run: 60-minute sessions
   const key='khuluma.cloud.sess.'+k.id; sessEnd=LS.get(key,0);
@@ -5475,6 +5524,7 @@ function applyAccess(){
   const k0=kid(); if(!acct){ A.setLock(false); return; }
   const k=k0||(profile&&profile.role==='therapist'&&session?{id:null,name:'practice board'}:null);   // a therapist without a child still uses her daily time
   if(!k){ A.setLock(false); return; }
+  if(k0&&isTher()&&orgCovered(k0.id)){ A.setLock(false); A.setBanner(''); return; }   // school/practice licence: staff don't use their own hours
   if(isTher()||!k0){                                   // therapists: free hours each day (counted on the server), then bought hours
     A.setLock(false);
     if(hoursOn===false) return k.id?legacySession(k):undefined;
@@ -5653,7 +5703,9 @@ async function renderAuth(screen,o={}){
       <p class="note-text" style="margin:0">Use your child’s first name or nickname only.</p>
       ${fld('aKid','Child’s first name or nickname','text','maxlength="60"')}
       <label class="chk"><input type="checkbox" id="aConsent"><span>I am this child’s parent or legal guardian. I agree that Khuluma may store the board, photos, recordings and how the board is used, to support my child’s communication.</span></label>
-      ${err}<div class="btns" style="margin-top:12px"><button class="btn primary" id="aGo">Continue</button></div></div>`;
+      ${err}<div class="btns" style="margin-top:12px"><button class="btn primary" id="aGo">Continue</button></div>
+      <p class="note-text" style="margin:14px 0 0">Work at a school or practice? <button class="linkbtn" id="aOrg">Join it with your code instead</button></p></div>`;
+    $('#aOrg').onclick=()=>{ hideAuth(); A.openSettings('account'); setTimeout(()=>{ const i=$('#orgJoinCode'); if(i){ i.scrollIntoView({block:'center'}); i.focus(); } },400); };
     $('#aGo').onclick=async e=>{ const n=val('aKid'); if(!n) return setErr('Type your child’s name.'); if(!$('#aConsent').checked) return setErr('Please tick the consent box first.');
       busy(e.target,true); const r=await sb.from('children').insert({display_name:n}).select('id').single(); busy(e.target,false);
       if(r.error) return setErr(r.error); LS.del('khuluma.cloud.newParent'); LS.set('khuluma.cloud.childDevice',true);
@@ -5832,7 +5884,7 @@ async function renderAuth(screen,o={}){
 }
 
 // ---------- Account tab ----------
-const roleName=r=>({lead:'Lead therapist',therapist:'Therapist',parent:'Parent'}[r]||r);
+const roleName=r=>({lead:'Lead therapist',therapist:'Therapist',parent:'Parent',teacher:'Teacher'}[r]||r);
 function licLabel(l){ l=l||{state:'none'}; if(stillOpen(l)) return 'Cancelled: no more payments, board open until '+fmtD(l.ends); if(l.cancelled&&l.state!=='lifetime') return 'Cancelled: subscription ended'; return {trial:'Free trial until '+fmtD(l.ends),active:'Paid until '+fmtD(l.ends),lifetime:'Lifetime plan',
   grace:'Subscription ended: renew now',expired:'Subscription ended',none:'Waiting for the parent to subscribe'}[l.state]||''; }
 function subCard(k){
@@ -5890,8 +5942,8 @@ async function renderAccount(){
       <div class="fld"><label for="acKid">Child’s first name or nickname</label><input id="acKid" maxlength="60"></div>
       <label class="chk"><input type="checkbox" id="acCopy" checked><span>Start from the board that is on this device now</span></label>
       <p class="err" id="acErr"></p><div class="btns"><button class="btn primary" id="acAdd">Add child</button></div></div>`;
-  } else if(!ther&&acct){
-    h+=`<div class="card"><h2>${kids.length>1?'Your children':'Subscription'}</h2><div class="slist" style="margin-top:0">${kids.map(c=>`<div class="kid ${c.id===childId?'on':''}"><span class="who"><b>${esc(c.name)}</b><span class="note-text" style="margin:0">${esc(licLabel(c.licence))}</span></span>
+  } else if(!ther&&acct&&kids.some(x=>x.role==='parent')){
+    h+=`<div class="card"><h2>${kids.length>1?'Your children':'Subscription'}</h2><div class="slist" style="margin-top:0">${kids.filter(x=>x.role==='parent').map(c=>`<div class="kid ${c.id===childId?'on':''}"><span class="who"><b>${esc(c.name)}</b><span class="note-text" style="margin:0">${esc(licLabel(c.licence))}</span></span>
       <span class="acts">${c.id===childId?`<button class="btn primary" id="acPlan">${['active','lifetime'].includes((c.licence||{}).state)?'View plan':'Choose a plan'}</button>`:`<button class="btn" data-open="${c.id}">Open on this device</button>`}</span></div>`).join('')}</div>
       <div class="btns" style="margin-top:10px"><button class="btn" id="acAnother">Add another child</button></div></div>`;
   } else if(kids.length>1){
@@ -5899,8 +5951,9 @@ async function renderAccount(){
   }
   h+=`<div class="card"><h2>Your devices</h2><div id="devBox"><p class="note-text">Loading…</p></div></div>`;
   if(k&&!ther) h+=`<div class="card"><h2>${esc(k.name)}’s team</h2><div id="teamBox"></div><p class="note-text">${k.has_therapist?'The therapist sets up the board. You can add personal words, photos and recordings in Photos, voices &amp; scenes.':'You can set up the whole board yourself, or invite your child’s therapist to help: they then set up the board.'}</p></div>`;
+  h+=`<div id="orgBox"></div>`;
   if(profile&&profile.is_admin) h+=`<div class="card"><h2>Admin</h2><div id="admBox"><p class="note-text">Loading…</p></div></div>`;
-  el.innerHTML=h;
+  el.innerHTML=h; renderOrgs();
   if($('#acPlan')) $('#acPlan').onclick=()=>{ $('#settings').hidden=true; showAuth('subscribe'); };
   if($('#subCancel')) $('#subCancel').onclick=()=>{ $('#subConfirm').hidden=false; $('#subCancel').hidden=true; $('#subConfirm').scrollIntoView({block:'nearest',behavior:'smooth'}); };
   if($('#subKeep')) $('#subKeep').onclick=()=>{ $('#subConfirm').hidden=true; $('#subCancel').hidden=false; };
@@ -5976,6 +6029,12 @@ async function renderAdmin(){
       const mins=h===''?null:Math.round(parseFloat(h)*60); busy(e.currentTarget,true,'Saving…');
       const x=await sb.rpc('admin_set_free_time',{em,minutes:mins}); busy(e.currentTarget,false);
       if(x.error) return toast(friendly(x.error)); toast(mins==null?`${x.data} is back on the standard free time`:`${x.data} now has ${fmtMin(mins)} free a day`); $('#ftEmail').value=''; $('#ftHours').value=''; list(); }; }
+  sb.rpc('admin_orgs').then(u=>{ if(!box.isConnected||u.error) return; const div=document.createElement('div'); box.appendChild(div);   // schools and practices: switch the licence on by hand
+    const list=u.data||[], today=new Date().toISOString().slice(0,10);
+    div.innerHTML=`<h2>Schools and practices (${list.length})</h2>${list.length?`<div class="admwrap"><table class="adm"><tr><th>Organisation</th><th>Children / staff</th><th>Licence until</th><th></th></tr>${list.map(o=>`<tr><td>${esc(o.name)}<br><span class="note-text">${esc(o.kind)} · ${esc(o.admin_email||'')}</span></td><td>${o.children} / ${o.staff}</td>
+      <td><input type="date" class="txt" data-covd="${o.id}" value="${o.covered_until||''}" style="width:auto">${o.covered_until&&o.covered_until<today?'<br><span class="note-text">expired</span>':''}</td><td><button class="btn" data-cov="${o.id}">Save</button></td></tr>`).join('')}</table></div>
+      <p class="note-text">Invoice the organisation yourself, then set the date its licence runs until. Children in the organisation get an active licence until then; families who already pay are left as they are. Clear the date and save to stop.</p>`:'<p class="note-text">No organisations yet.</p>'}`;
+    div.querySelectorAll('[data-cov]').forEach(b=>b.onclick=async()=>{ const d=div.querySelector(`[data-covd="${b.dataset.cov}"]`).value||null; const r=await sb.rpc('admin_cover_org',{oid:b.dataset.cov,until:d}); toast(r.error?r.error.message:'Saved'); }); });
   sb.rpc('admin_signups').then(u=>{ if(!box.isConnected) return; const div=document.createElement('div');   // everyone who signed up
     const anchor=[...box.querySelectorAll('h2')].find(h=>/^Children and plans/.test(h.textContent)); box.insertBefore(div,anchor||null);
     if(u.error){ div.innerHTML=`<h2>Sign-ups</h2><p class="note-text">Run supabase/signups.sql in Supabase to see everyone who signed up here.</p>`; return; }

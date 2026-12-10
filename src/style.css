@@ -834,3 +834,10 @@ html[data-model="1"] #board{outline:6px solid #8e6ee0;outline-offset:-6px}
 .ac-q{border:1.5px dashed var(--line);border-radius:14px;padding:12px 14px;display:grid;gap:8px}
 .ac-q button{text-align:left;border:2px solid var(--line);background:var(--surface);border-radius:10px;padding:10px 12px;font:inherit;cursor:pointer;color:var(--ink)}
 .ac-q button.right{border-color:#2e9b48;background:#e3f4e8}.ac-q button.wrong{border-color:#d33;background:#fdeceb}
+
+/* organisations */
+.org-card h3{margin:14px 0 6px;font-size:1rem}
+.org-kid{flex-wrap:wrap}.org-staff{display:flex;flex-wrap:wrap;gap:4px;margin-top:4px}
+.org-assign{display:flex;gap:6px;flex-wrap:wrap;align-items:center}.org-assign select{width:auto}
+.org-code{background:var(--accent-soft);border-radius:12px;padding:10px 14px;margin-bottom:12px}.org-code .mono{font-family:ui-monospace,Menlo,monospace;font-size:.85rem;word-break:break-all}
+.org-addkid{border-top:1px solid var(--line);margin-top:12px;padding-top:12px;display:grid;gap:8px}.org-addkid select{width:auto}

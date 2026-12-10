@@ -20,7 +20,7 @@ One app, one login, one child record — six connected modules. They are areas o
 | **Khuluma Clinical** | Therapist, team | Goals, observations, outcome measures, reports for school and medical aid. | **Goals and team observations (10 Dec 2026)** — Settings › Goals; Insights (usage) kept separate | Goals (parent/teacher/therapist observations) kept separate from usage numbers; outcome-measure slot for validated instruments (with permission). |
 | **Khuluma Print** | Family, school | The same board on paper, yes/no cards, topic flip books, scanning rows, CVI print, About me passport. | Yes | A3, low-ink mode, communication books, emergency board. |
 | **Khuluma Academy** | Parents, teachers, carers | 20 short lessons with quick checks and therapist recommendations, Partner coach (16 tips), modelling mode with wait timer, animated video guides. | **Yes (10 Dec 2026)** | Short courses (the 20 topics in the spec), therapist-assigned lessons, Afrikaans/isiZulu versions. |
-| **Khuluma Connect** | Everyone around the child | Team per child (parents, therapists), invites with parent consent, therapist approval, sign-up admin, therapist hours. | Partial | Team notes and messages, audit trail, schools and practices (organisation accounts), sponsored children. |
+| **Khuluma Connect** | Everyone around the child | Team per child (parents, therapists), invites with parent consent, therapist approval, sign-up admin, therapist hours. | **Schools and practices (10 Dec 2026)** | Team notes and messages, audit trail, sponsor impact reports. |
 
 ## How the modules feed each other
 
