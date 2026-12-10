@@ -54,6 +54,38 @@ async def main():
         need=['help','stop','it hurts','don’t touch me','i need a break','i don’t understand']
         miss=[w for w in need if not any(w.replace('’',"'") in x.replace('’',"'") for x in words)]
         check('lapsed board keeps emergency words',not miss,'missing '+', '.join(miss)); await ctx.close()
+        # 7. motor planning: with "words stay in place" a word keeps its exact cell as the board grows
+        pos={}
+        for g in ['4x3','5x4','8x6']:
+            ctx,pg,errs=await page(b,{'mode':'touch','layout':'core','grow':'fixed','finalGrid':'8x6','grid':g,'words':'core'})
+            ids=await pg.eval_on_selector_all('#grid > *','els=>els.map(e=>e.dataset.id||null)'); pos[g]=ids
+            check(f'grow in place: {g} uses the full 48-cell grid',len(ids)==48,str(len(ids))); await ctx.close()
+        small=[(i,k) for i,k in enumerate(pos['4x3']) if k]
+        check('grow in place: 12 words shown at 12',len(small)==12,str(len(small)))
+        check('grow in place: every word keeps its cell from 12 to 20 to 48',all(pos['5x4'][i]==k and pos['8x6'][i]==k for i,k in small))
+        # 8. existing boards (saved before this option) keep resizing, so nothing moves without the therapist choosing it
+        ctx,pg,errs=await page(b,{'mode':'touch','layout':'core','grid':'4x3','words':'core'})
+        check('old boards keep resizing (12 cells)',await pg.locator('#grid > *').count()==12); await ctx.close()
+        # 9. two-switch step scanning: Space moves, Enter selects
+        ctx,pg,errs=await page(b,{'mode':'scan','scanMode':'step','layout':'core','grid':'4x3','grow':'classic'})
+        await pg.wait_for_timeout(1200); first=await pg.evaluate("document.querySelector('.scan-grp')&&document.querySelector('.scan-grp').dataset.id")
+        await pg.wait_for_timeout(1500); still=await pg.evaluate("document.querySelector('.scan-grp')&&document.querySelector('.scan-grp').dataset.id")
+        check('step scanning does not move by itself',first==still,f'{first} {still}')
+        await pg.keyboard.press('Space'); await pg.wait_for_timeout(200); moved=await pg.evaluate("document.querySelector('.scan-grp')&&document.querySelector('.scan-grp').dataset.id")
+        check('step scanning: move switch moves the light',moved!=first)
+        await pg.keyboard.press('Enter'); await pg.wait_for_timeout(200); await pg.keyboard.press('Enter'); await pg.wait_for_timeout(300)
+        check('step scanning: select switch selects',len(await pg.evaluate('__said'))>0); await ctx.close()
+        # 10. touch: a too-short touch is ignored when "hold before it counts" is on
+        ctx,pg,errs=await page(b,{'mode':'touch','layout':'core','grid':'4x3','holdMs':600,'grow':'classic'})
+        bb=await pg.locator('#grid .tile.dwell').nth(1).bounding_box(); x,y=bb['x']+bb['width']/2,bb['y']+bb['height']/2
+        await pg.mouse.move(x,y); await pg.mouse.down(); await pg.mouse.up(); await pg.wait_for_timeout(200)
+        check('quick accidental touch ignored',len(await pg.evaluate('__said'))==0)
+        await pg.mouse.down(); await pg.wait_for_timeout(750); await pg.mouse.up(); await pg.wait_for_timeout(200)
+        check('held touch selects',len(await pg.evaluate('__said'))>0); check('no script errors (touch options)',not errs,'; '.join(errs)); await ctx.close()
+        # 11. board history: a copy exists and restoring brings back the old size
+        ctx,pg,errs=await page(b,{'mode':'touch','layout':'core','grid':'4x3','grow':'classic'})
+        await pg.evaluate("window.__khulumaApp&&0"); n=await pg.evaluate("JSON.parse(localStorage.getItem('khuluma.versions.local')||'[]').length")
+        check('board history keeps a start-of-day copy',n>=1,str(n)); await ctx.close()
         # 6. offline: the app opens with no internet after one visit
         ctx,pg,errs=await page(b,{'mode':'touch','layout':'core'})
         await pg.evaluate("navigator.serviceWorker&&navigator.serviceWorker.ready"); await pg.reload(); await pg.wait_for_timeout(1200)

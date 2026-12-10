@@ -789,6 +789,15 @@ html[data-model="1"] #board{outline:6px solid #8e6ee0;outline-offset:-6px}
 .as-form .chips label:has(input:checked){background:var(--accent-soft);border-color:var(--accent)}
 .as-setup{max-width:720px;margin:6vh auto;padding:24px;background:var(--surface);border-radius:20px;display:grid;gap:14px;color:var(--ink)}
 .as-setup h2{margin:0}.as-setup .row2{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+
+/* phase 2: switch keys, switch test, history, profiles, masked words */
+.swkeys{display:flex;gap:6px;flex-wrap:wrap}.swkeys .btn.listening{outline:3px solid var(--accent)}
+.swtest{border:2px dashed var(--line);border-radius:12px;padding:12px 16px;font-weight:700;text-align:center;min-width:180px;user-select:none}
+.swtest.on{background:#ffd400;border-color:#e0a800;color:#222}
+.ver-row{display:flex;gap:10px;align-items:center;justify-content:space-between;padding:9px 0;border-top:1px solid var(--line);flex-wrap:wrap}
+.ver-row small{color:var(--muted)}
+.tile.masked{visibility:hidden}
+.editing .tile.masked,body.editing .tile.masked{visibility:visible;opacity:.35;border-style:dashed}
 </style>
 
 <div id="planBar" hidden role="status"></div>
@@ -893,6 +902,13 @@ html[data-model="1"] #board{outline:6px solid #8e6ee0;outline-offset:-6px}
         <div class="row"><label for="scan">Scan speed<small>Time each row or button stays lit</small></label><input type="range" id="scan" min="600" max="4000" step="100"><output id="scanOut"></output></div>
         <div class="row"><label for="audScan">Say each option while scanning<small>Auditory scanning: a quiet cue voice names each option as it lights up, for children who can’t see the options well (CVI). Give the cue time: a scan speed of 2 s or more.</small></label><select id="audScan"><option value="off">Off</option><option value="items">Say each picture</option><option value="all">Say each row and each picture</option></select><span></span></div>
         <div class="row"><label for="guard">Repeat guard<small>Ignores the same button chosen twice in quick succession</small></label><input type="range" id="guard" min="0" max="2000" step="100"><output id="guardOut"></output></div>
+        <div class="row"><label for="touchAct">Touch selects<small>“When the finger lifts” lets a child slide to the right button first. “As soon as the finger touches” helps a child who can’t lift cleanly.</small></label><select id="touchAct"><option value="release">When the finger lifts</option><option value="press">As soon as the finger touches</option></select><span></span></div>
+        <div class="row"><label for="holdMs">Hold before it counts<small>Ignore quick, accidental touches shorter than this (touch only)</small></label><input type="range" id="holdMs" min="0" max="1500" step="100"><output id="holdMsOut"></output></div>
+        <div class="row"><label for="scanMode">Switch scanning<small>Automatic: one switch, the light moves by itself. Step: two switches, one moves the light, one selects.</small></label><select id="scanMode"><option value="auto">Automatic (1 switch)</option><option value="step">Step (2 switches)</option></select><span></span></div>
+        <div class="row"><label for="scanFirst">Extra time on the first option<small>After each selection, the first option waits this much longer</small></label><input type="range" id="scanFirst" min="0" max="4000" step="250"><output id="scanFirstOut"></output></div>
+        <div class="row"><label for="scanLoops">Times round a row<small>How often the light goes through a row before going back to rows</small></label><select id="scanLoops"><option>1</option><option>2</option><option>3</option><option>4</option></select><span></span></div>
+        <div class="row"><label>Switch keys<small>Most switch interfaces send Space or Enter. Tap a box, then press the switch.</small></label><div class="swkeys"><button class="btn" id="swMoveBtn">Move: <b id="swMove"></b></button><button class="btn" id="swSelBtn">Select: <b id="swSel"></b></button></div><span></span></div>
+        <div class="row"><label>Test the switch<small>Press the switch: the box lights up and counts presses</small></label><div class="swtest" id="swTest" tabindex="0">Press the switch</div><span></span></div>
         <div class="row"><label for="restBtn">“Rest my eyes” button<small>Lets the child pause gaze selection and look around freely</small></label><span></span><input type="checkbox" id="restBtn"></div>
         <div class="row"><label for="skipWeak">Leave hard-to-reach spots empty on word pages<small id="skipWeakNote"></small></label><span></span><input type="checkbox" id="skipWeak"></div>
       </div>
@@ -929,6 +945,8 @@ html[data-model="1"] #board{outline:6px solid #8e6ee0;outline-offset:-6px}
       <div class="card">
         <h2>Layout</h2>
         <div class="row"><label for="layout">Screen layout<small>Core board: menu on the left and the core words in the middle. Eye gaze: a home screen of big choices, with Yes and No always on the right. Yes / No only: just two very big buttons that speak straight away.</small></label><select id="layout"><option value="core">Core board</option><option value="gaze">Eye gaze (big targets)</option><option value="yesno">Yes / No only</option></select><span></span></div>
+        <div class="row"><label for="grow">As the board grows<small>“Words stay in place”: the board is its full size from the start and new words appear in empty spaces, so the child’s eyes and hands keep the same paths (motor planning). “Board resizes”: buttons get bigger on small boards, but words move when the size changes.</small></label><select id="grow"><option value="fixed">Words stay in place</option><option value="classic">Board resizes</option></select><span></span></div>
+        <div class="row" id="finalRow"><label for="finalGrid">Full board size<small>The size the board grows into. Choose it once and keep it.</small></label><select id="finalGrid"><option value="5x4">20 buttons</option><option value="6x5">30 buttons</option><option value="8x6">48 buttons</option><option value="10x6">60 buttons</option></select><span></span></div>
         <div class="row"><label for="gridSize">Words and buttons per page<small>Fewer buttons make each one bigger. Every core word keeps its place as the grid grows.</small></label><select id="gridSize"></select><span></span></div>
         <div id="gridCustom" hidden>
           <div class="row"><label for="gCols">Buttons across</label><input type="range" id="gCols" min="1" max="10" step="1"><output id="gColsOut"></output></div>
@@ -1048,6 +1066,10 @@ html[data-model="1"] #board{outline:6px solid #8e6ee0;outline-offset:-6px}
     </div>
 
     <div data-panel="setup" class="panel" hidden>
+      <div class="card"><h2>Board history</h2><p class="note-text" style="margin:0 0 10px">Khuluma keeps a copy of this board at the start of each day and before big changes (board size, layout, applying Assess suggestions). Restore one if a change didn’t work out. Copies are kept on this device.</p>
+        <div class="btns" style="margin-bottom:10px"><button class="btn" id="verNow">Keep a copy now</button></div><div id="verList"></div></div>
+      <div class="card"><h2>Saved access profiles</h2><p class="note-text" style="margin:0 0 10px">Save this child’s access and vision settings under a name, for example “Morning, in wheelchair” or “Tired, lying down”, and switch between them in one tap. Words and layout are not changed.</p>
+        <div class="btns" style="margin-bottom:10px"><input class="txt" id="profName" placeholder="Name, e.g. In the wheelchair" maxlength="40" style="flex:1;min-width:180px"><button class="btn primary" id="profSave">Save current settings</button></div><div id="profList"></div></div>
       <div class="card guide">
         <h2>Setting up eye gaze on the iPad</h2>
         <ol>

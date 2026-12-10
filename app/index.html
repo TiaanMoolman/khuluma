@@ -797,6 +797,15 @@ html[data-model="1"] #board{outline:6px solid #8e6ee0;outline-offset:-6px}
 .as-form .chips label:has(input:checked){background:var(--accent-soft);border-color:var(--accent)}
 .as-setup{max-width:720px;margin:6vh auto;padding:24px;background:var(--surface);border-radius:20px;display:grid;gap:14px;color:var(--ink)}
 .as-setup h2{margin:0}.as-setup .row2{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+
+/* phase 2: switch keys, switch test, history, profiles, masked words */
+.swkeys{display:flex;gap:6px;flex-wrap:wrap}.swkeys .btn.listening{outline:3px solid var(--accent)}
+.swtest{border:2px dashed var(--line);border-radius:12px;padding:12px 16px;font-weight:700;text-align:center;min-width:180px;user-select:none}
+.swtest.on{background:#ffd400;border-color:#e0a800;color:#222}
+.ver-row{display:flex;gap:10px;align-items:center;justify-content:space-between;padding:9px 0;border-top:1px solid var(--line);flex-wrap:wrap}
+.ver-row small{color:var(--muted)}
+.tile.masked{visibility:hidden}
+.editing .tile.masked,body.editing .tile.masked{visibility:visible;opacity:.35;border-style:dashed}
 </style>
 
 <div id="planBar" hidden role="status"></div>
@@ -901,6 +910,13 @@ html[data-model="1"] #board{outline:6px solid #8e6ee0;outline-offset:-6px}
         <div class="row"><label for="scan">Scan speed<small>Time each row or button stays lit</small></label><input type="range" id="scan" min="600" max="4000" step="100"><output id="scanOut"></output></div>
         <div class="row"><label for="audScan">Say each option while scanning<small>Auditory scanning: a quiet cue voice names each option as it lights up, for children who can’t see the options well (CVI). Give the cue time: a scan speed of 2 s or more.</small></label><select id="audScan"><option value="off">Off</option><option value="items">Say each picture</option><option value="all">Say each row and each picture</option></select><span></span></div>
         <div class="row"><label for="guard">Repeat guard<small>Ignores the same button chosen twice in quick succession</small></label><input type="range" id="guard" min="0" max="2000" step="100"><output id="guardOut"></output></div>
+        <div class="row"><label for="touchAct">Touch selects<small>“When the finger lifts” lets a child slide to the right button first. “As soon as the finger touches” helps a child who can’t lift cleanly.</small></label><select id="touchAct"><option value="release">When the finger lifts</option><option value="press">As soon as the finger touches</option></select><span></span></div>
+        <div class="row"><label for="holdMs">Hold before it counts<small>Ignore quick, accidental touches shorter than this (touch only)</small></label><input type="range" id="holdMs" min="0" max="1500" step="100"><output id="holdMsOut"></output></div>
+        <div class="row"><label for="scanMode">Switch scanning<small>Automatic: one switch, the light moves by itself. Step: two switches, one moves the light, one selects.</small></label><select id="scanMode"><option value="auto">Automatic (1 switch)</option><option value="step">Step (2 switches)</option></select><span></span></div>
+        <div class="row"><label for="scanFirst">Extra time on the first option<small>After each selection, the first option waits this much longer</small></label><input type="range" id="scanFirst" min="0" max="4000" step="250"><output id="scanFirstOut"></output></div>
+        <div class="row"><label for="scanLoops">Times round a row<small>How often the light goes through a row before going back to rows</small></label><select id="scanLoops"><option>1</option><option>2</option><option>3</option><option>4</option></select><span></span></div>
+        <div class="row"><label>Switch keys<small>Most switch interfaces send Space or Enter. Tap a box, then press the switch.</small></label><div class="swkeys"><button class="btn" id="swMoveBtn">Move: <b id="swMove"></b></button><button class="btn" id="swSelBtn">Select: <b id="swSel"></b></button></div><span></span></div>
+        <div class="row"><label>Test the switch<small>Press the switch: the box lights up and counts presses</small></label><div class="swtest" id="swTest" tabindex="0">Press the switch</div><span></span></div>
         <div class="row"><label for="restBtn">“Rest my eyes” button<small>Lets the child pause gaze selection and look around freely</small></label><span></span><input type="checkbox" id="restBtn"></div>
         <div class="row"><label for="skipWeak">Leave hard-to-reach spots empty on word pages<small id="skipWeakNote"></small></label><span></span><input type="checkbox" id="skipWeak"></div>
       </div>
@@ -937,6 +953,8 @@ html[data-model="1"] #board{outline:6px solid #8e6ee0;outline-offset:-6px}
       <div class="card">
         <h2>Layout</h2>
         <div class="row"><label for="layout">Screen layout<small>Core board: menu on the left and the core words in the middle. Eye gaze: a home screen of big choices, with Yes and No always on the right. Yes / No only: just two very big buttons that speak straight away.</small></label><select id="layout"><option value="core">Core board</option><option value="gaze">Eye gaze (big targets)</option><option value="yesno">Yes / No only</option></select><span></span></div>
+        <div class="row"><label for="grow">As the board grows<small>“Words stay in place”: the board is its full size from the start and new words appear in empty spaces, so the child’s eyes and hands keep the same paths (motor planning). “Board resizes”: buttons get bigger on small boards, but words move when the size changes.</small></label><select id="grow"><option value="fixed">Words stay in place</option><option value="classic">Board resizes</option></select><span></span></div>
+        <div class="row" id="finalRow"><label for="finalGrid">Full board size<small>The size the board grows into. Choose it once and keep it.</small></label><select id="finalGrid"><option value="5x4">20 buttons</option><option value="6x5">30 buttons</option><option value="8x6">48 buttons</option><option value="10x6">60 buttons</option></select><span></span></div>
         <div class="row"><label for="gridSize">Words and buttons per page<small>Fewer buttons make each one bigger. Every core word keeps its place as the grid grows.</small></label><select id="gridSize"></select><span></span></div>
         <div id="gridCustom" hidden>
           <div class="row"><label for="gCols">Buttons across</label><input type="range" id="gCols" min="1" max="10" step="1"><output id="gColsOut"></output></div>
@@ -1056,6 +1074,10 @@ html[data-model="1"] #board{outline:6px solid #8e6ee0;outline-offset:-6px}
     </div>
 
     <div data-panel="setup" class="panel" hidden>
+      <div class="card"><h2>Board history</h2><p class="note-text" style="margin:0 0 10px">Khuluma keeps a copy of this board at the start of each day and before big changes (board size, layout, applying Assess suggestions). Restore one if a change didn’t work out. Copies are kept on this device.</p>
+        <div class="btns" style="margin-bottom:10px"><button class="btn" id="verNow">Keep a copy now</button></div><div id="verList"></div></div>
+      <div class="card"><h2>Saved access profiles</h2><p class="note-text" style="margin:0 0 10px">Save this child’s access and vision settings under a name, for example “Morning, in wheelchair” or “Tired, lying down”, and switch between them in one tap. Words and layout are not changed.</p>
+        <div class="btns" style="margin-bottom:10px"><input class="txt" id="profName" placeholder="Name, e.g. In the wheelchair" maxlength="40" style="flex:1;min-width:180px"><button class="btn primary" id="profSave">Save current settings</button></div><div id="profList"></div></div>
       <div class="card guide">
         <h2>Setting up eye gaze on the iPad</h2>
         <ol>
@@ -3102,7 +3124,7 @@ SCENES.forEach(s=>{ xfill(s.n); s.hot.forEach(h=>xfill(h.w)); });
 const GRID_IDS=GRIDS.map(g=>g[0]);
 // any grid from 1 × 1 to 10 columns × 6 rows can be chosen; the presets are just shortcuts
 const validGrid=g=>{ const m=/^(\d+)x(\d+)$/.exec(g||''); return !!m&&+m[1]>=1&&+m[1]<=10&&+m[2]>=1&&+m[2]<=6; };
-const DEF={audScan:'off',ynPos:'',mode:'ipad',dwell:1200,scan:1500,guard:700,grid:'8x6',lang:'en',lang2:'',showL2:false,labels:true,speakEach:true,hc:false,voice:'',rate:0.9,
+const DEF={grow:'fixed',finalGrid:'8x6',touchAct:'release',holdMs:0,scanMode:'auto',scanFirst:0,scanLoops:2,swMove:' ',swSel:'Enter',profiles:[],audScan:'off',ynPos:'',mode:'ipad',dwell:1200,scan:1500,guard:700,grid:'8x6',lang:'en',lang2:'',showL2:false,labels:true,speakEach:true,hc:false,voice:'',rate:0.9,
   psize:'220',restBtn:true,skipWeak:false,partner:false,simpleBody:false,mirror:true,grammar:true,hs:'124',layout:'core',
   cvi:false,cviGrid:'2x1',cviColour:'#ffd400',sil:false,motion:'gentle',spotMs:3500,field:'centre',lookSpeak:false,suggest:true,tileSize:100,tileStyle:'classic',vocab:'standard',words:'core',wordSize:100,bubble:false,bOut:8,bGap:5,bLight:false,bHide:false,cviFont:'nunito',cviText:110,gChoices:3,gTopic:'mix'};
 const CVI_FONTS={nunito:'"Nunito","Apple Color Emoji","Segoe UI Emoji","Noto Color Emoji",system-ui,sans-serif',varela:'"Varela Round","Apple Color Emoji","Segoe UI Emoji","Noto Color Emoji",system-ui,sans-serif',andika:'"Andika","Apple Color Emoji","Segoe UI Emoji","Noto Color Emoji",system-ui,sans-serif',atkinson:'"Atkinson Hyperlegible","Apple Color Emoji","Segoe UI Emoji","Noto Color Emoji",system-ui,sans-serif'};
@@ -3117,7 +3139,9 @@ function applyCviText(el){ el.style.setProperty('--cvi-font',CVI_FONTS[settings.
 const CVI_COLOURS=[['#ff2a2a','Red'],['#ffd400','Yellow'],['#ff8c00','Orange'],['#39e75f','Green'],['#2f8cff','Blue'],['#ff4fd8','Pink'],['#ffffff','White']];
 const ls={get(k,d){try{const v=localStorage.getItem(k);return v?JSON.parse(v):d;}catch(e){return d;}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v));}catch(e){}}};
 const firstRun=!ls.get('khuluma.v1',null);
-let settings=Object.assign({},DEF,ls.get('khuluma.v1',{}));
+// boards saved before "words stay in place" existed keep resizing, so no child's word positions ever change without the therapist choosing it
+function normSettings(raw){ const s=Object.assign({},DEF,raw||{}); if(raw&&Object.keys(raw).length&&!('grow' in raw)) s.grow='classic'; if(!validGrid(s.finalGrid)) s.finalGrid='8x6'; return s; }
+let settings=normSettings(ls.get('khuluma.v1',null));
 if(firstRun) Object.assign(settings,{layout:'core',grid:'8x6'});
 if(settings.layout==='standard') settings.layout='core';
 if(!LANGS[settings.lang]) settings.lang='en';
@@ -3219,7 +3243,7 @@ function buildRecMap(){ recByWord=new Map();
     Object.entries(o.audioL||{}).forEach(([lang,a])=>{ if(a) put(lang,(o.labelL||{})[lang]||b.w[LI[lang]??0],a); }); });
   custom.forEach(c=>Object.entries(c.audioL||{}).forEach(([lang,a])=>{ if(a) put(lang,c.label,a); })); }
 function sharedRec(w,lang=settings.lang){ if(!recByWord) buildRecMap(); return recByWord.get(lang+'|'+normW(w))||''; }
-function getItem(key,lang=settings.lang){ const it=ownItem(key,lang); if(!it||it.audio) return it; const a=sharedRec(wordOf(it,lang),lang); return a?Object.assign({},it,{audio:a}):it; }
+function getItem(key,lang=settings.lang){ if(!key) return null; const it=ownItem(key,lang); if(!it||it.audio) return it; const a=sharedRec(wordOf(it,lang),lang); return a?Object.assign({},it,{audio:a}):it; }
 // message items are looked up again in the language now in use, so a word never keeps another language's recording or label
 function fresh(it,lang=settings.lang){ if(!it) return it;
   if(it.key&&it.key.startsWith('typed:')) return Object.assign({},it,{audio:sharedRec(it.label,lang),lang});
@@ -3304,7 +3328,8 @@ function renderBoard(){
   grid.hidden=false;
   if(v==='core'){
     const [c,r]=dims(); sizeGrid(c,r);
-    grid.innerHTML=coreLayout(c,r,firstWords()).map(k=>{ const it=getItem(k); return it&&(!it.hidden||editing)?tileHTML(it,it.hidden?'is-hidden':''):'<div class="tile empty" aria-hidden="true"></div>'; }).join('');
+    const B=boardKeys(); if(B.c!==c||B.r!==r) sizeGrid(B.c,B.r);
+    grid.innerHTML=B.keys.map((k,i)=>{ const it=getItem(k), shown=B.shown[i]; return it&&((!it.hidden&&shown)||editing)?tileHTML(it,(it.hidden||!shown)?'is-hidden':''):'<div class="tile empty" aria-hidden="true"></div>'; }).join('');
     pages=1; return;
   }
   if(v==='home'&&firstWords()){ view='core'; return renderBoard(); }
@@ -3590,8 +3615,10 @@ const settingsOpen=()=>!$('#assessOv').hidden||!$('#coachOv').hidden||!$('#setti
 const practiceOpen=()=>!$('#practice').hidden;
 const overlayOpen=()=>settingsOpen()||practiceOpen()||!$('#auth').hidden;
 
+const T={down:0,el:null,pressFired:null};
 document.addEventListener('pointerdown',e=>{
-  lastPType=e.pointerType||'mouse';
+  lastPType=e.pointerType||'mouse'; T.down=performance.now(); T.el=e.target.closest('.dwell');
+  if(settings.mode==='touch'&&settings.touchAct==='press'&&!(+settings.holdMs)&&T.el&&!T.el.disabled&&!editing&&!modelling&&!overlayOpen()&&!T.el.closest('#gear2,#gearNav,#editbar,#settings')){ T.pressFired=T.el; activate(T.el); }
   if(settings.mode==='scan' && !modelling && !overlayOpen() && !editing && !e.target.closest('#gear2,#gearNav,#editbar')){ e.preventDefault(); switchSelect(); }
 },true);
 document.addEventListener('click',e=>{
@@ -3600,6 +3627,10 @@ document.addEventListener('click',e=>{
   if(editing){ if(act==='tile'&&!el.dataset.id.startsWith('scn:')) openEditor(el.dataset.id); else if(['go','back','prev','next'].includes(act)) activate(el); return; }
   const prac=PRACTICE_ACTS.has(act);
   if(settings.mode==='scan' && !prac) return;
+  if(settings.mode==='touch'){
+    if(T.pressFired===el){ T.pressFired=null; return; }                 // already selected when the finger touched
+    if((+settings.holdMs)&&performance.now()-T.down<(+settings.holdMs)&&act==='tile') return;   // too quick: ignored as accidental
+  }
   if(settings.mode==='dwell' && lastPType!=='touch'){ modeHint('App dwell is on: rest the pointer on a word until the orange ring fills. To select words by clicking, hold the gear › Access › choose Touch.'); return; }
   activate(el);
 });
@@ -3607,7 +3638,10 @@ let hinted=0; function modeHint(t){ if(Date.now()-hinted<15000) return; hinted=D
 document.addEventListener('keydown',e=>{
   if(e.key==='Escape' && practiceOpen()){ closePractice(); return; }
   if(settingsOpen()||editing) return;
-  if(settings.mode==='scan' && !practiceOpen() && (e.key===' '||e.key==='Enter')){ e.preventDefault(); if(!e.repeat) switchSelect(); return; }
+  if(settings.mode==='scan' && !practiceOpen()){
+    const step=settings.scanMode==='step', mv=settings.swMove||' ', sl=settings.swSel||'Enter';
+    if(step&&e.key===mv){ e.preventDefault(); if(!e.repeat){ if(!S.groups.length) startScan(); else stepScan(); } return; }
+    if(e.key===sl||(!step&&(e.key===' '||e.key==='Enter'||e.key===mv))){ e.preventDefault(); if(!e.repeat) switchSelect(); return; } }
   if(view==='keyboard' && settings.mode!=='scan' && !practiceOpen()){
     if(e.key.length===1&&!e.metaKey&&!e.ctrlKey){ e.preventDefault(); if(e.key===' ') commitTyped(); else typed+=e.key.toLowerCase(); renderKeyboard(); }
     else if(e.key==='Backspace'){ e.preventDefault(); typed=typed.slice(0,-1); renderKeyboard(); }
@@ -3697,12 +3731,13 @@ function scanCue(g){ const m=settings.audScan; if(!m||m==='off'||!('speechSynthe
 function stepScan(){
   if(overlayOpen()||editing) return;
   if(S.level===0) S.gi=(S.gi+1)%S.groups.length;
-  else { S.ii++; if(S.ii>=S.groups[S.gi].length){ S.ii=0; if(++S.loops>=2) S.level=0; } }
+  else { S.ii++; if(S.ii>=S.groups[S.gi].length){ S.ii=0; if(++S.loops>=(+settings.scanLoops||2)) S.level=0; } }
   paintScan();
 }
-function restartTimer(){ clearInterval(S.timer); S.timer=setInterval(stepScan,settings.scan); }
+function restartTimer(){ clearInterval(S.timer); clearTimeout(S.first); if(settings.scanMode==='step') return;   // step scanning: the child moves the light with the first switch
+  S.first=setTimeout(()=>{ stepScan(); S.timer=setInterval(stepScan,settings.scan); },settings.scan+(+settings.scanFirst||0)); }
 function startScan(){ if(settings.mode!=='scan'||editing||modelling) return; S.groups=scanGroups(); S.level=0; S.gi=0; S.ii=0; S.loops=0; paintScan(); restartTimer(); }
-function stopScan(){ clearInterval(S.timer); clearScan(); }
+function stopScan(){ clearInterval(S.timer); clearTimeout(S.first); clearScan(); }
 function switchSelect(){
   const g=S.groups[S.gi]; if(!g) return startScan();
   if(S.level===0){ if(g.length===1){ activate(g[0]); return; } S.level=1; S.ii=0; S.loops=0; paintScan(); restartTimer(); }
@@ -3733,7 +3768,7 @@ $('#gear2').addEventListener('click',()=>toast('Press and hold for 1.5 seconds t
 
 // ---------- settings ----------
 function showTab(name){ $$('.tab').forEach(t=>t.setAttribute('aria-selected',t.dataset.tab===name)); $$('[data-panel]').forEach(p=>p.hidden=p.dataset.panel!==name);
-  if(name==='quick') renderQuick(); if(name==='account') cloudChanged('account-tab'); if(name==='insights') renderInsights(); if(name==='training') renderZoneMap(); if(name==='board'){ renderGramDemo(); renderCoreMap(); } if(name==='assess') renderAssess(); if(name==='personal'){ renderSceneList(); renderRecList(); renderPhotoUse(); } }
+  if(name==='quick') renderQuick(); if(name==='account') cloudChanged('account-tab'); if(name==='insights') renderInsights(); if(name==='training') renderZoneMap(); if(name==='board'){ renderGramDemo(); renderCoreMap(); } if(name==='assess') renderAssess(); if(name==='setup'){ renderVersions(); renderProfiles(); } if(name==='personal'){ renderSceneList(); renderRecList(); renderPhotoUse(); } }
 $$('.tab').forEach(t=>t.addEventListener('click',()=>showTab(t.dataset.tab)));
 function openSettings(tab){ stopScan(); stopSpot(); startDwell(null); stopAll(); syncSettings(); $('#settings').hidden=false; cloudChanged('settings-open');
   let name=typeof tab==='string'?tab:(($$('.tab').find(t=>t.getAttribute('aria-selected')==='true')||{dataset:{tab:'quick'}}).dataset.tab);
@@ -3750,6 +3785,11 @@ fmt.spotMs=v=>(v/1000).toFixed(1)+' s';
 function syncSettings(){
   $$('#modes .mode').forEach(b=>b.setAttribute('aria-pressed',b.dataset.mode===settings.mode));
   $('#audScan').value=settings.audScan||'off';
+  ['touchAct','scanMode','grow','finalGrid'].forEach(k=>$('#'+k).value=settings[k]); $('#scanLoops').value=String(settings.scanLoops||2);
+  $('#holdMs').value=settings.holdMs||0; $('#holdMsOut').textContent=(+settings.holdMs)?(settings.holdMs/1000).toFixed(1)+' s':'Off';
+  $('#scanFirst').value=settings.scanFirst||0; $('#scanFirstOut').textContent=(+settings.scanFirst)?'+'+(settings.scanFirst/1000).toFixed(2).replace(/0$/,'')+' s':'None';
+  $('#swMove').textContent=keyName(settings.swMove); $('#swSel').textContent=keyName(settings.swSel); $('#swMoveBtn').hidden=settings.scanMode!=='step';
+  $('#finalRow').hidden=settings.grow!=='fixed';
   ['dwell','scan','guard','rate'].forEach(k=>{ $('#'+k).value=settings[k]; $('#'+k+'Out').textContent=fmt[k](settings[k]); });
   $('#lang').value=settings.lang;
   $('#lang2').innerHTML='<option value="">None</option>'+Object.entries(LANGS).filter(([k])=>k!==settings.lang).map(([k,v])=>`<option value="${k}">${v.name}</option>`).join('');
@@ -3769,6 +3809,19 @@ function syncSettings(){
   fillVoiceSelect();
 }
 $$('#modes .mode').forEach(b=>b.addEventListener('click',()=>{ settings.mode=b.dataset.mode; syncSettings(); save(); }));
+function keyName(k){ return k===' '?'Space':k||'–'; }
+['touchAct','scanMode'].forEach(k=>$('#'+k).addEventListener('change',e=>{ settings[k]=e.target.value; save(); syncSettings(); applyMode(); }));
+$('#scanLoops').addEventListener('change',e=>{ settings.scanLoops=+e.target.value; save(); });
+['holdMs','scanFirst'].forEach(k=>$('#'+k).addEventListener('input',e=>{ settings[k]=+e.target.value; save(); syncSettings(); }));
+$('#grow').addEventListener('change',e=>{ snapshot('Before changing how the board grows'); settings.grow=e.target.value; save(); syncSettings(); renderAll();
+  toast(settings.grow==='fixed'?'Words now stay in place: the board keeps its full size and new words fill the gaps.':'The board now resizes: buttons are bigger on small boards, and words move when you change the size.'); });
+$('#finalGrid').addEventListener('change',e=>{ snapshot('Before changing the full board size'); settings.finalGrid=e.target.value; save(); syncSettings(); renderAll(); toast('Choose the full size once and keep it: changing it moves words.'); });
+let listenFor=null;
+[['swMoveBtn','swMove'],['swSelBtn','swSel']].forEach(([b,k])=>$('#'+b).addEventListener('click',()=>{ listenFor=k; $$('.swkeys .btn').forEach(x=>x.classList.toggle('listening',x.id===b)); $('#'+k).textContent='press the switch…'; }));
+document.addEventListener('keydown',e=>{ if($('#settings').hidden) return;
+  if(listenFor){ e.preventDefault(); settings[listenFor]=e.key; listenFor=null; $$('.swkeys .btn').forEach(x=>x.classList.remove('listening')); save(); syncSettings(); return; }
+  const t=$('#swTest'); if(t&&!t.closest('[hidden]')&&!/^(INPUT|TEXTAREA|SELECT)$/.test(document.activeElement.tagName)){ t.dataset.n=(+t.dataset.n||0)+1; t.classList.add('on'); t.textContent=`${keyName(e.key)} · ${t.dataset.n} press${t.dataset.n>1?'es':''}`; clearTimeout(t._t); t._t=setTimeout(()=>t.classList.remove('on'),300); if(e.key===' ') e.preventDefault(); } },true);
+$('#swTest').addEventListener('pointerdown',e=>{ const t=e.currentTarget; t.dataset.n=(+t.dataset.n||0)+1; t.classList.add('on'); t.textContent=`Click · ${t.dataset.n} press${t.dataset.n>1?'es':''}`; clearTimeout(t._t); t._t=setTimeout(()=>t.classList.remove('on'),300); });
 $('#audScan').addEventListener('change',e=>{ settings.audScan=e.target.value; save(); if(settings.audScan!=='off'&&settings.scan<2000) toast('Tip: set the scan speed to 2 s or more so the cue can finish.'); });
 ['dwell','scan','guard'].forEach(k=>$('#'+k).addEventListener('input',e=>{ settings[k]=+e.target.value; $('#'+k+'Out').textContent=fmt[k](settings[k]); save(); }));
 $('#rate').addEventListener('input',e=>{ settings.rate=+e.target.value; $('#rateOut').textContent=fmt.rate(settings.rate); save(); });
@@ -3827,8 +3880,8 @@ function renderGramDemo(){
   $('#gramDemo').innerHTML=ex.map(s=>{ const list=k(s); return `<div><span>${esc(list.map(it=>it.w[L()]).join(' + '))}</span><span>${LC.map(l=>`<b>${LANGS[l].code}</b> ${esc(compose(list,l,settings.grammar))}`).join('<br>')}</span></div>`; }).join('');
 }
 function renderCoreMap(){
-  const [c,r]=dims(); const keys=coreLayout(c,r,firstWords());
-  $('#coreMap').innerHTML=`<p class="note-text" style="margin:4px 0 8px">Core words at this size:</p><div class="coremap" style="grid-template-columns:repeat(${c},minmax(54px,1fr))">${keys.map(k=>{const it=ITEMS[k]; return `<span class="fk-${it.c}">${esc(it.w[L()])}</span>`;}).join('')}</div>`;
+  const B=boardKeys(), c=B.c, keys=B.keys.map((k,i)=>B.shown[i]?k:null);
+  $('#coreMap').innerHTML=`<p class="note-text" style="margin:4px 0 8px">Core words at this size:</p><div class="coremap" style="grid-template-columns:repeat(${c},minmax(54px,1fr))">${keys.map(k=>{const it=k&&ITEMS[k]; return it?`<span class="fk-${it.c}">${esc(it.w[L()])}</span>`:'<span class="empty"></span>';}).join('')}</div>`;
 }
 
 // ---------- word editor ----------
@@ -3841,9 +3894,16 @@ $('#addWord').addEventListener('click',()=>openEditor(null));
 // ---------- quick setup: board size ladder, personal words, voice ----------
 const PERSONAL_PRESETS=[['Mom','family','👩'],['Dad','family','👨'],['Brother','family','👦'],['Sister','family','👧'],['Granny','family','👵'],['Grandpa','family','👴'],
   ['Our pet','family','🐕'],['Friend','friends','🧒'],['Teacher','school','🧑‍🏫'],['Favourite food','foods','🍕'],['Favourite toy','leisure','🧸'],['Home','places','🏠']];
+// the core page: in "words stay in place" the grid is the full board size and only the words for the current step are shown
+function growsInPlace(){ return settings.grow==='fixed'&&!settings.cvi&&!firstWords()&&settings.layout!=='gaze'; }
+function boardKeys(){ const [c,r]=dims();
+  if(!growsInPlace()) { const keys=coreLayout(c,r,firstWords()); return {c,r,keys,shown:keys.map(()=>true)}; }
+  let [fc,fr]=settings.finalGrid.split('x').map(Number); if(c*r>fc*fr){ fc=c; fr=r; }
+  const keys=coreLayout(fc,fr,false), vis=new Set(coreLayout(c,r,false)); return {c:fc,r:fr,keys,shown:keys.map(k=>vis.has(k))}; }
 function curSize(){ const [c,r]=dims(); return {g:c+'x'+r,n:c*r,first:firstWords()}; }
 function setBoardSize(g){
-  const n=g.split('x').reduce((x,y)=>x*y,1);
+  const n=g.split('x').reduce((x,y)=>x*y,1); snapshot('Before changing the board size');
+  if(settings.grow==='fixed'&&!settings.cvi&&n>9){ const [fc,fr]=settings.finalGrid.split('x').map(Number); if(n>fc*fr){ settings.finalGrid=g; toast(`The full board is now ${n} buttons. Words move once to make room; after this they stay in place.`); } }
   if(settings.cvi) settings.cviGrid=g; else { settings.grid=g; if(settings.layout==='yesno') settings.layout='core'; }
   settings.words=n<=9?'first':'core'; hist=[]; page=0; view=homeView(); save(); syncSettings(); renderQuick(); renderAll();
 }
@@ -3853,10 +3913,10 @@ function renderLadder(){
   const first=steps.filter(([n])=>n<=9), core=steps.filter(([n])=>n>9);
   box.innerHTML=`<div class="grp"><span>First words</span><div>${first.map(btn).join('')}</div></div>`+(core.length?`<div class="grp"><span>Core words</span><div>${core.map(btn).join('')}</div></div>`:'');
   box.querySelectorAll('.lad').forEach(b=>b.onclick=()=>setBoardSize(b.dataset.g));
-  const [c,r]=dims(), keys=coreLayout(c,r,firstWords());
+  const B=boardKeys(), c=B.c, keys=B.keys.map((k,i)=>B.shown[i]?k:null);
   $('#ladderPreview').innerHTML=`<div class="lprev${settings.cvi?' cvi':''}" style="grid-template-columns:repeat(${c},minmax(0,1fr));--cvi:${settings.cviColour}">${keys.map(k=>{ const it=getItem(k); return `<span class="${settings.cvi?'':'fk-'+(it?it.c:'n')}" title="${it?esc(word(it)):''}">${it?esc(c>6?(it.e||word(it)):(it.e?it.e+' ':'')+word(it)):''}</span>`; }).join('')}</div>`;
   $('#ladderNote').textContent=firstWords()?`First words: ${cur.n} button${cur.n>1?'s':''}. Each step adds words around the ones the child already knows.`
-    :(STARTER[cur.g]?`${cur.n} core words (chosen in Board & language). Tap a number above to switch to the First words set.`:`Core words: ${cur.n} buttons. Bigger boards add columns and rows, and every word keeps its order.`)+(settings.cvi?' CVI mode uses up to 9.':'');
+    :(STARTER[cur.g]?`${cur.n} core words (chosen in Board & language). Tap a number above to switch to the First words set.`:(growsInPlace()?`Core words: ${cur.n} of ${(()=>{ const [fc,fr]=settings.finalGrid.split('x').map(Number); return Math.max(fc*fr,cur.n); })()} showing. The board keeps its full size; new words appear in the empty spaces and every word stays exactly where it is.`:`Core words: ${cur.n} buttons. Bigger boards add columns and rows, and every word keeps its order.`))+(settings.cvi?' CVI mode uses up to 9.':'');
 }
 function renderPersonalChips(){
   const box=$('#personalChips'); if(!box) return; const have=new Set(custom.map(c=>(c.label||'').toLowerCase()));
@@ -4094,7 +4154,7 @@ $('#restoreBtn').addEventListener('click',()=>$('#restoreFile').click());
 $('#restoreFile').addEventListener('change',async e=>{ const f=e.target.files[0]; e.target.value=''; if(!f) return;
   try{ const d=JSON.parse(await f.text()); if(d.app!=='khuluma') throw 0;
     for(const [k,v] of Object.entries(d.media||{})){ await idb.put(k,dataURLToBlob(v)); }
-    settings=Object.assign({},DEF,d.settings||{}); if(!LANGS[settings.lang]) settings.lang='en'; if(!validGrid(settings.grid)) settings.grid='8x6';
+    settings=normSettings(d.settings||{}); if(!LANGS[settings.lang]) settings.lang='en'; if(!validGrid(settings.grid)) settings.grid='8x6';
     custom=(d.custom||[]).map(c=>Object.assign({group:'family'},c)); ov=d.ov||{}; scenesC=d.scenes||[]; log=Object.assign(LOGDEF(),d.log||{});
     custom.forEach(c=>{ if(!c.audioL) c.audioL={}; }); const old=(d.recv||0)<REC_V; cleanLegacy(old); msg=[];
     save(); purgeMedia(); saveLog(); recByWord=null; await preloadMedia(); view=homeView(); hist=[]; syncSettings(); renderAll(); $('#backupNote').textContent=old?'Backup restored. It was made before English and Afrikaans recordings were separated, so its recordings were left out. Record them again in each language.':'Backup restored.'; toast('Backup restored');
@@ -4202,11 +4262,11 @@ let rz=0; addEventListener('resize',()=>{ clearTimeout(rz); rz=setTimeout(()=>{ 
 window.__khulumaApp={ photoCount,
   getData:()=>({settings,custom,ov,scenes:scenesC,log}),
   async setData(d,keepLog){
-    settings=Object.assign({},DEF,d.settings||{}); if(!LANGS[settings.lang]) settings.lang='en'; if(!validGrid(settings.grid)) settings.grid='8x6';
+    settings=normSettings(d.settings||{}); if(!LANGS[settings.lang]) settings.lang='en'; if(!validGrid(settings.grid)) settings.grid='8x6';
     custom=(d.custom||[]).map(c=>Object.assign({group:'family',audioL:{}},c,{audio:''})); ov=d.ov||{}; scenesC=d.scenes||[];
     if(!keepLog) log=Object.assign(LOGDEF(),d.log||{});
     cleanLegacy(false); recByWord=null; msg=[]; save(true); ls.set('khuluma.log',log);
-    await preloadMedia(); view=homeView(); hist=[]; syncSettings(); renderAll(); applyMode(); },
+    await preloadMedia(); view=homeView(); hist=[]; syncSettings(); renderAll(); applyMode(); dailySnapshot(); },
   usedMedia, idb, mediaURL, toast, setRole, setLock, setBanner, openSettings, showTab, esc, renderAll, inClaudeFrame,
   freshLocal:()=>{ ls.set('khuluma.v1',DEF); }, LOGDEF };
 window.__khuluma={compose,ITEMS,getItem,go:v=>{go(v);},suggestions,fresh,get msg(){return msg;},set msg(v){msg=v;},get ov(){return ov;},get custom(){return custom;},refreshMsg};
@@ -4234,8 +4294,9 @@ function prOpts(){ return {orient:$('#prOrient').value,cvi:$('#prCvi').checked,l
 function buildPrint(){
   const o=prOpts(), k=PR.kind; let pages=[];
   if(k==='board'){ const g=$('#prSize').value, [c,r]=g.split('x').map(Number), first=c*r<=9;
-    const keys=coreLayout(c,r,first).map(x=>{ const it=getItem(x); return it&&!it.hidden?x:null; });
-    pages.push(pageHTML(o,first?'My first words':'My core words',gridHTML(keys,c,r,o))); }
+    let keys=coreLayout(c,r,first).map(x=>{ const it=getItem(x); return it&&!it.hidden?x:null; }), cc=c, rr=r;
+    if(g===dims().join('x')){ const B=boardKeys(); cc=B.c; rr=B.r; keys=B.keys.map((x,i)=>{ const it=getItem(x); return it&&!it.hidden&&B.shown[i]?x:null; }); }
+    pages.push(pageHTML(o,first?'My first words':'My core words',gridHTML(keys,cc,rr,o))); }
   if(k==='yesno'){ const four=$('#prYn4').checked, oo={...o,scan:false};
     const card=(cls,e,w)=>`<div class="pcell ${cls}${o.cut?' cut':''}"><div class="pw">${esc(w)}</div><div class="pp"><span>${e}</span></div></div>`;
     const yes=UI_WORD('yes'), no=UI_WORD('no');
@@ -4621,7 +4682,7 @@ function asVision(){
 
 // ---------- 5. motor planning ----------
 function asMotor(){
-  const [c,r]=dims(), keys=coreLayout(c,r,firstWords()), present=keys.map((k,idx)=>({k,idx,it:k&&getItem(k)})).filter(x=>x.it&&!x.it.hidden);
+  const B=boardKeys(), c=B.c, r=B.r, keys=B.keys.map((k,i)=>B.shown[i]?k:null), present=keys.map((k,idx)=>({k,idx,it:k&&getItem(k)})).filter(x=>x.it&&!x.it.hidden);
   if(present.length<3){ asResult({metrics:[],summary:['This board has fewer than 3 words. Add words or a bigger board first.'],data:{skipped:true}}); return; }
   const thirds=[0,1,2].map(t=>present.filter(x=>Math.floor((x.idx%c)/c*3)===t)), tg=thirds.map((a,t)=>a.length?a[Math.floor(Math.random()*a.length)]:present[t]).filter(Boolean).slice(0,3);
   const rounds=4, order=[]; for(let rd=0;rd<rounds;rd++) shuffle(tg).forEach(x=>order.push({...x,rd}));
@@ -4721,7 +4782,7 @@ async function renderAssess(){
   const recs=asRecommend();
   $('#asRecs').innerHTML=`<h2>Suggested settings</h2>${recs.length?`<p class="note-text" style="margin:0 0 10px">Based on the latest results. Tick the ones you agree with. Word positions are not changed by these settings.</p><div class="as-recs">${recs.map(r=>`<label class="as-rec"><input type="checkbox" data-rec="${r.id}" checked><span><b>${esc(r.label)}</b><small>${esc(r.why)}</small></span></label>`).join('')}</div>
     <div class="btns" style="margin-top:10px"><button class="btn primary" id="asApply">Apply ticked settings</button></div>`:`<p class="note-text" style="margin:0">${asRecs.length?'Nothing to change: the board matches the latest results.':'Run an activity to see suggestions here.'}</p>`}`;
-  if($('#asApply')) $('#asApply').onclick=()=>{ const on=$$('[data-rec]:checked').map(x=>x.dataset.rec); recs.filter(r=>on.includes(r.id)).forEach(r=>r.apply()); save(); syncSettings(); renderAll(); applyMode&&applyMode(); toast('Settings applied'); renderAssess(); };
+  if($('#asApply')) $('#asApply').onclick=()=>{ snapshot('Before applying Assess suggestions'); const on=$$('[data-rec]:checked').map(x=>x.dataset.rec); recs.filter(r=>on.includes(r.id)).forEach(r=>r.apply()); save(); syncSettings(); renderAll(); applyMode&&applyMode(); toast('Settings applied'); renderAssess(); };
   $('#asHist').innerHTML=asRecs.length?`<table class="as-hist">${asRecs.map(r=>{ const d=AS_DOMAINS.find(x=>x[0]===r.domain)||['','•',r.domain];
     return `<tr><td>${fmtDay(r.created_at)}</td><td>${d[1]} ${esc(d[2])}</td><td>${esc(((r.data&&r.data.summary)||[]).join(' '))}${r.data&&r.data.notes?`<br><i>${esc(r.data.notes)}</i>`:''}</td><td>${esc(r.author_name||'')}</td><td><button class="linkbtn" data-asdel="${r.id}">Delete</button></td></tr>`; }).join('')}</table>`:'<p class="note-text">No results yet.</p>';
   $$('[data-as]').forEach(b=>b.onclick=()=>asOpen(b.dataset.as));
@@ -4735,6 +4796,34 @@ $('#asReport').addEventListener('click',async()=>{ if(!asRecs.length) asRecs=awa
   const recs=asRecommend(); if(recs.length){ lines.push('Suggested settings'); recs.forEach(r=>lines.push('  • '+r.label+' – '+r.why)); lines.push(''); }
   lines.push('These results support clinical judgement. They are not a diagnosis.');
   try{ await navigator.clipboard.writeText(lines.join('\n')); toast('Report copied. Paste it into your notes or an email.'); }catch(e){ toast('Copy is not available here.'); } });
+
+// ---------- board history: copies of this board kept on this device, restorable ----------
+const verKey=()=>'khuluma.versions.'+(window.khulumaChildId||'local');
+function snapshot(label){ try{ const list=ls.get(verKey(),[]);
+    list.unshift({t:Date.now(),label,settings:{...settings,profiles:undefined},custom,ov,scenes:scenesC});
+    ls.set(verKey(),list.slice(0,20)); }catch(e){} }
+function dailySnapshot(){ const list=ls.get(verKey(),[]), d=new Date().toDateString(); if(!list.some(v=>new Date(v.t).toDateString()===d)) snapshot('Start of the day'); }
+function renderVersions(){ const list=ls.get(verKey(),[]), el=$('#verList'); if(!el) return;
+  el.innerHTML=list.length?list.map((v,i)=>{ const [c,r]=(v.settings.cvi?v.settings.cviGrid:v.settings.grid||'').split('x').map(Number);
+    return `<div class="ver-row"><span><b>${new Date(v.t).toLocaleString('en-ZA',{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'})}</b> · ${esc(v.label)}<br><small>${c*r||'?'} buttons · ${v.settings.cvi?'CVI':v.settings.layout==='gaze'?'eye-gaze layout':'core board'} · ${(v.custom||[]).length} personal words</small></span><button class="btn" data-ver="${i}">Restore</button></div>`; }).join('')
+    :'<p class="note-text">No copies yet. The first one is made today.</p>';
+  $$('[data-ver]').forEach(b=>{ let armed=0; b.onclick=()=>{ if(Date.now()-armed>3000){ armed=Date.now(); b.textContent='Tap again to restore'; return; }
+    const v=ls.get(verKey(),[])[+b.dataset.ver]; if(!v) return; snapshot('Before restoring a copy');
+    const keep=settings.profiles; settings=normSettings({...v.settings,profiles:keep}); custom=(v.custom||[]).map(c=>Object.assign({group:'family'},c)); ov=v.ov||{}; scenesC=v.scenes||[];
+    hist=[]; view=homeView(); save(); syncSettings(); renderAll(); applyMode(); renderVersions(); toast('Board restored'); }; }); }
+$('#verNow').addEventListener('click',()=>{ snapshot('Kept by hand'); renderVersions(); toast('Copy kept'); });
+dailySnapshot();
+
+// ---------- saved access profiles (access + vision settings only; words and layout untouched) ----------
+const PROFILE_KEYS=['mode','dwell','scan','guard','touchAct','holdMs','scanMode','scanFirst','scanLoops','swMove','swSel','audScan','restBtn','cvi','cviGrid','cviColour','field','sil','motion','spotMs','lookSpeak','tileSize','wordSize','hc','ynPos','rate'];
+function renderProfiles(){ const el=$('#profList'); if(!el) return; const list=settings.profiles||[];
+  el.innerHTML=list.length?list.map((p,i)=>`<div class="ver-row"><span><b>${esc(p.name)}</b><br><small>${esc(({ipad:'iPad eye tracking',dwell:'Eye gaze (dwell)',scan:'Switch',touch:'Touch'})[p.s.mode]||p.s.mode)}${p.s.cvi?' · CVI':''}</small></span><span class="btns"><button class="btn primary" data-prof="${i}">Use</button><button class="linkbtn" data-profdel="${i}">Delete</button></span></div>`).join('')
+    :'<p class="note-text">No saved profiles yet.</p>';
+  $$('[data-prof]').forEach(b=>b.onclick=()=>{ const p=settings.profiles[+b.dataset.prof]; if(!p) return; snapshot('Before using profile “'+p.name+'”'); Object.assign(settings,p.s); save(); syncSettings(); renderAll(); applyMode(); toast('Using “'+p.name+'”'); });
+  $$('[data-profdel]').forEach(b=>b.onclick=()=>{ settings.profiles.splice(+b.dataset.profdel,1); save(); renderProfiles(); }); }
+$('#profSave').addEventListener('click',()=>{ const name=$('#profName').value.trim(); if(!name){ toast('Give the profile a name first'); return; }
+  const s={}; PROFILE_KEYS.forEach(k=>{ if(k in settings) s[k]=settings[k]; });
+  settings.profiles=(settings.profiles||[]).filter(p=>p.name!==name).concat([{name,s}]); save(); $('#profName').value=''; renderProfiles(); toast('Profile saved'); });
 
 window.KHULUMA_CONFIG={"supabaseUrl": "https://nqwjfinmgpnpzqrtzzss.supabase.co", "supabaseAnonKey": "sb_publishable_yWGsWqBJdyRLDxQRCn-X6A_IWmAAaA8", "siteUrl": "https://www.getkhuluma.com/app/", "pay": "paystack", "payFn": "hyper-responder"};
 // ---------- accounts & sync (Supabase) ----------
@@ -4909,7 +4998,7 @@ function legacySession(k){                        // before therapist_hours.sql 
     A.setBanner(`Therapist session · ${esc(k.name)} · ${left} min left`); };
   tick(); sessT=setInterval(tick,30000); }
 function applyAccess(){
-  clearInterval(sessT); A.setBanner(''); window.khulumaChildName=(kid()||{}).name||''; loadPhotoLimit();
+  clearInterval(sessT); A.setBanner(''); window.khulumaChildName=(kid()||{}).name||''; window.khulumaChildId=(kid()||{}).id||''; loadPhotoLimit();
   const k0=kid(); if(!acct){ A.setLock(false); return; }
   const k=k0||(profile&&profile.role==='therapist'&&session?{id:null,name:'practice board'}:null);   // a therapist without a child still uses her daily time
   if(!k){ A.setLock(false); return; }
