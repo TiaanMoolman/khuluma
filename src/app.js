@@ -725,7 +725,7 @@ $('#gear2').addEventListener('click',()=>toast('Press and hold for 1.5 seconds t
 
 // ---------- settings ----------
 function showTab(name){ $$('.tab').forEach(t=>t.setAttribute('aria-selected',t.dataset.tab===name)); $$('[data-panel]').forEach(p=>p.hidden=p.dataset.panel!==name);
-  if(name==='quick') renderQuick(); if(name==='account') cloudChanged('account-tab'); if(name==='insights') renderInsights(); if(name==='training') renderZoneMap(); if(name==='board'){ renderGramDemo(); renderCoreMap(); } if(name==='assess') renderAssess(); if(name==='setup'){ renderVersions(); renderProfiles(); } if(name==='personal'){ renderSceneList(); renderRecList(); renderPhotoUse(); } }
+  if(name==='quick') renderQuick(); if(name==='account') cloudChanged('account-tab'); if(name==='insights') renderInsights(); if(name==='training') renderZoneMap(); if(name==='board'){ renderGramDemo(); renderCoreMap(); } if(name==='assess') renderAssess(); if(name==='goals'){ $('#glEdit').hidden=true; renderGoals(); } if(name==='setup'){ renderVersions(); renderProfiles(); } if(name==='personal'){ renderSceneList(); renderRecList(); renderPhotoUse(); } }
 $$('.tab').forEach(t=>t.addEventListener('click',()=>showTab(t.dataset.tab)));
 function openSettings(tab){ stopScan(); stopSpot(); startDwell(null); stopAll(); syncSettings(); $('#settings').hidden=false; cloudChanged('settings-open');
   let name=typeof tab==='string'?tab:(($$('.tab').find(t=>t.getAttribute('aria-selected')==='true')||{dataset:{tab:'quick'}}).dataset.tab);
@@ -1845,3 +1845,105 @@ $('#rlClose').addEventListener('click',closeRecLang);
 $('#rlLang').addEventListener('change',e=>{ rlSaveWord(); rlDiscard(); RL.lang=e.target.value; RL.i=0; rlBuild(); });
 $('#rlSet').addEventListener('change',()=>{ rlSaveWord(); rlDiscard(); RL.i=0; rlBuild(); });
 $('#rlTodo').addEventListener('change',()=>{ rlSaveWord(); rlDiscard(); RL.i=0; rlBuild(); });
+
+// =====================================================================================
+// Khuluma Clinical: communication goals with observations from the whole team.
+// Observations (functional communication) are kept apart from app use (word counts).
+// =====================================================================================
+const glLocal={ k:'khuluma.goals.local', async load(){ return ls.get(this.k,{goals:[],obs:[]}); },
+  async saveGoal(g){ const d=ls.get(this.k,{goals:[],obs:[]}); if(g.id){ const i=d.goals.findIndex(x=>x.id===g.id); if(i>=0) d.goals[i]={...d.goals[i],...g}; } else d.goals.unshift({...g,id:'l'+Date.now(),created_at:new Date().toISOString(),status:g.status||'active'}); ls.set(this.k,d); return true; },
+  async removeGoal(id){ const d=ls.get(this.k,{goals:[],obs:[]}); d.goals=d.goals.filter(x=>x.id!==id); d.obs=d.obs.filter(x=>x.goal_id!==id); ls.set(this.k,d); return true; },
+  async addObs(o){ const d=ls.get(this.k,{goals:[],obs:[]}); d.obs.unshift({...o,id:'l'+Date.now(),observed_on:o.observed_on||today(),created_at:new Date().toISOString()}); ls.set(this.k,d); return true; },
+  async removeObs(id){ const d=ls.get(this.k,{goals:[],obs:[]}); d.obs=d.obs.filter(x=>x.id!==id); ls.set(this.k,d); return true; },
+  who(){ return {name:'',role:'therapist',therapist:true,signedIn:false}; } };
+const glApi=()=>window.khulumaGoals||glLocal;
+const GL_AREAS=[['request','Asking for things'],['reject','Saying no and refusing'],['comment','Commenting and sharing'],['question','Asking questions'],['social','Greetings and social'],['feelings','Feelings'],['pain','Pain and body'],['repair','Fixing misunderstandings'],['combine','Combining words'],['access','Access and the device'],['partner','Communication partners']];
+const GL_LEVELS=[[0,'Not yet','No response this time'],[1,'After modelling','Someone showed the word on the board first'],[2,'After a prompt','A question, gesture or pointing helped'],[3,'After waiting','Did it after an expectant pause'],[4,'On their own','Started it or answered with no help']];
+const GL_PLACES=['Home','School','Therapy','Community'];
+const GL_TPL=[
+  ['request','Asks for “more” during snack time','more','snack and meal times','4 of 5 opportunities, on 3 different days'],
+  ['reject','Says “stop” or “no” to end an activity','stop, no','play, dressing, therapy','4 of 5 times, without crying first'],
+  ['comment','Comments with “like”, “funny” or “bad”','like, funny, bad','reading and play','3 comments in a 10-minute activity'],
+  ['question','Asks “what” or “where” questions','what, where','looking at books and new things','2 questions a day for a week'],
+  ['social','Greets familiar people','hello, goodbye','arriving at school and home','most greetings for 2 weeks'],
+  ['feelings','Tells how they feel','feel, happy, sad, tired','morning circle, after school','once a day for 2 weeks'],
+  ['pain','Tells where it hurts on the body map','it hurts','when upset or unwell','when asked, 3 of 4 times'],
+  ['repair','Fixes a misunderstanding (“not what I meant”, “something else”)','that’s not what I meant, something else','any time a partner guesses wrong','2 times in a week'],
+  ['combine','Combines two words (e.g. “want drink”, “go out”)','want, go, more','daily routines','5 two-word messages a day'],
+  ['partner','Partners model 5 words during daily routines','—','home and school','5 modelled words a day, 5 days a week']];
+let GL={goals:[],obs:[]}, glOpenObs=null, glEditing=null;
+const glWho=()=>glApi().who();
+function glKeysFor(words){ const ws=(words||[]).map(w=>String(w).toLowerCase().replace(/[’‘]/g,"'").trim()).filter(w=>w&&w!=='—');
+  return Object.keys(ITEMS).filter(k=>ws.includes(String(ITEMS[k].w[0]).toLowerCase().replace(/[’‘]/g,"'"))); }
+function glUse(g){ const ks=glKeysFor(g.words); if(!ks.length) return ''; const n=ks.reduce((a,k)=>a+(log.sel[k]||0),0);
+  return `App use: target word${ks.length>1?'s':''} chosen ${n} time${n===1?'':'s'} since ${fmtDay(new Date(log.since||Date.now()).toISOString())} (app use, not progress).`; }
+function glTrend(obs){ if(obs.length<2) return ''; const s=[...obs].sort((a,b)=>String(a.observed_on).localeCompare(String(b.observed_on)));
+  const half=Math.ceil(s.length/2), a=mean(s.slice(0,half).map(o=>o.level)), b=mean(s.slice(half).map(o=>o.level));
+  return b-a>=.5?'Needing less help than at the start.':a-b>=.5?'Needing more help lately: worth talking about as a team.':'About the same level of help so far.'; }
+function glGoalHTML(g){ const obs=GL.obs.filter(o=>o.goal_id===g.id), sorted=[...obs].sort((a,b)=>String(a.observed_on).localeCompare(String(b.observed_on))).slice(-24), th=glWho().therapist, area=(GL_AREAS.find(a=>a[0]===g.area)||['',''])[1];
+  const last=obs[0], ind=obs.filter(o=>o.level===4).length;
+  return `<div class="gl-goal ${g.status}" data-g="${esc(g.id)}"><div class="gl-top"><div>${area?`<span class="gl-chip">${esc(area)}</span> `:''}${g.status==='achieved'?'<span class="gl-chip ok">Achieved</span>':g.status==='paused'?'<span class="gl-chip pause">Paused</span>':''}<h3>${esc(g.title)}</h3></div>
+      <div class="btns"><button class="btn primary" data-globs="${esc(g.id)}">＋ What I saw</button>${th?`<button class="linkbtn" data-gledit="${esc(g.id)}">Edit</button>`:''}</div></div>
+    <div class="gl-meta">${g.context?`<span>Where: ${esc(g.context)}</span>`:''}${g.criterion?`<span>Goal reached when: ${esc(g.criterion)}</span>`:''}${g.baseline?`<span>At the start: ${esc(g.baseline)}</span>`:''}</div>
+    ${(g.words||[]).filter(w=>w&&w!=='—').length?`<div class="gl-words">${g.words.filter(w=>w&&w!=='—').map(w=>`<span>${esc(w)}</span>`).join('')}</div>`:''}
+    ${obs.length?`<div class="gl-dots" title="Each bar is one observation, oldest on the left">${sorted.map(o=>`<i class="gl-l${o.level}" title="${esc(o.observed_on)} · ${esc(GL_LEVELS[o.level][1])}${o.place?' · '+esc(o.place):''}"></i>`).join('')}</div>
+      <div class="gl-meta"><span>${obs.length} observation${obs.length>1?'s':''} · ${ind} on their own · last: ${esc(GL_LEVELS[last.level][1].toLowerCase())}${last.place?' at '+esc(last.place.toLowerCase()):''}, ${fmtDay(last.observed_on)}. ${glTrend(obs)}</span></div>`
+      :'<div class="gl-meta"><span>No observations yet. Add the first one the next time you see an opportunity.</span></div>'}
+    ${glUse(g)?`<div class="gl-meta"><span>${esc(glUse(g))}</span></div>`:''}
+    ${glOpenObs===g.id?glObsForm(g,obs):''}</div>`; }
+function glObsForm(g,obs){ return `<div class="gl-obs"><b>What did you see?</b><div class="gl-levels">${GL_LEVELS.map(([v,n,d])=>`<button type="button" data-lv="${v}" aria-pressed="false">${esc(n)}<small>${esc(d)}</small></button>`).join('')}</div>
+    <div class="btns">${GL_PLACES.map(p=>`<button type="button" class="pchip" data-pl="${p}" aria-pressed="false">${p}</button>`).join('')}<input type="date" class="txt" id="glDate" value="${today()}" style="width:auto"></div>
+    <textarea class="txt" id="glNote" rows="2" maxlength="600" placeholder="What happened? e.g. “Looked at MORE after I modelled it, at snack time”"></textarea>
+    <div class="btns"><button class="btn primary" id="glObsSave">Save</button><button class="btn" id="glObsCancel">Cancel</button></div>
+    ${obs.length?`<div class="gl-hist">${obs.slice(0,8).map(o=>`<div><span>${fmtDay(o.observed_on)} · <b>${esc(GL_LEVELS[o.level][1])}</b>${o.place?' · '+esc(o.place):''}${o.note?' — '+esc(o.note):''}${o.author_name?` <span class="note-text">(${esc(o.author_name)})</span>`:''}</span><button class="linkbtn" data-obsdel="${esc(o.id)}">Delete</button></div>`).join('')}</div>`:''}</div>`; }
+async function renderGoals(){
+  const who=glWho(); $('#glHead').textContent='Communication goals'+(who.name?' · '+who.name:''); $('#glNew').hidden=!who.therapist;
+  $('#glList').innerHTML='<p class="note-text">Loading…</p>'; GL=await glApi().load();
+  const order={active:0,achieved:1,paused:2}, gs=[...GL.goals].sort((a,b)=>(order[a.status]||0)-(order[b.status]||0));
+  $('#glList').innerHTML=gs.length?gs.map(glGoalHTML).join('')+`<div class="gl-key">${GL_LEVELS.map(([v,n])=>`<span><i class="gl-l${v}"></i>${esc(n)}</span>`).join('')}</div>`
+    :`<div class="card"><p class="note-text" style="margin:0">${who.therapist?'No goals yet. Tap “＋ New goal” and start with one or two that matter most to the family.':'No goals yet. Your child’s therapist will add them here; then you can add what you see at home.'}</p></div>`;
+  $$('[data-globs]').forEach(b=>b.onclick=()=>{ glOpenObs=glOpenObs===b.dataset.globs?null:b.dataset.globs; renderGoalsLocal(); });
+  $$('[data-gledit]').forEach(b=>b.onclick=()=>glEditor(GL.goals.find(g=>String(g.id)===b.dataset.gledit)));
+  glBindObs(); }
+function renderGoalsLocal(){ const gs=$('#glList'); const order={active:0,achieved:1,paused:2};
+  gs.innerHTML=[...GL.goals].sort((a,b)=>(order[a.status]||0)-(order[b.status]||0)).map(glGoalHTML).join('')+`<div class="gl-key">${GL_LEVELS.map(([v,n])=>`<span><i class="gl-l${v}"></i>${esc(n)}</span>`).join('')}</div>`;
+  $$('[data-globs]').forEach(b=>b.onclick=()=>{ glOpenObs=glOpenObs===b.dataset.globs?null:b.dataset.globs; renderGoalsLocal(); });
+  $$('[data-gledit]').forEach(b=>b.onclick=()=>glEditor(GL.goals.find(g=>String(g.id)===b.dataset.gledit)));
+  glBindObs(); }
+function glBindObs(){ const f=$('.gl-obs'); if(!f) return; let lv=null, pl='';
+  $$('.gl-obs [data-lv]').forEach(b=>b.onclick=()=>{ lv=+b.dataset.lv; $$('.gl-obs [data-lv]').forEach(x=>x.setAttribute('aria-pressed',x===b)); });
+  $$('.gl-obs [data-pl]').forEach(b=>b.onclick=()=>{ pl=pl===b.dataset.pl?'':b.dataset.pl; $$('.gl-obs [data-pl]').forEach(x=>x.setAttribute('aria-pressed',x.dataset.pl===pl)); });
+  $('#glObsCancel').onclick=()=>{ glOpenObs=null; renderGoalsLocal(); };
+  $('#glObsSave').onclick=async e=>{ if(lv==null){ toast('Choose what you saw first'); return; } e.target.disabled=true;
+    await glApi().addObs({goal_id:glOpenObs,level:lv,place:pl,note:$('#glNote').value.trim(),observed_on:$('#glDate').value||today()}); glOpenObs=null; toast('Thank you, saved for the team'); renderGoals(); };
+  $$('[data-obsdel]').forEach(b=>{ let armed=0; b.onclick=async()=>{ if(Date.now()-armed>3000){ armed=Date.now(); b.textContent='Tap again'; return; } if(await glApi().removeObs(b.dataset.obsdel)) renderGoals(); else toast('Only the person who added it can delete it.'); }; }); }
+function glEditor(g){ glEditing=g||null; const e=$('#glEdit'), x=g||{};
+  e.hidden=false; e.innerHTML=`<h2>${g?'Edit goal':'New goal'}</h2>${g?'':`<p class="note-text" style="margin:0 0 6px">Start from an idea, then make it this child’s own:</p><div class="gl-tpl">${GL_TPL.map((t,i)=>`<button class="pchip" data-tpl="${i}">${esc(t[1])}</button>`).join('')}</div>`}
+    <div class="row"><label for="glTitle">Goal<small>What the child will do, in plain words</small></label><input class="txt" id="glTitle" maxlength="200" value="${esc(x.title||'')}"><span></span></div>
+    <div class="row"><label for="glArea">Area</label><select id="glArea">${GL_AREAS.map(([v,n])=>`<option value="${v}" ${x.area===v?'selected':''}>${esc(n)}</option>`).join('')}</select><span></span></div>
+    <div class="row"><label for="glWords">Target words<small>Comma between words (optional)</small></label><input class="txt" id="glWords" value="${esc((x.words||[]).join(', '))}"><span></span></div>
+    <div class="row"><label for="glCtx">Where and when</label><input class="txt" id="glCtx" maxlength="200" value="${esc(x.context||'')}"><span></span></div>
+    <div class="row"><label for="glCrit">Reached when<small>e.g. 4 of 5 opportunities on 3 different days</small></label><input class="txt" id="glCrit" maxlength="200" value="${esc(x.criterion||'')}"><span></span></div>
+    <div class="row"><label for="glBase">At the start<small>What the child does now (baseline)</small></label><input class="txt" id="glBase" maxlength="300" value="${esc(x.baseline||'')}"><span></span></div>
+    ${g?`<div class="row"><label for="glStatus">Status</label><select id="glStatus"><option value="active">Working on it</option><option value="achieved">Achieved</option><option value="paused">Paused</option></select><span></span></div>`:''}
+    <div class="btns"><button class="btn primary" id="glSave">Save goal</button><button class="btn" id="glCancel">Cancel</button>${g?'<button class="linkbtn" id="glDel">Delete goal</button>':''}</div>`;
+  if(g) $('#glStatus').value=g.status||'active';
+  $$('[data-tpl]').forEach(b=>b.onclick=()=>{ const t=GL_TPL[+b.dataset.tpl]; $('#glArea').value=t[0]; $('#glTitle').value=t[1]; $('#glWords').value=t[2]; $('#glCtx').value=t[3]; $('#glCrit').value=t[4]; });
+  $('#glCancel').onclick=()=>{ e.hidden=true; };
+  $('#glSave').onclick=async()=>{ const title=$('#glTitle').value.trim(); if(!title){ toast('Write the goal first'); return; }
+    await glApi().saveGoal({id:g&&g.id,title,area:$('#glArea').value,words:$('#glWords').value.split(',').map(s=>s.trim()).filter(Boolean),context:$('#glCtx').value.trim(),criterion:$('#glCrit').value.trim(),baseline:$('#glBase').value.trim(),status:g?$('#glStatus').value:'active'});
+    e.hidden=true; toast('Goal saved'); renderGoals(); };
+  if($('#glDel')){ let armed=0; $('#glDel').onclick=async()=>{ if(Date.now()-armed>3000){ armed=Date.now(); $('#glDel').textContent='Tap again to delete the goal and its observations'; return; } if(await glApi().removeGoal(g.id)){ e.hidden=true; renderGoals(); } else toast('Only the therapist who made it can delete it.'); }; }
+  e.scrollIntoView({behavior:'smooth',block:'start'}); }
+$('#glNew').addEventListener('click',()=>glEditor(null));
+$('#glReport').addEventListener('click',async()=>{ if(!GL.goals.length) GL=await glApi().load(); const who=glWho();
+  const L=[`Communication goals${who.name?' – '+who.name:''}`,`Report date ${fmtDay(new Date().toISOString())}`,''];
+  GL.goals.forEach(g=>{ const obs=GL.obs.filter(o=>o.goal_id===g.id), area=(GL_AREAS.find(a=>a[0]===g.area)||['',''])[1];
+    L.push(`${g.title}${area?' ('+area+')':''} – ${g.status==='achieved'?'achieved':g.status==='paused'?'paused':'working on it'}`);
+    if(g.criterion) L.push('  Reached when: '+g.criterion); if(g.baseline) L.push('  At the start: '+g.baseline);
+    if(obs.length){ const c=GL_LEVELS.map(([v,n])=>[n,obs.filter(o=>o.level===v).length]).filter(x=>x[1]); L.push(`  Observations (${obs.length}): `+c.map(([n,k])=>`${n.toLowerCase()} ${k}`).join(', ')); const t=glTrend(obs); if(t) L.push('  '+t);
+      const pl=[...new Set(obs.map(o=>o.place).filter(Boolean))]; if(pl.length) L.push('  Seen at: '+pl.join(', ').toLowerCase()); }
+    else L.push('  No observations yet.');
+    const u=glUse(g); if(u) L.push('  '+u); L.push(''); });
+  L.push('Observations are reports from the child’s team. App use counts are not a measure of communication. No validated outcome measure is included.');
+  try{ await navigator.clipboard.writeText(L.join('\n')); toast('Progress report copied'); }catch(e){ toast('Copy is not available here.'); } });

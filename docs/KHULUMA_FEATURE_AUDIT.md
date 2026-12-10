@@ -84,7 +84,7 @@ Technical debt worth knowing: regression tests only for the communication path (
 |---|---|---|---|
 | AAC assessment module | MISSING · CLINICAL | Therapist-led, editable recommendations. | L |
 | Access assessment toolkit | COMPLETE · CLINICAL | **Khuluma Assess** (Settings › Assess): touch, eye gaze, switch, visual/CVI, motor planning, communication profile; saved per child (`supabase/assess.sql`), suggested settings, copyable report. Needs therapist review of thresholds. | — |
-| Goals and outcome infrastructure | MISSING | Must separate usage stats, functional outcomes and validated measures. Researcher's instrument only with permission. | L |
+| Goals and outcome infrastructure | COMPLETE · CLINICAL (10 Dec: Settings › Goals — therapist goals from templates, observations by the whole team on a 5-level support scale with place/date/note, trend, progress report; app use labelled separately; `supabase/goals.sql`). Validated measures: slot only. | — |
 | Usage insights | COMPLETE | Insights tab, report text incl. partner modelling. Clearly label as usage, not outcome. | S |
 | Multidisciplinary dashboard / notes / audit trail | PARTIAL | Team per child with roles (parent, therapist), therapist approval, admin. No notes, no shared goals, no audit trail. | L |
 
@@ -174,6 +174,7 @@ Each item is small and independently testable. Items marked ⚠ need your approv
 | 2026-12-06 | Therapists free with 1 h/day; hour packs 2/5/10/20 h at R89/R149/R249/R349. |
 | 2026-12-08 | Photos: 50 per child included (fair use), once-off R349 for 200, contact for more. |
 | 2026-12-08 | YES/NO split left/right by default on CVI boards only. |
+| 2026-12-10 | Phase 4 item 16 done: goals + observations (support levels: not yet / after modelling / after a prompt / after waiting / on their own — for SLP review). |
 | 2026-12-10 | Decision: non-English voices come from parent recordings for now. Built “Record our language” (Quick setup › Voice): guided word-by-word recording + spelling fixes per language, synced to the team. Symbol library, concept table, voice provider deferred. 29 regression checks. |
 | 2026-12-10 | Phase 2 done (items 7–11): grow in place + migration rule (boards saved before keep resizing), board history (device copies, max 20), switch depth, touch options, access profiles. 26 regression checks. Open: board history in the cloud for the whole team; keyguard preset. |
 | 2026-12-10 | Phase 1 started: offline loading, auditory scanning, self-advocacy phrases, regression tests done. Remaining Phase 1: privacy documents/deletion/export (legal), device matrix (hardware). |

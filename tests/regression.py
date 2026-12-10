@@ -98,6 +98,14 @@ async def main():
         rec=[k for k,v in o.items() if (v.get('audioL') or {}).get('zu')]; lab=[k for k,v in o.items() if (v.get('labelL') or {}).get('zu')=='Mina-test']
         check('guided recording saved for isiZulu',len(rec)==1,str(o)); check('spelling fix saved for isiZulu',len(lab)==1,str(o)); check('no script errors (recording)',not errs,'; '.join(errs))
         await b2.close()
+        # 13. goals: a goal and an observation are saved and shown
+        ctx,pg,errs=await page(b,{'mode':'touch','layout':'core'})
+        await pg.evaluate("window.__khulumaApp.openSettings('goals')"); await pg.wait_for_timeout(500)
+        await pg.click('#glNew'); await pg.click('[data-tpl="0"]'); await pg.click('#glSave'); await pg.wait_for_timeout(500)
+        await pg.click('[data-globs]'); await pg.click('.gl-obs [data-lv="3"]'); await pg.click('#glObsSave'); await pg.wait_for_timeout(500)
+        d=await pg.evaluate("JSON.parse(localStorage.getItem('khuluma.goals.local')||'{}')")
+        check('goal saved',len(d.get('goals',[]))==1,str(d)); check('observation saved',len(d.get('obs',[]))==1 and d['obs'][0]['level']==3,str(d))
+        check('goal card shows the observation',await pg.locator('.gl-dots i').count()==1); check('no script errors (goals)',not errs,'; '.join(errs)); await ctx.close()
         # 6. offline: the app opens with no internet after one visit
         ctx,pg,errs=await page(b,{'mode':'touch','layout':'core'})
         await pg.evaluate("navigator.serviceWorker&&navigator.serviceWorker.ready"); await pg.reload(); await pg.wait_for_timeout(1200)

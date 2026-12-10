@@ -816,6 +816,28 @@ html[data-model="1"] #board{outline:6px solid #8e6ee0;outline-offset:-6px}
 @keyframes rlPulse{50%{box-shadow:0 0 0 10px rgba(221,51,51,.18)}}
 .rl-state{font-weight:700;font-size:.95rem}.rl-state.ok{color:#2e7d4f}
 .rl-nav{display:flex;justify-content:space-between;width:100%}
+
+/* goals and observations */
+.gl-goal{background:var(--surface);border:1.5px solid var(--line);border-radius:18px;padding:16px;margin:0 0 12px;display:grid;gap:10px}
+.gl-goal.achieved{border-color:#2e9b48}.gl-goal.paused{opacity:.7}
+.gl-top{display:flex;gap:10px;justify-content:space-between;align-items:flex-start;flex-wrap:wrap}
+.gl-top h3{margin:2px 0 0;font-size:1.12rem}
+.gl-chip{display:inline-block;font-size:.78rem;font-weight:800;letter-spacing:.03em;text-transform:uppercase;background:var(--accent-soft);color:var(--accent);border-radius:99px;padding:3px 10px}
+.gl-chip.ok{background:#e3f4e8;color:#1e7a3e}.gl-chip.pause{background:#eee;color:#666}
+.gl-meta{font-size:.92rem;color:var(--muted);display:grid;gap:2px}
+.gl-words{display:flex;flex-wrap:wrap;gap:6px}.gl-words span{background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:3px 8px;font-size:.88rem}
+.gl-dots{display:flex;gap:4px;align-items:flex-end;flex-wrap:wrap}
+.gl-dots i{width:20px;border-radius:5px;display:block}
+.gl-l0{height:10px;background:#d6dbe1}.gl-l1{height:16px;background:#f2c14e}.gl-l2{height:22px;background:#f29d4e}.gl-l3{height:28px;background:#6fbf73}.gl-l4{height:34px;background:#2e9b48}
+.gl-key{display:flex;gap:10px;flex-wrap:wrap;font-size:.8rem;color:var(--muted)}.gl-key span{display:inline-flex;gap:4px;align-items:center}.gl-key i{width:12px;height:12px;border-radius:3px;display:inline-block}
+.gl-obs{border-top:1px dashed var(--line);padding-top:10px;display:grid;gap:10px}
+.gl-levels{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:6px}
+.gl-levels button{border:2px solid var(--line);background:var(--surface);border-radius:12px;padding:10px;text-align:left;font-weight:700;cursor:pointer;color:var(--ink)}
+.gl-levels button small{display:block;font-weight:400;color:var(--muted);font-size:.8rem}
+.gl-levels button[aria-pressed="true"]{border-color:var(--accent);background:var(--accent-soft)}
+.gl-hist{font-size:.9rem;display:grid;gap:4px}.gl-hist div{display:flex;gap:8px;justify-content:space-between;border-top:1px solid var(--line);padding-top:4px}
+.gl-tpl{display:flex;flex-wrap:wrap;gap:6px}
+.gl-kinds ul{margin:0;padding-left:20px;display:grid;gap:6px}
 </style>
 
 <div id="planBar" hidden role="status"></div>
@@ -865,6 +887,7 @@ html[data-model="1"] #board{outline:6px solid #8e6ee0;outline-offset:-6px}
       <button class="tab" role="tab" data-tier="therapist" data-tab="board">Board &amp; language</button>
       <button class="tab" role="tab" data-tab="personal">Photos, voices &amp; scenes</button>
       <button class="tab" role="tab" data-tier="therapist" data-tab="assess">Assess</button>
+      <button class="tab" role="tab" data-tab="goals">Goals</button>
       <button class="tab" role="tab" data-tier="therapist" data-tab="training">Gaze training</button>
       <button class="tab" role="tab" data-tab="insights">Insights</button>
       <button class="tab" role="tab" data-tier="therapist" data-tab="setup">Setup &amp; backup</button>
@@ -1035,6 +1058,19 @@ html[data-model="1"] #board{outline:6px solid #8e6ee0;outline-offset:-6px}
       </div>
     </div>
 
+    <div data-panel="goals" class="panel" hidden>
+      <div class="card as-head">
+        <div><p class="eyebrow">Khuluma Clinical</p><h2 id="glHead">Communication goals</h2>
+        <p class="note-text" style="margin:4px 0 0">The therapist sets 2–3 goals that matter in daily life. Everyone on the team (parents, teachers, carers) adds what they see: a few taps after a meal, at school or in therapy. Observations show real communication; the word counts in Insights only show app use.</p></div>
+        <div class="btns"><button class="btn primary" id="glNew" data-tier="therapist">＋ New goal</button><button class="btn" id="glReport">📋 Copy progress report</button></div>
+      </div>
+      <div id="glEdit" class="card" hidden></div>
+      <div id="glList"></div>
+      <div class="card gl-kinds"><h2>Three kinds of information</h2>
+        <ul><li><b>Observations</b> (here): what people saw the child do with communication, and how much help they needed. This is the progress that matters.</li>
+        <li><b>App use</b> (Insights and word counts): how often words were chosen. Useful, but more presses are not proof of better communication.</li>
+        <li><b>Validated outcome measures</b>: none added yet. Published measures will be added only with their authors’ permission.</li></ul></div>
+    </div>
     <div data-panel="assess" class="panel" hidden>
       <div class="card as-head">
         <div><p class="eyebrow">Khuluma Assess</p><h2 id="asChild">Access assessment</h2>

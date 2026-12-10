@@ -159,6 +159,31 @@ window.khulumaAssess={
     if(!sb) return false; const r=await sb.from('assessments').delete().eq('id',id); return !r.error; },
   who(){ return {name:(kid()||{}).name||'', therapist:!!(profile&&profile.role==='therapist'), signedIn:!!session}; }
 };
+
+// ---------- Khuluma Clinical: goals and observations (cloud when signed in, this device otherwise) ----------
+window.khulumaGoals=(()=>{
+  const key=()=>'khuluma.goals.'+((kid()||{}).id||'local');
+  const local=()=>LS.get(key(),{goals:[],obs:[]}), setLocal=d=>LS.set(key(),d);
+  const cloudOK=()=>sb&&session&&kid()&&kid().id;
+  const me=()=>({author_name:(profile&&profile.full_name)||'',author_role:(kid()||{}).role||(profile&&profile.role)||''});
+  const fail=e=>{ if(e&&/relation|does not exist/i.test(e.message)) toast('Saved on this device. Ask the admin to run goals.sql so the team sees it.'); else if(e) toast(e.message); };
+  return {
+    async load(){ if(!cloudOK()) return local();
+      try{ const g=await sb.from('goals').select('*').eq('child_id',kid().id).order('created_at',{ascending:false});
+        const o=await sb.from('observations').select('*').eq('child_id',kid().id).order('observed_on',{ascending:false}).limit(1000);
+        if(g.error||o.error){ fail(g.error||o.error); return local(); } return {goals:g.data||[],obs:o.data||[],cloud:true}; }catch(e){ return local(); } },
+    async saveGoal(g){ const row={title:g.title,area:g.area,words:g.words||[],context:g.context||'',criterion:g.criterion||'',baseline:g.baseline||'',status:g.status||'active'};
+      if(cloudOK()){ const r=g.id&&String(g.id)[0]!=='l'?await sb.from('goals').update({...row,updated_at:new Date().toISOString()}).eq('id',g.id):await sb.from('goals').insert({...row,child_id:kid().id,author_name:me().author_name});
+        if(!r.error) return true; fail(r.error); }
+      const d=local(); if(g.id){ const i=d.goals.findIndex(x=>x.id===g.id); if(i>=0) d.goals[i]={...d.goals[i],...row}; } else d.goals.unshift({...row,id:'l'+Date.now(),created_at:new Date().toISOString(),author_name:me().author_name}); setLocal(d); return true; },
+    async removeGoal(id){ if(cloudOK()&&String(id)[0]!=='l'){ const r=await sb.from('goals').delete().eq('id',id); return !r.error; } const d=local(); d.goals=d.goals.filter(x=>x.id!==id); d.obs=d.obs.filter(x=>x.goal_id!==id); setLocal(d); return true; },
+    async addObs(o){ const row={goal_id:o.goal_id,level:o.level,place:o.place||'',note:o.note||'',observed_on:o.observed_on||new Date().toISOString().slice(0,10),...me()};
+      if(cloudOK()&&String(o.goal_id)[0]!=='l'){ const r=await sb.from('observations').insert({...row,child_id:kid().id}); if(!r.error) return true; fail(r.error); }
+      const d=local(); d.obs.unshift({...row,id:'l'+Date.now(),created_at:new Date().toISOString()}); setLocal(d); return true; },
+    async removeObs(id){ if(cloudOK()&&String(id)[0]!=='l'){ const r=await sb.from('observations').delete().eq('id',id); return !r.error; } const d=local(); d.obs=d.obs.filter(x=>x.id!==id); setLocal(d); return true; },
+    who(){ const k=kid()||{}; return {name:k.name||'',role:k.role||'',therapist:!session||!!(profile&&profile.role==='therapist'&&k.role!=='parent'),signedIn:!!session}; }
+  };
+})();
 async function goHours(pack){ try{ toast('Opening the secure Paystack payment page…'); const r=await payCall('hours',{pack_id:pack}); location.href=r.url; }catch(e){ toast(e.message); } }
 function legacySession(k){                        // before therapist_hours.sql is run: 60-minute sessions
   const key='khuluma.cloud.sess.'+k.id; sessEnd=LS.get(key,0);
