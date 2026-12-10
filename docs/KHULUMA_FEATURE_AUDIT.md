@@ -1,0 +1,177 @@
+# Khuluma — feature audit, gap analysis and phased backlog
+
+Audit date: 10 December 2026. Audited against `docs/KHULUMA_PRODUCT_SPEC.md` (the master specification).
+Method: targeted reading of the repository (no full rewrite). The code paths named below were checked; "REQUIRES TESTING" means the code exists but has not been tested on real devices or with real children.
+
+Status key: **COMPLETE** · **PARTIAL** · **MISSING** · **TEST** (requires testing) · **CLINICAL** (requires clinical validation) · **BLOCKED** (external dependency).
+Priority follows spec §28 (P0–P4). Size: S (≤1 day), M (2–5 days), L (1–3 weeks), XL (more).
+
+---
+
+## 1. What the platform is today (architecture snapshot)
+
+| Part | Where | Notes |
+|---|---|---|
+| Child app (single page, plain JS, no framework, no dependencies) | `src/shell.html`, `src/app.js` (~1 200 lines), `src/vocab.js`, `src/adv.js`, `src/langs.js` | `python3 src/build.py` inlines everything into `app/index.html`. |
+| Accounts, teams, billing, therapist hours, admin | `src/cloud.js` | Supabase JS from CDN. |
+| Landing page / help / video guides | `src/landing.html` → `index.html`; `help/`, `help/watch/` | Vercel static hosting. |
+| Database | Supabase project `khuluma` (`supabase/*.sql`) | 21 tables/functions with row-level security; 40+ policies. Ad-hoc SQL files, no migration tool. |
+| Payments | Edge function `supabase/functions/paystack/index.ts` (deployed as `hyper-responder`) | Paystack live; trial card check; subscriptions; therapist hour packs; photo packs; sign-up email via Resend. |
+| Local storage | `localStorage` (settings, board, log) + IndexedDB (photos, recordings) | Per device; syncs to the child's board in Supabase. |
+| Speech | Browser `speechSynthesis` + recorded audio per word | No cloud voice. |
+| Symbols | Emoji (Noto Color Emoji fallback) + personal photos | No illustrated symbol library. |
+
+Technical debt worth knowing: no automated tests; no service worker; SQL is applied by hand file-by-file (no migration history); CSS is duplicated in `shell.html` and `style.css`; `app.js` is one large file; there is no error reporting from devices.
+
+---
+
+## 2. Gap analysis by area
+
+### P0 — Critical communication and safety
+
+| Feature | Status | Where | Current limitation | Required development | Size | Acceptance criteria |
+|---|---|---|---|---|---|---|
+| Voice output (English) | COMPLETE · TEST | `tts()`, `ttsWait()` in `app.js` | Depends on the device's built-in voices; quality varies by device. | Device test matrix; clear message when no voice is installed. | S | Every tile speaks on iPad Safari, Android Chrome, Windows Chrome, Mac Safari. |
+| Voice output (af, zu, xh, st) | PARTIAL · BLOCKED | `VOICE_READY=['en']` | Silent unless the device has that voice; labelled "voice coming soon". Recordings work. | Voice-provider decision (§7) and native-speaker testing. | L | Native speaker signs off pronunciation of the core board per language. |
+| Recorded audio fallback | COMPLETE | recordings in IndexedDB | Per word only; no phrase recordings for QuickFires. | Add phrase recordings. | S | A recorded phrase plays offline. |
+| **Offline communication** | **MISSING** | no service worker | Board data is stored locally, so the board keeps working while the tab stays open. A reload or a cold start without internet shows nothing. The website FAQ already claims offline use (inaccurate). | Service worker caching the app shell, fonts and emoji font; installable web app manifest; offline test protocol. Correct the FAQ until then. | M | iPad in flight mode: open from home screen → board loads, speaks, recordings play, changes sync after reconnect. |
+| Single-word communication | COMPLETE · TEST | "Say each word when chosen" (`speakEach`), First words 1–9 ladder | Sentence bar can't be fully hidden. | Option to hide the message bar. | S | With bar hidden, every selection speaks at once; nothing else changes. |
+| Functional core vocabulary | COMPLETE · CLINICAL | `vocab.js` (≈620 entries, 60-word core) | Core list not yet reviewed by an SLP against SA research. | SLP review. | — | Review recorded in the decision log. |
+| **Stable motor planning** | **PARTIAL** | `coreLayout()` in `vocab.js` | Changing the grid size (12 → 20 → 48) moves words to new positions. No board version history; no restore. | Fixed master layout with masking (hide/reveal in place); version history + restore. Needs a migration plan for existing children. | L | A word keeps the same row/column at every grid size that shows it; a therapist can restore yesterday's board. |
+| Subscription expiry keeps communication | COMPLETE · TEST | `setLock()`, `emergKeys()` | Lapsed boards keep 12 emergency words + body map; established personal vocabulary is not kept. | Decide policy (spec §24): keep the child's own board read-only? Commercial decision. | S–M | Policy written; tested with an expired licence. |
+| Emergency/self-advocacy words | PARTIAL | `EMERG_EN` | List lacks "don't touch me", "I don't understand", "something else", "wait", "break", "that's not what I meant". | Add to core and to the lapsed board; clinical review of wording. | S | Words reachable in ≤2 selections, also when lapsed. |
+| Data protection (technical) | PARTIAL | RLS in `schema.sql`, `billing.sql` | No audit log; no in-app account deletion or data export; no privacy policy or terms; consent tick box only for invites. | See §23 below. | M | — |
+| iPad + Android compatibility | TEST | — | Built and tested in desktop Chromium only. No device matrix. | `KHULUMA_DEVICE_COMPATIBILITY.md` + real-device testing. | M | Matrix filled for 6 device/browser pairs. |
+
+### Access and CVI
+
+| Feature | Status | Where | Gap | Size |
+|---|---|---|---|---|
+| Touch, button/word size, grid density | COMPLETE | settings › Board | No activation-on-release, no hold-duration, no keyguard spacing preset. | M |
+| Repeat guard (accidental repeats) | COMPLETE | `guard` setting | — | — |
+| Eye gaze via OS pointer (iPad Eye Tracking, Mac/Windows trackers) | COMPLETE · TEST | `ipad`/`dwell` modes, dwell time | Untested with dedicated hardware (Tobii, Skyle, Irisbond). Camera-only gaze is not offered (correct per spec). | Hardware matrix |
+| Rest my eyes, gaze training | COMPLETE | `restBtn`, Gaze training tab | — | — |
+| Switch scanning | PARTIAL | `stepScan()` | Single-switch automatic row→item scanning only. Missing: step scanning, two-switch, first-item delay, repetition count, switch mapping UI, switch test. | M |
+| **Auditory scanning** | **MISSING** | — | Spoken cue for each item while scanning (partner/cue voice). `lookSpeak` already speaks on gaze in CVI mode. | S–M |
+| CVI profile | COMPLETE · CLINICAL | Vision & CVI tab | Rich (items 1–9, colour, field, motion, bubbling, silhouettes, font). Not saved as named, reusable profiles; default colours could read as "the CVI look". | S (profiles) |
+| YES/NO placement and size | COMPLETE | `ynPos` (fixed 8 Dec) | — | — |
+
+### Communication modes (spec §8)
+
+| Mode | Status | Notes |
+|---|---|---|
+| Single word | COMPLETE | see above |
+| Phrases / QuickFires | COMPLETE | add phrase recordings and personal quick messages per child (S) |
+| Sentence building | COMPLETE | Delete/Clear/Copy; "Build full sentences" grammar option. **No word forms** (plurals, -ing, past). M |
+| Text / keyboard | PARTIAL | Keyboard exists; no word prediction on the keyboard, no saved messages, no message history. M |
+| Visual scenes | COMPLETE | Personal photo scenes with hotspots; option to hide hotspot rings requested (S). |
+| Partner-assisted (printed rows, yes/no, passport) | COMPLETE | Printed scanning rows done; auditory scanning missing. |
+
+### P1 — South African differentiation
+
+| Feature | Status | Gap / dependency | Size |
+|---|---|---|---|
+| Khuluma symbol library | MISSING · CLINICAL | Needs an illustrator, a symbol standard, SLP review per abstract concept. Do **not** generate or copy commercial symbols. A concept table (spec §4) is the first technical step. | XL |
+| Concept database (IDs, labels, symbol variants, licensing, review status) | PARTIAL | `ITEMS` keys act as concept IDs; labels per language exist; no symbol variants/licensing/review fields. | M |
+| SA cultural vocabulary | PARTIAL | Some SA words exist (pap, boerewors, biltong, vetkoek, koeksisters, rooibos, braai, taxi, ouma); missing e.g. gogo, spaza, bakkie. Needs a structured review against the spec list. | M + clinical |
+| Language-specific vocabulary (not translation) | PARTIAL · CLINICAL | af, zu, xh, st labels exist; isiZulu/isiXhosa/Sesotho marked as **draft** in `langs.js`. No noun-class/concord handling. Needs native-speaker SLPs. | XL |
+| Native-speaker review workflow | MISSING | Review dashboard for language reviewers. | M |
+| SA voice engine | MISSING · BLOCKED | Provider comparison (Azure, Google, local models, recorded word banks). Must keep a free offline fallback. | L |
+
+### P2 — Clinical
+
+| Feature | Status | Notes | Size |
+|---|---|---|---|
+| AAC assessment module | MISSING · CLINICAL | Therapist-led, editable recommendations. | L |
+| Access assessment toolkit | PARTIAL | Gaze training (targets, sizes, choices) exists; no touch/switch tests, no recorded results. | M |
+| Goals and outcome infrastructure | MISSING | Must separate usage stats, functional outcomes and validated measures. Researcher's instrument only with permission. | L |
+| Usage insights | COMPLETE | Insights tab, report text incl. partner modelling. Clearly label as usage, not outcome. | S |
+| Multidisciplinary dashboard / notes / audit trail | PARTIAL | Team per child with roles (parent, therapist), therapist approval, admin. No notes, no shared goals, no audit trail. | L |
+
+### P3 — Implementation and scale
+
+| Feature | Status | Notes |
+|---|---|---|
+| Partner coach / Academy | PARTIAL | 16 coach tips, modelling mode, wait timer, video guides in `help/watch`. No structured courses or assignments. |
+| Communication passport | COMPLETE | Includes yes/no, access, CVI, partner strategies, contacts. Missing: emergency needs section, PDF export outside print. |
+| Low-tech print | COMPLETE | A4 only (no A3), no low-ink mode, no communication-book mode, no emergency board. All S each. |
+| Institutions (schools, practices) | MISSING | Organisation accounts, licence allocation. West Woods request pending. |
+| Sponsorship | MISSING | Admin can record manual payments; no sponsor accounts. |
+| Research infrastructure | MISSING | Separate consent; de-identified export. Do later. |
+
+### P4 — Later
+AI assistance, advanced prediction, more languages, integrations: **not started — correct for now.**
+
+### Privacy, security, governance (spec §23)
+
+| Item | Status |
+|---|---|
+| Parent consent on accepting an invite | COMPLETE (`consented_at`) |
+| Row-level security per child | COMPLETE · TEST (needs a permissions test script) |
+| Privacy policy, terms, refund policy | **MISSING — legal review needed** |
+| Account deletion, data export (POPIA rights) | MISSING (local backup file exists) |
+| Audit log of who changed a board | MISSING |
+| Secrets in Supabase secrets only, service key never in client | COMPLETE |
+| Incident response, third-party assessment (Supabase, Paystack, Resend, Vercel) | MISSING — documentation |
+
+---
+
+## 3. The ten questions (spec §31)
+
+1. **Already works:** core board 1–60 with First-words ladder; touch, OS eye gaze with dwell, single-switch scanning; full CVI mode; yes/no; body map; QuickFires; keyboard; personal photos, recordings and scenes; 2nd language labels; teams (parent + therapists) with sync; trials and Paystack billing; therapist free time and hour packs; photo allowance; print boards, passport; partner coach and modelling; video guides; admin with sign-ups.
+2. **Incomplete:** motor-planning stability, switch access depth, keyboard (prediction, saved messages), non-English voices, emergency vocabulary, print options (A3, low ink, books).
+3. **Genuinely missing:** offline app loading, auditory scanning, symbol library, word forms, goals/outcomes, assessment, audit log, account deletion/export, institutions, privacy documents.
+4. **Needs clinical input:** core vocabulary review, emergency wording, African-language vocabularies, symbol concepts, CVI defaults, assessment content, outcome measure.
+5. **Needs external licensing:** any third-party symbol set (ARASAAC is non-commercial; Mulberry CC BY-SA; PCS/SymbolStix commercial), cloud voices, the researcher's outcome measure.
+6. **Needs hardware testing:** dedicated eye trackers, Bluetooth/USB switches, iPad Eye Tracking, low-cost Android tablets.
+7. **Needs legal/regulatory review:** privacy policy and terms (POPIA, children's and health information), clinical decision-support claims, research consent.
+8. **Should not be developed yet:** AI features, research platform, institutional billing beyond a simple school licence, native app rebuild.
+9. **Greatest risk to users:** (a) no offline loading — a child can lose their voice when the connection drops; (b) words moving when the grid size changes; (c) missing privacy documents and deletion rights; (d) no automated tests on the communication path.
+10. **Greatest competitive advantage:** natural Afrikaans/isiZulu/isiXhosa/Sesotho voices with culturally fitting symbols and vocabulary, at South African prices, with CVI and eye-gaze built in.
+
+---
+
+## 4. Phased backlog
+
+Each item is small and independently testable. Items marked ⚠ need your approval before starting (architecture, data migration, money, or external services).
+
+### Phase 1 — Reliability and safety (start here)
+1. **Offline loading** — service worker + manifest; offline test on iPad and Android; correct FAQ wording. *(M)*
+2. **Auditory scanning** — speak each group/item while scanning; separate cue volume/voice; on/off. *(S–M)*
+3. **Emergency and self-advocacy words** — add the missing words to the core vocabulary and the lapsed board, wording reviewed by an SLP. *(S + clinical)*
+4. **Regression tests** for the communication path (tile → message → speech, scanning, dwell, offline) using Playwright. *(M)*
+5. **Privacy policy, terms, consent at sign-up, delete-my-account, export-my-data** — drafts for legal review. *(M, ⚠ legal)*
+6. **Device compatibility matrix** — real iPad, Android tablet, Windows + tracker, switch. *(M, hardware)*
+
+### Phase 2 — Motor planning and access depth
+7. ⚠ **Fixed master layout with masking** + migration plan for existing boards (no destructive migration: old layout kept as a restorable version). *(L)*
+8. **Board version history and restore.** *(M)*
+9. **Switch access depth** — step scanning, two switches, first-item delay, repetitions, switch test screen. *(M)*
+10. **Touch options** — activate on release, hold duration. *(S)*
+11. **Named CVI/access profiles** saved per child. *(S)*
+
+### Phase 3 — South African language and symbols
+12. **Concept table** (ID, labels, symbol variants, licence, review status). *(M)*
+13. ⚠ **Voice provider comparison and pilot** (cost, offline, licensing; native-speaker test). *(L, paid service)*
+14. **Language review dashboard** for native-speaker SLPs. *(M)*
+15. ⚠ **Symbol library pilot** — 20 core concepts illustrated, SLP-reviewed, user-tested; emoji kept as an option. *(XL, illustrator)*
+
+### Phase 4 — Clinical
+16. Goals and observations (parent/teacher/therapist), clearly separated from usage data. *(L)*
+17. Access assessment toolkit with recorded results. *(M)*
+18. Assessment module (therapist-edited recommendations). *(L + clinical)*
+19. ⚠ Outcome-measure integration (only with the researcher's permission and instrument). *(BLOCKED)*
+
+### Phase 5 — Scale
+20. School/practice licences, Academy courses, sponsorship, research tools.
+
+---
+
+## 5. Decision log
+
+| Date | Decision |
+|---|---|
+| 2026-12-06 | Therapists free with 1 h/day; hour packs 2/5/10/20 h at R89/R149/R249/R349. |
+| 2026-12-08 | Photos: 50 per child included (fair use), once-off R349 for 200, contact for more. |
+| 2026-12-08 | YES/NO split left/right by default on CVI boards only. |
+| 2026-12-10 | Master spec adopted as `docs/KHULUMA_PRODUCT_SPEC.md`; build one module at a time from the backlog above. |

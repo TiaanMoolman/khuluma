@@ -1,0 +1,25 @@
+# Khuluma — notes for development
+
+South African AAC web app for children (eye gaze, switch, touch, CVI). Live at https://www.getkhuluma.com (landing `/`, app `/app/`, guides `/help/`).
+
+## Build and test
+- Edit sources in `src/`, then run `python3 src/build.py` → writes `app/index.html` (app) and `index.html` (landing). Never edit those two outputs by hand.
+- CSS lives in `src/shell.html` (real) and is mirrored in `src/style.css`; change both.
+- No framework, no npm dependencies. Supabase JS loads from CDN. Test with Playwright against a local build (`file://`), opening settings by holding `#gearNav`.
+- Push to `main` → Vercel deploys automatically.
+
+## Backend
+- Supabase project `khuluma` (ref `nqwjfinmgpnpzqrtzzss`). Never use the WestWoods Daybook project.
+- SQL lives in `supabase/*.sql`; the owner pastes each file into the SQL Editor. Files must be safe to re-run and never destructive.
+- Payments: `supabase/functions/paystack/index.ts`, deployed by the owner as `hyper-responder` (JWT verification off). Secrets only in Supabase secrets; never in code or chat.
+
+## Rules
+- Preserve children's boards, symbol positions, recordings and accounts. No destructive migrations.
+- Communication must keep working without AI or paid cloud services.
+- Don't rebuild what exists — check `docs/KHULUMA_FEATURE_AUDIT.md` first.
+- Ask the owner before: architecture changes, data migrations, pricing changes, paid integrations, clinical instruments.
+- Sans-serif fonts only. No practice (SML) branding.
+
+## Docs
+- `docs/KHULUMA_PRODUCT_SPEC.md` — master specification (long; read only the section you need).
+- `docs/KHULUMA_FEATURE_AUDIT.md` — status of every area, phased backlog, decision log. Update it when a backlog item is done.
