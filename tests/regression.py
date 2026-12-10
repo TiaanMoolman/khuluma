@@ -106,6 +106,15 @@ async def main():
         d=await pg.evaluate("JSON.parse(localStorage.getItem('khuluma.goals.local')||'{}')")
         check('goal saved',len(d.get('goals',[]))==1,str(d)); check('observation saved',len(d.get('obs',[]))==1 and d['obs'][0]['level']==3,str(d))
         check('goal card shows the observation',await pg.locator('.gl-dots i').count()==1); check('no script errors (goals)',not errs,'; '.join(errs)); await ctx.close()
+        # 14. full AAC assessment: draft recommendations, save, and turn into goals
+        ctx,pg,errs=await page(b,{'mode':'touch','layout':'core'})
+        await pg.evaluate("window.__khulumaApp.openSettings('assess')"); await pg.wait_for_timeout(600); await pg.click('#asFullGo'); await pg.wait_for_timeout(500)
+        await pg.click('input[name="aa_arm"][value="0"]'); await pg.click('#aaDraft'); await pg.wait_for_timeout(200)
+        recs=await pg.eval_on_selector_all('#aaRecs textarea','els=>els.filter(e=>e.value.trim()).length'); check('assessment drafts all recommendations',recs==9,str(recs))
+        await pg.click('#aaSave'); await pg.wait_for_timeout(400); saved=await pg.evaluate("JSON.parse(localStorage.getItem('khuluma.assess.local')||'[]').filter(r=>r.domain==='aac').length")
+        check('assessment saved',saved==1,str(saved)); await pg.click('#aaGoals'); await pg.wait_for_timeout(500)
+        g=await pg.evaluate("(JSON.parse(localStorage.getItem('khuluma.goals.local')||'{}').goals||[]).length"); check('first goals created from the assessment',g>=1,str(g))
+        check('no script errors (AAC assessment)',not errs,'; '.join(errs)); await ctx.close()
         # 6. offline: the app opens with no internet after one visit
         ctx,pg,errs=await page(b,{'mode':'touch','layout':'core'})
         await pg.evaluate("navigator.serviceWorker&&navigator.serviceWorker.ready"); await pg.reload(); await pg.wait_for_timeout(1200)

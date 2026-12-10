@@ -838,6 +838,19 @@ html[data-model="1"] #board{outline:6px solid #8e6ee0;outline-offset:-6px}
 .gl-hist{font-size:.9rem;display:grid;gap:4px}.gl-hist div{display:flex;gap:8px;justify-content:space-between;border-top:1px solid var(--line);padding-top:4px}
 .gl-tpl{display:flex;flex-wrap:wrap;gap:6px}
 .gl-kinds ul{margin:0;padding-left:20px;display:grid;gap:6px}
+
+/* full AAC assessment */
+.as-full{display:flex;gap:16px;align-items:center;justify-content:space-between;flex-wrap:wrap;border:2px solid var(--accent)}
+.as-full h2{margin:0}
+.aa-nav{position:sticky;top:0;z-index:2;display:flex;gap:6px;flex-wrap:wrap;background:var(--bg);padding:8px 0;max-width:860px;margin:0 auto 10px}
+.aa-nav .pchip[aria-current="true"]{background:var(--accent);border-color:var(--accent);color:#fff}
+.aa-sec{scroll-margin-top:60px}
+.aa-rec textarea{min-height:64px}
+.aa-auto{font-size:.88rem;background:var(--accent-soft);border-radius:10px;padding:8px 10px;margin:6px 0 0}
+.aa-print{font-family:var(--f-ui);font-size:10.5pt;line-height:1.4}
+.aa-print h1{font-size:18pt;margin:0 0 2mm;color:#1d6b57}.aa-print h2{font-size:12.5pt;margin:5mm 0 1.5mm;color:#1d6b57;border-bottom:1pt solid #cfe2dc;padding-bottom:1mm}
+.aa-print p{margin:1mm 0}.aa-print ul{margin:1mm 0;padding-left:5mm}.aa-print .muted{color:#666;font-size:9pt}
+.aa-print .grid2{display:grid;grid-template-columns:1fr 1fr;gap:2mm 6mm}
 </style>
 
 <div id="planBar" hidden role="status"></div>
@@ -1077,6 +1090,7 @@ html[data-model="1"] #board{outline:6px solid #8e6ee0;outline-offset:-6px}
         <p class="note-text" style="margin:4px 0 0">Short, playful activities that show how this child can best reach and see their board. Run them with the child, add your observations, then apply the settings you agree with. Results support your clinical judgement; they are not a diagnosis and never decide whether a child gets AAC.</p></div>
         <div class="btns"><button class="btn" id="asReport">📋 Copy report</button></div>
       </div>
+      <div class="card as-full" id="asFullCard"></div>
       <div class="as-grid" id="asCards"></div>
       <div class="card" id="asRecs"></div>
       <div class="card"><h2>History</h2><div id="asHist"></div></div>

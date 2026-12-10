@@ -6,12 +6,16 @@ create table if not exists public.assessments (
   child_id uuid not null references public.children(id) on delete cascade,
   author uuid default auth.uid() references auth.users(id) on delete set null,
   author_name text,
-  domain text not null check (domain in ('touch','gaze','switch','vision','motor','profile')),
+  domain text not null,
   data jsonb not null default '{}'::jsonb,
   created_at timestamptz not null default now()
 );
 create index if not exists assessments_child on public.assessments (child_id, created_at desc);
 alter table public.assessments enable row level security;
+
+-- allowed kinds of result (re-created so new kinds can be added safely; 'aac' = the full AAC assessment)
+alter table public.assessments drop constraint if exists assessments_domain_check;
+alter table public.assessments add constraint assessments_domain_check check (domain in ('touch','gaze','switch','vision','motor','profile','aac'));
 
 -- everyone on the child's team can read the results
 drop policy if exists "assess read" on public.assessments;

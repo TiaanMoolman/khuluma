@@ -846,6 +846,19 @@ html[data-model="1"] #board{outline:6px solid #8e6ee0;outline-offset:-6px}
 .gl-hist{font-size:.9rem;display:grid;gap:4px}.gl-hist div{display:flex;gap:8px;justify-content:space-between;border-top:1px solid var(--line);padding-top:4px}
 .gl-tpl{display:flex;flex-wrap:wrap;gap:6px}
 .gl-kinds ul{margin:0;padding-left:20px;display:grid;gap:6px}
+
+/* full AAC assessment */
+.as-full{display:flex;gap:16px;align-items:center;justify-content:space-between;flex-wrap:wrap;border:2px solid var(--accent)}
+.as-full h2{margin:0}
+.aa-nav{position:sticky;top:0;z-index:2;display:flex;gap:6px;flex-wrap:wrap;background:var(--bg);padding:8px 0;max-width:860px;margin:0 auto 10px}
+.aa-nav .pchip[aria-current="true"]{background:var(--accent);border-color:var(--accent);color:#fff}
+.aa-sec{scroll-margin-top:60px}
+.aa-rec textarea{min-height:64px}
+.aa-auto{font-size:.88rem;background:var(--accent-soft);border-radius:10px;padding:8px 10px;margin:6px 0 0}
+.aa-print{font-family:var(--f-ui);font-size:10.5pt;line-height:1.4}
+.aa-print h1{font-size:18pt;margin:0 0 2mm;color:#1d6b57}.aa-print h2{font-size:12.5pt;margin:5mm 0 1.5mm;color:#1d6b57;border-bottom:1pt solid #cfe2dc;padding-bottom:1mm}
+.aa-print p{margin:1mm 0}.aa-print ul{margin:1mm 0;padding-left:5mm}.aa-print .muted{color:#666;font-size:9pt}
+.aa-print .grid2{display:grid;grid-template-columns:1fr 1fr;gap:2mm 6mm}
 </style>
 
 <div id="planBar" hidden role="status"></div>
@@ -1085,6 +1098,7 @@ html[data-model="1"] #board{outline:6px solid #8e6ee0;outline-offset:-6px}
         <p class="note-text" style="margin:4px 0 0">Short, playful activities that show how this child can best reach and see their board. Run them with the child, add your observations, then apply the settings you agree with. Results support your clinical judgement; they are not a diagnosis and never decide whether a child gets AAC.</p></div>
         <div class="btns"><button class="btn" id="asReport">📋 Copy report</button></div>
       </div>
+      <div class="card as-full" id="asFullCard"></div>
       <div class="as-grid" id="asCards"></div>
       <div class="card" id="asRecs"></div>
       <div class="card"><h2>History</h2><div id="asHist"></div></div>
@@ -4779,7 +4793,7 @@ const PROF={
   initiation:['Rarely starts communication','Sometimes','Often'], yesno:['Not established','Emerging','Reliable'], literacy:['Not yet','Recognises some letters or words','Reads simple words','Reads and spells'],
   settings:['Home','School / class','Therapy','Community','Hospital or clinic'] };
 function asProfile(){
-  $('#settings').hidden=true; A={domain:'profile',timers:[],raf:0}; $('#assessOv').hidden=false; asStage().hidden=true; $('#asTitle').textContent='💬 Communication profile'; asProg(''); $('#asAccess').textContent='';
+  const wasFull=A&&A.domain==='aac'; $('#settings').hidden=true; A={domain:wasFull?'aac':'profile',timers:[],raf:0}; $('#assessOv').hidden=false; asStage().hidden=true; $('#asTitle').textContent='💬 Communication profile'; asProg(''); $('#asAccess').textContent='';
   const last=(asRecs.find(r=>r.domain==='profile')||{}).data||{};
   const chips=(k,multi)=>`<div class="chips">${PROF[k].map((t,i)=>`<label><input type="${multi?'checkbox':'radio'}" name="pf_${k}" value="${i}" ${(multi?(last[k]||[]).includes(i):last[k]===i)?'checked':''}> ${esc(t)}</label>`).join('')}</div>`;
   const langs=Object.keys(LANGS).map(l=>`<label><input type="checkbox" name="pf_langs" value="${l}" ${(last.langs||[]).includes(l)?'checked':''}> ${esc(LANGS[l].name)}</label>`).join('');
@@ -4799,12 +4813,12 @@ function asProfile(){
       <fieldset><legend>Family priorities</legend>${txt('priorities','What the family most wants the child to be able to say')}</fieldset>
       <fieldset><legend>Your notes</legend>${txt('notes','Observations, preferences, what motivates the child')}</fieldset>
     </div><div class="btns" style="margin-top:14px"><button class="btn primary" id="pfSave">Save profile</button><button class="btn" id="pfCancel">Cancel</button></div></div>`;
-  $('#pfCancel').onclick=asClose;
+  const fromFull=A&&A.domain==='aac'; $('#pfCancel').onclick=()=>fromFull?asFull():asClose();
   $('#pfSave').onclick=async()=>{ const d={}; Object.keys(PROF).forEach(k=>{ const multi=['methods','functions','settings'].includes(k), v=$$(`#asResult input[name="pf_${k}"]:checked`).map(x=>+x.value); d[k]=multi?v:(v.length?v[0]:null); });
     d.langs=$$('#asResult input[name="pf_langs"]:checked').map(x=>x.value); ['langOther','partners','positioning','priorities','notes'].forEach(k=>d[k]=$('#pf_'+k).value.trim());
     d.summary=[d.yesno!=null?'Yes/no: '+PROF.yesno[d.yesno].toLowerCase()+'.':'', d.methods.length?'Communicates with: '+d.methods.map(i=>PROF.methods[i].toLowerCase()).join(', ')+'.':'',
       d.expressive!=null?'Expression: '+PROF.expressive[d.expressive].toLowerCase()+'.':'', d.langs.length?'Languages: '+d.langs.map(l=>LANGS[l].name).join(', ')+'.':'', d.priorities?'Family priority: '+d.priorities:''].filter(Boolean);
-    await asApi().save('profile',d); toast('Communication profile saved'); asClose(); };
+    await asApi().save('profile',d); toast('Communication profile saved'); if(fromFull) asFull(); else asClose(); };
 }
 
 // ---------- results screen (therapist) ----------
@@ -4839,7 +4853,7 @@ function asRecommend(){
   return out; }
 async function renderAssess(){
   const who=asApi().who(); $('#asChild').textContent='Access assessment'+(who.name?' · '+who.name:'');
-  $('#asCards').innerHTML='<p class="note-text">Loading…</p>'; asRecs=await asApi().load();
+  $('#asCards').innerHTML='<p class="note-text">Loading…</p>'; asRecs=await asApi().load(); renderFullCard();
   $('#asCards').innerHTML=AS_DOMAINS.map(([id,e,n,sub])=>{ const l=latest(id);
     return `<div class="as-card"><div class="ah"><span>${e}</span><div><h3>${esc(n)}</h3><p>${esc(sub)}</p></div></div>
       <div class="last ${l?'':'none'}">${l?`<b>${fmtDay(l.created_at)}</b> · ${esc(((l.data&&l.data.summary)||[])[0]||'Saved')}`:'Not done yet'}</div>
@@ -5055,6 +5069,121 @@ $('#glReport').addEventListener('click',async()=>{ if(!GL.goals.length) GL=await
     const u=glUse(g); if(u) L.push('  '+u); L.push(''); });
   L.push('Observations are reports from the child’s team. App use counts are not a measure of communication. No validated outcome measure is included.');
   try{ await navigator.clipboard.writeText(L.join('\n')); toast('Progress report copied'); }catch(e){ toast('Copy is not available here.'); } });
+
+// =====================================================================================
+// Full AAC assessment: communication, physical access, sensory, environment → editable recommendations.
+// Draft recommendations come from what the therapist entered and the access activities; she edits every line.
+// =====================================================================================
+const AA={
+  physical:[
+    ['head','Head control',['Good','Needs support at times','Needs full support']],
+    ['trunk','Trunk control',['Good','Needs some support','Needs full support']],
+    ['sitting','Usual position',['Own chair or desk','Wheelchair or supportive seat','Lying or reclined','Varies through the day']],
+    ['arm','Arm and hand use for pointing',['Accurate','Some accuracy','Very limited','None reliable']],
+    ['fine','Fine motor (isolated finger)',['Yes','Emerging','No']],
+    ['fatigue','Fatigue',['Rarely tires','Tires after 10–20 minutes','Tires quickly']]],
+  movements:['Eyes','Head turn','Chin','Hand or fingers','Fist or palm','Elbow','Knee','Foot','Breath or mouth'],
+  sensory:[
+    ['vision','Vision',['No concerns','Wears glasses','Concerns, not assessed','Visual impairment']],
+    ['cvi','CVI',['No','Suspected','Diagnosed']],
+    ['hearing','Hearing',['No concerns','Concerns','Hearing aids or implant']]],
+  env:[
+    ['internet','Internet at home',['Reliable','On and off (load-shedding, data)','Little or none']]],
+  devices:['iPad','Android tablet','Laptop or computer','Phone only','Eye tracker','Switch','Mount or stand'],
+  recs:[['mode','Communication mode'],['access','Access method'],['grid','Board size and layout'],['symbols','Symbols and pictures'],['vocab','Vocabulary'],['visual','Visual accessibility'],['partners','Communication partner training'],['environment','Environment and practical support'],['goals','First goals']]
+};
+function aaDraft(d){
+  const pf=(latest('profile')||{}).data||{}, t=(latest('touch')||{}).data, g=(latest('gaze')||{}).data, s=(latest('switch')||{}).data, v=(latest('vision')||{}).data, m=(latest('motor')||{}).data;
+  const exp=pf.expressive, lit=pf.literacy, cvi=d.cvi>=1||settings.cvi||(v&&v.darkBetter), R={};
+  R.mode=exp==null?'Start with single words that speak straight away, and partner modelling every day. Review after 6 weeks.'
+    :exp===0?'Single-word mode: each picture speaks as soon as it is chosen. Partners model words in daily routines. Use body yes/no alongside the board.'
+    :exp===1?'Single words with the Next row turned on, building towards two-word messages (e.g. “want drink”, “go out”).'
+    :exp===2?'Sentence building on the core board, with QuickFires for fast phrases.':'Full sentence building plus the keyboard for spelling.';
+  if(lit>=2) R.mode+=' Literacy is emerging: give daily keyboard time.';
+  const mv=d.movements||[], acc=[];
+  if(t&&t.best) acc.push(`Direct touch: reliable down to ${t.best} px targets (Assess, ${fmtDay(latest('touch').created_at)}).`);
+  if(g&&!g.partial) acc.push(`Eye gaze: ${g.trials?g.trials.filter(x=>!x.err&&!x.timeout).length:'?'} of ${g.trials?g.trials.length:'?'} at ${sec(g.dwell)} dwell${g.weak&&g.weak.some(Boolean)?'; some screen areas harder':''}.`);
+  if(s&&s.recScan) acc.push(`Switch: reliable at about ${sec(s.recScan)} per item.`);
+  const armOK=d.arm!=null&&d.arm<=1;
+  R.access=(armOK&&(!t||t.best)?'Direct touch':g&&!g.partial&&(g.errs||0)<3?`Eye gaze with ${sec(g.errs>=2?g.dwell+300:g.dwell)} dwell`:s&&s.recScan?`Switch scanning at ${sec(s.recScan)}${cvi?' with auditory scanning':''}`:mv.includes('Eyes')?'Eye gaze, to be confirmed':mv.length?`Switch access: try a switch at the ${mv.filter(x=>x!=='Eyes').join(' or ').toLowerCase()||'most reliable movement'}`:'Partner-assisted scanning with a printed board while access is explored')
+    +'. '+(acc.join(' ')||'Run the Assess activities to confirm.')+(d.fatigue===2?' Keep sessions short; use “Rest my eyes” and saved access profiles for tired times.':'');
+  const n=cvi?(v&&v.maxN?v.maxN:4):t&&t.grid?t.grid[0]:(exp>=2?48:20);
+  R.grid=cvi?`CVI board with ${n} item${n>1?'s':''} on screen; add more slowly as looking becomes easier.`:`Start at ${n} buttons with “Words stay in place” on a ${n>=30?'48':'30'}-button full board, so words never move as the board grows.${m&&m.accuracy<.7?' Motor-planning activity was below 70%: consider fewer, larger buttons first.':''}`;
+  R.symbols=(cvi?'Simple pictures on a plain dark background, and the same picture for each word every time. ':'Clear pictures with the word above. ')+'Real photos for family, school and favourite things'+(lit>=2?'; written words always shown':'')+'.';
+  const langs=(pf.langs||[]).map(l=>LANGS[l]?LANGS[l].name:l);
+  R.vocab=`Core words for every situation plus personal pages (family, school, food, places).${langs.length?' Languages: '+langs.join(' and ')+'; family records the home language with “Record our language”.':''}${pf.priorities?' Family priority: '+pf.priorities+'.':''} Self-advocacy phrases (stop, help, don’t touch me, I need a break) always reachable.`;
+  R.visual=cvi?`CVI mode: dark background, ${v&&v.pref?'highlight colour as tested ('+((CVI_COLOURS.find(c=>c[0]===v.pref)||['',''])[1]).toLowerCase()+')':'the colour the child notices most'}, wide spacing${g&&g.side?`, pictures on the ${({left:'left',right:'right',lower:'lower half'})[g.side]}`:''}. Reduce clutter around the screen.`:'Standard board; high-contrast buttons if pictures are hard to find. Screen at eye level, glare-free.';
+  if(d.vision===1) R.visual+=' Glasses on for every session.'; if(d.hearing>=1) R.visual+=' Check volume and use a speaker; partners face the child when talking.';
+  R.partners=`Partners model words on the board while they talk (aim: 5 words in each daily routine), wait at least ${(settings.passport&&settings.passport.wait)||10} seconds for an answer, and respond to every attempt. Use the Partner coach and modelling mode.${pf.partners?' Main partners: '+pf.partners+'.':''}`;
+  const dev=d.devices||[];
+  R.environment=[d.positioning||pf.positioning?'Positioning: '+(d.positioning||pf.positioning)+'.':'',
+    d.internet>=1?'Internet is unreliable: open Khuluma once with internet on each device and add it to the home screen so it works offline.':'',
+    !dev.includes('Mount or stand')&&(d.sitting===1||d.sitting===2||g)?'A mount or stand is needed so the device stays in the same place.':'',
+    'Print the same board for the bath, car and outings.', d.barriers?'Practical barriers: '+d.barriers+'.':''].filter(Boolean).join(' ');
+  const f=pf.functions||[], pick=[];
+  if(!f.includes(1)) pick.push(1); if(!f.includes(0)) pick.push(0); if(!f.includes(2)&&pick.length<3) pick.push(2); if(!f.includes(6)&&pick.length<3) pick.push(6); if(pick.length<3) pick.push(9);
+  R.goals=pick.slice(0,3).map(i=>'• '+GL_TPL[i][1]).join('\n');
+  return R; }
+async function asFull(){
+  $('#settings').hidden=true; A={domain:'aac',timers:[],raf:0}; asRecs=await asApi().load(); const prev=(latest('aac')||{}).data||{};
+  $('#assessOv').hidden=false; asStage().hidden=true; $('#asTitle').textContent='🧩 AAC assessment'; asProg(asApi().who().name||''); $('#asAccess').textContent='';
+  const radio=(k,opts)=>`<div class="chips">${opts.map((t,i)=>`<label><input type="radio" name="aa_${k}" value="${i}" ${prev[k]===i?'checked':''}> ${esc(t)}</label>`).join('')}</div>`;
+  const multi=(k,opts)=>`<div class="chips">${opts.map(t=>`<label><input type="checkbox" name="aa_${k}" value="${esc(t)}" ${(prev[k]||[]).includes(t)?'checked':''}> ${esc(t)}</label>`).join('')}</div>`;
+  const txt=(k,ph)=>`<textarea class="txt" id="aa_${k}" rows="2" maxlength="800" placeholder="${esc(ph)}">${esc(prev[k]||'')}</textarea>`;
+  const pf=latest('profile'), acts=['touch','gaze','switch','vision','motor'].map(id=>[id,latest(id)]);
+  $('#asResult').hidden=false; $('#asResult').innerHTML=`<div class="aa-nav">${[['c','1 Communication'],['p','2 Physical access'],['s','3 Senses'],['e','4 Environment'],['r','5 Recommendations']].map(([id,n])=>`<a class="pchip" href="#aa-${id}" data-aanav="${id}">${n}</a>`).join('')}</div>
+   <div class="card aa-sec" id="aa-c"><h2>1 · Communication</h2>${pf?`<p class="aa-auto">From the communication profile (${fmtDay(pf.created_at)}): ${esc(((pf.data.summary)||[]).join(' ')||'saved')}</p>`:'<p class="note-text">No communication profile yet.</p>'}
+     <div class="btns"><button class="btn" id="aaProf">${pf?'Update the communication profile':'Fill in the communication profile'}</button></div><p class="note-text">The profile is shared with the family and saved separately; come back here afterwards.</p></div>
+   <div class="card aa-sec as-form" id="aa-p"><h2>2 · Physical access</h2>${AA.physical.map(([k,n,o])=>`<fieldset><legend>${esc(n)}</legend>${radio(k,o)}</fieldset>`).join('')}
+     <fieldset><legend>Reliable voluntary movements</legend>${multi('movements',AA.movements)}</fieldset>
+     <fieldset><legend>Positioning and seating needs</legend>${txt('positioning','e.g. lateral supports, head rest, tray height, screen 40 cm in front at eye level')}</fieldset>
+     <div class="aa-auto">Access activities: ${acts.map(([id,r])=>`${AS_DOMAINS.find(x=>x[0]===id)[2]}: ${r?esc(((r.data.summary)||[])[0]||'done')+' ('+fmtDay(r.created_at)+')':'not done'}`).join(' · ')}</div></div>
+   <div class="card aa-sec as-form" id="aa-s"><h2>3 · Senses</h2>${AA.sensory.map(([k,n,o])=>`<fieldset><legend>${esc(n)}</legend>${radio(k,o)}</fieldset>`).join('')}
+     <fieldset><legend>Sensory preferences and distractions</legend>${txt('sensory','e.g. sensitive to noise, distracted by people walking past, calmer with music')}</fieldset></div>
+   <div class="card aa-sec as-form" id="aa-e"><h2>4 · Environment</h2>${AA.env.map(([k,n,o])=>`<fieldset><legend>${esc(n)}</legend>${radio(k,o)}</fieldset>`).join('')}
+     <fieldset><legend>Devices available</legend>${multi('devices',AA.devices)}</fieldset>
+     <fieldset><legend>Home and school</legend>${txt('settingsNote','Who is with the child where; school type and class support')}</fieldset>
+     <fieldset><legend>Financial and practical barriers</legend>${txt('barriers','e.g. data costs, one device shared by siblings, transport to therapy')}</fieldset></div>
+   <div class="card aa-sec aa-rec" id="aa-r"><h2>5 · Recommendations</h2><p class="note-text" style="margin:0 0 8px">Drafted from sections 1–4 and the access activities. Edit every line: these are your clinical recommendations, not an automatic result.</p>
+     <div class="btns" style="margin-bottom:10px"><button class="btn" id="aaDraft">${prev.recs?'Draft again from the answers':'Draft recommendations'}</button></div>
+     <div id="aaRecs">${AA.recs.map(([k,n])=>`<div class="row"><label for="aar_${k}">${esc(n)}</label><textarea class="txt" id="aar_${k}" rows="4">${esc(((prev.recs||{})[k])||'')}</textarea><span></span></div>`).join('')}</div>
+     <label style="display:block;margin-top:8px"><b>Summary and next review</b><textarea class="txt" id="aa_summary" rows="3" placeholder="e.g. Review in 8 weeks after trialling eye gaze at home and school.">${esc(prev.summary_text||'')}</textarea></label>
+     <p class="note-text">These recommendations support clinical decisions. They are not a diagnosis and do not decide whether a child gets AAC.</p>
+     <div class="btns"><button class="btn primary" id="aaSave">Save assessment</button><button class="btn" id="aaPrint">🖨️ Print report</button><button class="btn" id="aaGoals">Create the first goals</button><button class="btn" id="aaClose">Close</button></div></div>`;
+  const read=()=>{ const d={}; [...AA.physical,...AA.sensory,...AA.env].forEach(([k])=>{ const x=$(`#asResult input[name="aa_${k}"]:checked`); d[k]=x?+x.value:null; });
+    ['movements','devices'].forEach(k=>d[k]=$$(`#asResult input[name="aa_${k}"]:checked`).map(x=>x.value)); ['positioning','sensory','settingsNote','barriers'].forEach(k=>d[k]=$('#aa_'+k).value.trim());
+    d.recs={}; AA.recs.forEach(([k])=>d.recs[k]=$('#aar_'+k).value.trim()); d.summary_text=$('#aa_summary').value.trim(); return d; };
+  $('#aaDraft').onclick=()=>{ const d=read(), R=aaDraft(d); AA.recs.forEach(([k])=>{ $('#aar_'+k).value=R[k]||''; }); toast('Drafted. Please read and edit each one.'); };
+  $('#aaProf').onclick=()=>asProfile();
+  $('#aaClose').onclick=asClose;
+  $('#aaSave').onclick=async e=>{ const d=read(); if(!Object.values(d.recs).some(Boolean)){ toast('Draft or write the recommendations first'); return; } e.target.disabled=true;
+    d.summary=[d.recs.access?'Access: '+d.recs.access.split('.')[0]+'.':'', d.recs.mode?'Mode: '+d.recs.mode.split('.')[0]+'.':''].filter(Boolean);
+    await asApi().save('aac',d); toast('AAC assessment saved'); e.target.disabled=false; asRecs=await asApi().load(); };
+  $('#aaPrint').onclick=()=>aaPrint(read());
+  $('#aaGoals').onclick=async()=>{ const lines=$('#aar_goals').value.split('\n').map(x=>x.replace(/^[•\-\*]\s*/,'').trim()).filter(Boolean).slice(0,5); if(!lines.length){ toast('Write the first goals first'); return; }
+    for(const l of lines){ const t=GL_TPL.find(x=>x[1]===l); await glApi().saveGoal(t?{title:t[1],area:t[0],words:t[2].split(',').map(s=>s.trim()),context:t[3],criterion:t[4]}:{title:l,area:'request',words:[]}); }
+    toast(`${lines.length} goal${lines.length>1?'s':''} added to Goals`); };
+}
+function aaPrint(d){ const who=asApi().who(), pf=(latest('profile')||{}).data||{}, R=d.recs||{};
+  const opt=(arr,k)=>{ const x=arr.find(a=>a[0]===k); return x&&d[k]!=null?x[2][d[k]]:'–'; };
+  const acts=['touch','gaze','switch','vision','motor'].map(id=>[AS_DOMAINS.find(x=>x[0]===id)[2],latest(id)]).filter(x=>x[1]);
+  const html=`<div class="aa-print"><h1>AAC assessment${who.name?' · '+esc(who.name):''}</h1><p class="muted">${fmtDay(new Date().toISOString())} · Khuluma · These findings support clinical decisions; they are not a diagnosis.</p>
+    <h2>Communication</h2><p>${esc((pf.summary||[]).join(' ')||'Communication profile not completed.')}</p>
+    <h2>Physical access</h2><div class="grid2">${AA.physical.map(([k,n])=>`<p><b>${esc(n)}:</b> ${esc(opt(AA.physical,k))}</p>`).join('')}</div>
+    <p><b>Reliable movements:</b> ${esc((d.movements||[]).join(', ')||'–')}</p>${d.positioning?`<p><b>Positioning:</b> ${esc(d.positioning)}</p>`:''}
+    ${acts.length?`<p><b>Access activities:</b></p><ul>${acts.map(([n,r])=>`<li>${esc(n)} (${fmtDay(r.created_at)}): ${esc(((r.data.summary)||[]).join(' '))}</li>`).join('')}</ul>`:''}
+    <h2>Senses</h2><div class="grid2">${AA.sensory.map(([k,n])=>`<p><b>${esc(n)}:</b> ${esc(opt(AA.sensory,k))}</p>`).join('')}</div>${d.sensory?`<p>${esc(d.sensory)}</p>`:''}
+    <h2>Environment</h2><p><b>Internet:</b> ${esc(opt(AA.env,'internet'))} · <b>Devices:</b> ${esc((d.devices||[]).join(', ')||'–')}</p>${d.settingsNote?`<p>${esc(d.settingsNote)}</p>`:''}${d.barriers?`<p><b>Barriers:</b> ${esc(d.barriers)}</p>`:''}
+    <h2>Recommendations</h2>${AA.recs.map(([k,n])=>R[k]?`<p><b>${esc(n)}:</b> ${esc(R[k]).replace(/\n/g,'<br>')}</p>`:'').join('')}
+    ${d.summary_text?`<h2>Summary and next review</h2><p>${esc(d.summary_text)}</p>`:''}</div>`;
+  let st=$('#pageSize'); if(!st){ st=document.createElement('style'); st.id='pageSize'; document.head.appendChild(st); } st.textContent='@page{size:A4 portrait;margin:14mm}';
+  $('#printArea').innerHTML=html; document.body.classList.add('printing');
+  const done=()=>{ document.body.classList.remove('printing'); $('#printArea').innerHTML=''; removeEventListener('afterprint',done); }; addEventListener('afterprint',done);
+  setTimeout(()=>{ try{ window.print(); }catch(e){ toast('Printing is not available here.'); } setTimeout(done,1500); },150); }
+function renderFullCard(){ const l=latest('aac'), el=$('#asFullCard'); if(!el) return;
+  el.innerHTML=`<div><p class="eyebrow">Full AAC assessment</p><h2>🧩 Communication, access, senses and environment</h2><p class="note-text" style="margin:4px 0 0">${l?`Last saved ${fmtDay(l.created_at)}${l.author_name?' by '+esc(l.author_name):''}. `:''}Brings the profile and the activities below together into recommendations you edit, print, and turn into first goals.</p></div>
+    <div class="btns"><button class="btn primary" id="asFullGo">${l?'Open':'Start'}</button></div>`;
+  $('#asFullGo').onclick=asFull; }
 
 window.KHULUMA_CONFIG={"supabaseUrl": "https://nqwjfinmgpnpzqrtzzss.supabase.co", "supabaseAnonKey": "sb_publishable_yWGsWqBJdyRLDxQRCn-X6A_IWmAAaA8", "siteUrl": "https://www.getkhuluma.com/app/", "pay": "paystack", "payFn": "hyper-responder"};
 // ---------- accounts & sync (Supabase) ----------
