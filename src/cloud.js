@@ -48,6 +48,9 @@ let recovering=/type=recovery/.test(location.hash+location.search);   // opened 
 async function start(){
   try{ await loadLib(); }catch(e){ setSync('Offline: changes stay on this device'); return; }   // offline: the board still works
   sb=window.supabase.createClient(CFG.supabaseUrl,CFG.supabaseAnonKey,{auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:true,storageKey:'khuluma.auth'}});
+  { const si=sb.auth.signInWithPassword.bind(sb.auth), su=sb.auth.signUp.bind(sb.auth);   // keep the typed password in memory just long enough to open the person's keys
+    sb.auth.signInWithPassword=async a=>{ const r=await si(a); if(!r.error) pendingPw=a.password; return r; };
+    sb.auth.signUp=async a=>{ const r=await su(a); if(!r.error&&r.data&&r.data.session) pendingPw=a.password; return r; }; }
   sb.auth.onAuthStateChange((ev,s)=>{ session=s;
     if(ev==='PASSWORD_RECOVERY'){ recovering=true; showAuth('recover'); }
     if(ev==='SIGNED_OUT'){ const was=!!profile; profile=null; kids=[]; A.setRole(''); renderAccount();
@@ -106,6 +109,7 @@ async function loadMe(){
     const m=await sb.from('child_members').select('child_id,role,children(display_name)').eq('user_id',uid);
     if(!m.error) kids=(m.data||[]).map(r=>({id:r.child_id,role:r.role,name:(r.children||{}).display_name||'Child',has_therapist:true,licence:{state:'active'}})).sort((a,b)=>a.name.localeCompare(b.name)); }
   LS.set('khuluma.cloud.kids',kids);
+  if(pendingPw){ const pw=pendingPw; pendingPw=''; try{ await V.setup(pw); }catch(e){} }
   await loadOrgs();
 }
 if(!kids.length) kids=LS.get('khuluma.cloud.kids',[]);   // offline: remember whose board this is
@@ -144,15 +148,144 @@ async function goPhotos(){ try{ toast('Opening the secure Paystack payment page�
 window.khulumaPhotoFull=()=>{ $('#settings').hidden=true; $('#editor').hidden=true; $('#sceneEd').hidden=true; showAuth('photos'); };
 window.khulumaPhotoInfo=()=>photoInfo;
 
+// ---------- privacy: the family key (end-to-end) ----------
+// Private notes (assessments, goals, observations) and shared photos/recordings are scrambled on the device with the
+// child's family key (AES-GCM) before upload. Each team member's copy of the family key is locked with their own key
+// pair (ECDH P-256); their private key is locked with their password (PBKDF2) and kept on each device.
+// Khuluma's server only ever holds unreadable text. If privacy.sql has not been run, everything works as before.
+let pendingPw='';
+const V=(()=>{
+  const C=crypto.subtle, te=new TextEncoder(), td=new TextDecoder(), mem={}, fk={}, inf={}, shared={}, idc={};
+  const b64=u=>{ const a=new Uint8Array(u); let s=''; for(let i=0;i<a.length;i+=8192) s+=String.fromCharCode.apply(null,a.subarray(i,i+8192)); return btoa(s); };
+  const unb64=s=>Uint8Array.from(atob(s),c=>c.charCodeAt(0));
+  const rnd=n=>crypto.getRandomValues(new Uint8Array(n));
+  const cat=(...p)=>{ const o=new Uint8Array(p.reduce((n,x)=>n+x.length,0)); let i=0; p.forEach(x=>{ o.set(x,i); i+=x.length; }); return o; };
+  // little key store of our own (separate from the board's media store)
+  let dbp=null; const D=()=>dbp||(dbp=new Promise(res=>{ try{ const r=indexedDB.open('khuluma-vault',1); r.onupgradeneeded=()=>r.result.createObjectStore('k'); r.onsuccess=()=>res(r.result); r.onerror=()=>res(null); }catch(e){ res(null); } }));
+  const tx=(mode,fn)=>D().then(d=>new Promise(res=>{ if(!d) return res(undefined); try{ const t=d.transaction('k',mode), q=fn(t.objectStore('k')); t.oncomplete=()=>res(q&&q.result); t.onerror=()=>res(undefined); }catch(e){ res(undefined); } }));
+  const iget=async k=>{ const v=await tx('readonly',s=>s.get(k)); return v===undefined?mem[k]:v; };
+  const iput=async(k,v)=>{ mem[k]=v; await tx('readwrite',s=>s.put(v,k)); };
+  const idel=async k=>{ delete mem[k]; await tx('readwrite',s=>s.delete(k)); };
+  const pubOnly=j=>({kty:j.kty,crv:j.crv,x:j.x,y:j.y});
+  const fpr=async j=>[...new Uint8Array(await C.digest('SHA-256',te.encode(j.x+'.'+j.y)))].slice(0,8).map(b=>b.toString(16).padStart(2,'0')).join('');
+  const ECDH={name:'ECDH',namedCurve:'P-256'};
+  // ---- the person's key pair ----
+  async function lockPriv(pk,pw){ const s=rnd(16), i=rnd(12), n=310000;
+    const base=await C.importKey('raw',te.encode(pw),'PBKDF2',false,['deriveKey']);
+    const k=await C.deriveKey({name:'PBKDF2',salt:s,iterations:n,hash:'SHA-256'},base,{name:'AES-GCM',length:256},false,['encrypt']);
+    return {v:1,s:b64(s),i:b64(i),n,c:b64(await C.encrypt({name:'AES-GCM',iv:i},k,pk))}; }
+  async function openPriv(box,pw){
+    const base=await C.importKey('raw',te.encode(pw),'PBKDF2',false,['deriveKey']);
+    const k=await C.deriveKey({name:'PBKDF2',salt:unb64(box.s),iterations:box.n,hash:'SHA-256'},base,{name:'AES-GCM',length:256},false,['decrypt']);
+    const pk=await C.decrypt({name:'AES-GCM',iv:unb64(box.i)},k,unb64(box.c));
+    return C.importKey('pkcs8',pk,ECDH,false,['deriveKey']); }
+  async function identity(){ const uid=session&&session.user&&session.user.id; if(!uid) return null; return idc[uid]||(idc[uid]=await iget('id.'+uid))||null; }
+  async function saveId(priv,pub){ const uid=session.user.id, v={priv,pub:pubOnly(pub),fpr:await fpr(pub)}; idc[uid]=v; await iput('id.'+uid,v); return v; }
+  async function newPair(pw){ const kp=await C.generateKey(ECDH,true,['deriveKey']);
+    const pub=pubOnly(await C.exportKey('jwk',kp.publicKey)), pk=await C.exportKey('pkcs8',kp.privateKey);
+    const w=await sb.rpc('set_my_keys',{pub,box:await lockPriv(pk,pw)}); if(w.error) return null;
+    return saveId(await C.importKey('pkcs8',pk,ECDH,false,['deriveKey']),pub); }
+  // after the password was typed: open this person's key pair on this device, or make one
+  async function setup(pw){ if(!sb||!session) return false;
+    const r=await sb.rpc('my_keys'); if(r.error) return false;                        // privacy.sql not run yet
+    const k=r.data||{}, have=await identity();
+    if(k.pub&&have&&have.fpr===await fpr(k.pub)) return true;
+    if(k.pub&&k.box&&pw){ try{ await saveId(await openPriv(k.box,pw),k.pub); await shareAll(); return true; }catch(e){} }   // fails only if the password changed elsewhere
+    if(!pw) return false;
+    if(!(await newPair(pw))) return false; Object.keys(shared).forEach(c=>delete shared[c]); await shareAll(); return true; }
+  // the password changed: make a new key pair and re-lock this device's family keys for it
+  async function rotate(pw){ if(!sb||!session) return; const r=await sb.rpc('my_keys'); if(r.error) return;
+    const me=await newPair(pw); if(!me) return;
+    for(const k of kids){ const raw=await iget('fk.'+k.id); if(raw) await sb.rpc('put_child_key',{cid:k.id,uid:session.user.id,box:await wrap(raw,me.pub)}); } }
+  async function wrap(raw,pubJwk){ const pub=await C.importKey('jwk',{...pubOnly(pubJwk),ext:true},ECDH,false,[]);
+    const e=await C.generateKey(ECDH,true,['deriveKey']), iv=rnd(12);
+    const k=await C.deriveKey({name:'ECDH',public:pub},e.privateKey,{name:'AES-GCM',length:256},false,['encrypt']);
+    return {v:1,e:pubOnly(await C.exportKey('jwk',e.publicKey)),i:b64(iv),c:b64(await C.encrypt({name:'AES-GCM',iv},k,raw)),for:await fpr(pubJwk)}; }
+  async function unwrap(box,priv){ const ep=await C.importKey('jwk',{...box.e,ext:true},ECDH,false,[]);
+    const k=await C.deriveKey({name:'ECDH',public:ep},priv,{name:'AES-GCM',length:256},false,['decrypt']);
+    return new Uint8Array(await C.decrypt({name:'AES-GCM',iv:unb64(box.i)},k,unb64(box.c))); }
+  // ---- the family key ----
+  const aes=raw=>C.importKey('raw',raw,'AES-GCM',false,['encrypt','decrypt']);
+  async function encB(raw,bytes){ const iv=rnd(12); return cat(iv,new Uint8Array(await C.encrypt({name:'AES-GCM',iv},await aes(raw),bytes))); }
+  async function decB(raw,buf){ const a=new Uint8Array(buf); return new Uint8Array(await C.decrypt({name:'AES-GCM',iv:a.subarray(0,12)},await aes(raw),a.subarray(12))); }
+  const CHECK='khuluma-family-key';
+  const makeCheck=async raw=>'k1:'+b64(await encB(raw,te.encode(CHECK)));
+  const okCheck=async(raw,chk)=>{ try{ return td.decode(await decB(raw,unb64(chk.slice(3))))===CHECK; }catch(e){ return false; } };
+  // privacy facts for a child: null when privacy.sql has not been run (then nothing is scrambled)
+  async function info(cid,fresh){ if(!cid) return null; const c=inf[cid]; if(c&&!fresh&&Date.now()-c.t<60000) return c.v;
+    if(!sb||!session||!online) return c?c.v:LS.get('khuluma.priv.'+cid,null);
+    try{ const r=await sb.rpc('child_privacy',{cid}); const v=r.error?null:r.data; inf[cid]={v,t:Date.now()}; LS.set('khuluma.priv.'+cid,v); return v; }catch(e){ return c?c.v:null; } }
+  async function key(cid,create){ if(!cid) return null; if(fk[cid]) return fk[cid];
+    const i=await info(cid); if(!i) return null;
+    let raw=await iget('fk.'+cid);
+    if(raw&&i.key_check&&!(await okCheck(raw,i.key_check))) raw=null;              // a new family code was started
+    if(!raw&&i.key_check&&sb&&session&&online){ const me=await identity();
+      if(me){ const r=await sb.from('child_keys').select('box').eq('child_id',cid).eq('user_id',session.user.id).maybeSingle();
+        const b=r.data&&r.data.box; if(b&&b.for===me.fpr){ try{ const x=await unwrap(b,me.priv); if(await okCheck(x,i.key_check)) raw=x; }catch(e){} } } }
+    if(!raw&&!i.key_check&&create&&sb&&session&&online){ const x=rnd(16), chk=await makeCheck(x);
+      const s=await sb.rpc('set_key_check',{cid,chk}); if(s.error) return null;
+      if(s.data){ raw=x; i.key_check=chk; LS.set('khuluma.priv.'+cid,i); } else { delete inf[cid]; return key(cid,false); } }
+    if(!raw) return null;
+    await iput('fk.'+cid,raw); fk[cid]=raw; if(!shared[cid]){ shared[cid]=1; shareTeam(cid).catch(()=>{}); }
+    return raw; }
+  // give every team member who has a key pair their own copy of the family key
+  async function shareTeam(cid){ const raw=fk[cid]; if(!raw||!sb||!session) return; const t=await sb.rpc('team_keys',{cid}); if(t.error) return;
+    for(const m of t.data||[]){ if(!m.pub_key) continue; if(m.box_for===await fpr(m.pub_key)) continue;
+      await sb.rpc('put_child_key',{cid,uid:m.user_id,box:await wrap(raw,m.pub_key)}); } }
+  async function shareAll(){ for(const k of kids){ delete fk[k.id]; delete shared[k.id]; await key(k.id,false).catch(()=>null); } }
+  // ---- what the rest of the app uses ----
+  class Locked extends Error{ constructor(){ super('locked'); this.locked=true; } }
+  async function seal(cid,obj){ const i=await info(cid); if(!i) return undefined;     // privacy.sql not run: store as before
+    const raw=await key(cid,true); if(!raw) throw new Locked();
+    return 'k1:'+b64(await encB(raw,te.encode(JSON.stringify(obj)))); }
+  async function open(cid,s){ const raw=await key(cid,false); if(!raw) return null;
+    try{ return JSON.parse(td.decode(await decB(raw,unb64(String(s).slice(3))))); }catch(e){ return null; } }
+  const MAGIC=te.encode('KHE1');
+  const isSealed=a=>a.length>4&&MAGIC.every((b,i)=>a[i]===b);
+  async function sealBlob(cid,blob){ const raw=await key(cid,true); if(!raw) return null;
+    const t=te.encode(blob.type||''), body=cat(new Uint8Array([t.length]),t,new Uint8Array(await blob.arrayBuffer()));
+    return new Blob([cat(MAGIC,await encB(raw,body))],{type:'application/octet-stream'}); }
+  async function openBlob(cid,blob){ const a=new Uint8Array(await blob.arrayBuffer()); if(!isSealed(a)) return blob;
+    const raw=await key(cid,false); if(!raw) return null;
+    try{ const b=await decB(raw,a.subarray(4)), n=b[0]; return new Blob([b.subarray(1+n)],{type:td.decode(b.subarray(1,1+n))}); }catch(e){ return null; } }
+  // family code: the family key written as 26 letters and digits (Crockford base32), in groups of four
+  const AL='0123456789ABCDEFGHJKMNPQRSTVWXYZ';
+  function toCode(raw){ let bits='',out=''; raw.forEach(b=>bits+=b.toString(2).padStart(8,'0')); bits=bits.padEnd(130,'0');
+    for(let i=0;i<130;i+=5) out+=AL[parseInt(bits.slice(i,i+5),2)]; return out.match(/.{1,4}/g).join('-'); }
+  function fromCode(s){ s=String(s).toUpperCase().replace(/[^0-9A-Z]/g,'').replace(/O/g,'0').replace(/[IL]/g,'1'); if(s.length!==26) return null;
+    let bits=''; for(const ch of s){ const v=AL.indexOf(ch); if(v<0) return null; bits+=v.toString(2).padStart(5,'0'); }
+    const raw=new Uint8Array(16); for(let i=0;i<16;i++) raw[i]=parseInt(bits.slice(i*8,i*8+8),2); return raw; }
+  async function useCode(cid,code){ const raw=fromCode(code), i=await info(cid,true); if(!raw||!i||!i.key_check||!(await okCheck(raw,i.key_check))) return false;
+    await iput('fk.'+cid,raw); fk[cid]=raw; delete shared[cid]; shareTeam(cid).catch(()=>{}); return true; }
+  async function code(cid){ const raw=await key(cid,false); return raw?toCode(raw):''; }
+  async function resetKey(cid){ const x=rnd(16), chk=await makeCheck(x); const r=await sb.rpc('reset_child_key',{cid,chk}); if(r.error) throw r.error;
+    await iput('fk.'+cid,x); fk[cid]=x; delete inf[cid]; delete shared[cid]; await shareTeam(cid); return toCode(x); }
+  async function forget(){ for(const k of Object.keys(mem)) delete mem[k]; Object.keys(fk).forEach(k=>delete fk[k]); Object.keys(idc).forEach(k=>delete idc[k]);
+    await D().then(d=>{ if(d){ d.close(); } }); dbp=null; try{ indexedDB.deleteDatabase('khuluma-vault'); }catch(e){} }
+  return {setup,rotate,info,key,seal,open,sealBlob,openBlob,code,useCode,resetKey,forget,identity,shareAll,locked:0,Locked};
+})();
+window.khulumaVault={ note(el){ el=typeof el==='string'?$(el):el; if(!el||!V.locked) return;
+  const d=document.createElement('div'); d.className='card vault-note'; d.innerHTML=`<p class="note-text" style="margin:0">🔒 ${V.locked} private note${V.locked===1?' is':'s are'} locked on this device. <button class="linkbtn" data-vunlock>Unlock private notes</button></p>`;
+  el.prepend(d); d.querySelector('[data-vunlock]').onclick=()=>{ A.closeAll&&A.closeAll(); showAuth('unlock'); }; } };
+// notes saved before the privacy update are scrambled in place the first time someone with the family key opens them
+async function sealOld(cid,rows){ if(!rows.length) return; try{ if(!(await V.info(cid))||!(await V.key(cid,true))) return;
+  for(const [kind,rid,obj] of rows){ const sealed=await V.seal(cid,obj); if(sealed) await sb.rpc('seal_old',{kind,rid,sealed}); } }catch(e){} }
+const sealRow=async(cid,obj)=>{ try{ return await V.seal(cid,obj); }catch(e){ if(e&&e.locked){ toast('Saved on this device only. Unlock private notes to share it with the team.'); return null; } throw e; } };
+
 // ---------- Khuluma Assess: results per child (cloud when signed in, this device otherwise) ----------
 window.khulumaAssess={
   async load(){ const k=kid(), key='khuluma.assess.'+((k&&k.id)||'local'), local=LS.get(key,[]);
     if(!sb||!session||!k||!k.id) return local;
     try{ const r=await sb.from('assessments').select('id,domain,data,created_at,author_name').eq('child_id',k.id).order('created_at',{ascending:false}).limit(200);
-      if(r.error) return local; return (r.data||[]).concat(local.filter(x=>x.pending)); }catch(e){ return local; } },
+      if(r.error) return local; V.locked=0; const out=[];
+      const old=[];
+      for(const x of r.data||[]){ if(x.data&&x.data.enc){ const d=await V.open(k.id,x.data.enc); if(!d){ V.locked++; continue; } x.data=d; } else old.push(['assessment',x.id,x.data]); out.push(x); }
+      sealOld(k.id,old);
+      return out.concat(local.filter(x=>x.pending)); }catch(e){ return local; } },
   async save(domain,data){ const k=kid(), key='khuluma.assess.'+((k&&k.id)||'local');
     const rec={id:'l'+Date.now(),domain,data,created_at:new Date().toISOString(),author_name:(profile&&profile.full_name)||''};
-    if(sb&&session&&k&&k.id){ try{ const r=await sb.from('assessments').insert({child_id:k.id,domain,data,author_name:rec.author_name}).select('id').single(); if(!r.error){ rec.id=r.data.id; return rec; }
+    if(sb&&session&&k&&k.id){ try{ const sealed=await sealRow(k.id,data); if(sealed===null) throw 0;
+        const r=await sb.from('assessments').insert({child_id:k.id,domain,data:sealed?{enc:sealed}:data,author_name:rec.author_name}).select('id').single(); if(!r.error){ rec.id=r.data.id; return rec; }
         if(/relation|does not exist/i.test(r.error.message)) toast('Saved on this device. Ask the admin to run assess.sql so results reach the team.'); else toast(r.error.message); }catch(e){} rec.pending=true; }
     const list=LS.get(key,[]); list.unshift(rec); LS.set(key,list.slice(0,100)); return rec; },
   async remove(id){ const k=kid(), key='khuluma.assess.'+((k&&k.id)||'local');
@@ -172,14 +305,23 @@ window.khulumaGoals=(()=>{
     async load(){ if(!cloudOK()) return local();
       try{ const g=await sb.from('goals').select('*').eq('child_id',kid().id).order('created_at',{ascending:false});
         const o=await sb.from('observations').select('*').eq('child_id',kid().id).order('observed_on',{ascending:false}).limit(1000);
-        if(g.error||o.error){ fail(g.error||o.error); return local(); } return {goals:g.data||[],obs:o.data||[],cloud:true}; }catch(e){ return local(); } },
+        if(g.error||o.error){ fail(g.error||o.error); return local(); }
+        V.locked=0; const cid=kid().id, goals=[], obs=[];
+        const old=[];
+        for(const x of g.data||[]){ if(x.enc){ const d=await V.open(cid,x.enc); if(!d){ V.locked++; continue; } Object.assign(x,d); } else old.push(['goal',x.id,{title:x.title,area:x.area,words:x.words,context:x.context,criterion:x.criterion,baseline:x.baseline}]); goals.push(x); }
+        for(const x of o.data||[]){ if(x.enc){ const d=await V.open(cid,x.enc); if(!d){ V.locked++; continue; } Object.assign(x,d); } else old.push(['observation',x.id,{place:x.place,note:x.note}]); obs.push(x); }
+        sealOld(cid,old);
+        return {goals,obs,cloud:true}; }catch(e){ return local(); } },
     async saveGoal(g){ const row={title:g.title,area:g.area,words:g.words||[],context:g.context||'',criterion:g.criterion||'',baseline:g.baseline||'',status:g.status||'active'};
-      if(cloudOK()){ const r=g.id&&String(g.id)[0]!=='l'?await sb.from('goals').update({...row,updated_at:new Date().toISOString()}).eq('id',g.id):await sb.from('goals').insert({...row,child_id:kid().id,author_name:me().author_name});
-        if(!r.error) return true; fail(r.error); }
+      if(cloudOK()){ const sealed=await sealRow(kid().id,{title:row.title,area:row.area,words:row.words,context:row.context,criterion:row.criterion,baseline:row.baseline});
+        if(sealed!==null){ const put=sealed?{title:'🔒',area:null,words:[],context:'',criterion:'',baseline:'',status:row.status,enc:sealed}:row;
+          const r=g.id&&String(g.id)[0]!=='l'?await sb.from('goals').update({...put,updated_at:new Date().toISOString()}).eq('id',g.id):await sb.from('goals').insert({...put,child_id:kid().id,author_name:me().author_name});
+          if(!r.error) return true; fail(r.error); } }
       const d=local(); if(g.id){ const i=d.goals.findIndex(x=>x.id===g.id); if(i>=0) d.goals[i]={...d.goals[i],...row}; } else d.goals.unshift({...row,id:'l'+Date.now(),created_at:new Date().toISOString(),author_name:me().author_name}); setLocal(d); return true; },
     async removeGoal(id){ if(cloudOK()&&String(id)[0]!=='l'){ const r=await sb.from('goals').delete().eq('id',id); return !r.error; } const d=local(); d.goals=d.goals.filter(x=>x.id!==id); d.obs=d.obs.filter(x=>x.goal_id!==id); setLocal(d); return true; },
     async addObs(o){ const row={goal_id:o.goal_id,level:o.level,place:o.place||'',note:o.note||'',observed_on:o.observed_on||new Date().toISOString().slice(0,10),...me()};
-      if(cloudOK()&&String(o.goal_id)[0]!=='l'){ const r=await sb.from('observations').insert({...row,child_id:kid().id}); if(!r.error) return true; fail(r.error); }
+      if(cloudOK()&&String(o.goal_id)[0]!=='l'){ const sealed=await sealRow(kid().id,{place:row.place,note:row.note});
+        if(sealed!==null){ const r=await sb.from('observations').insert({...row,...(sealed?{place:'',note:'',enc:sealed}:{}),child_id:kid().id}); if(!r.error) return true; fail(r.error); } }
       const d=local(); d.obs.unshift({...row,id:'l'+Date.now(),created_at:new Date().toISOString()}); setLocal(d); return true; },
     async removeObs(id){ if(cloudOK()&&String(id)[0]!=='l'){ const r=await sb.from('observations').delete().eq('id',id); return !r.error; } const d=local(); d.obs=d.obs.filter(x=>x.id!==id); setLocal(d); return true; },
     who(){ const k=kid()||{}; return {name:k.name||'',role:k.role||'',therapist:!session||!!(profile&&profile.role==='therapist'&&k.role!=='parent'),signedIn:!!session}; }
@@ -293,15 +435,24 @@ function mediaKeys(d){ const s=new Set();
   (d.custom||[]).forEach(c=>{ c.img&&s.add(c.img); Object.values(c.audioL||{}).forEach(a=>a&&s.add(a)); });
   (d.scenes||[]).forEach(x=>{ x.img&&s.add(x.img); }); return [...s]; }
 
+// photos and recordings leave the device only when a parent switched sharing on, and then scrambled with the family key.
+// Older children (share_media not set yet) keep sharing as before until a parent chooses.
+async function mediaShared(cid){ const i=await V.info(cid||childId); return !i?true:i.share_media!==false; }
 async function uploadMedia(){
+  if(!(await mediaShared())) return; const i=await V.info(childId);
   for(const k of A.usedMedia()){ if(st.up[k]) continue; const blob=await A.idb.get(k); if(!blob) continue;
-    const r=await sb.storage.from('media').upload(childId+'/'+k,blob,{upsert:true,contentType:blob.type||(k.startsWith('aud-')?'audio/mp4':'image/jpeg')});
+    let body=blob; if(i){ body=await V.sealBlob(childId,blob); if(!body){ setSync('Photos wait until private notes are unlocked on this device'); return; } }
+    const r=await sb.storage.from('media').upload(childId+'/'+k,body,{upsert:true,contentType:i?'application/octet-stream':(blob.type||(k.startsWith('aud-')?'audio/mp4':'image/jpeg'))});
     if(r.error&&!/exists|Duplicate/i.test(r.error.message||'')) throw r.error; st.up[k]=1; saveSt(); } }
 
 async function downloadMedia(d){
   for(const k of mediaKeys(d)){ if(await A.idb.get(k)) { st.up[k]=1; continue; }
-    const r=await sb.storage.from('media').download(childId+'/'+k); if(r.data){ await A.idb.put(k,r.data); st.up[k]=1; } }
+    const r=await sb.storage.from('media').download(childId+'/'+k); if(r.data){ const b=await V.openBlob(childId,r.data); if(b){ await A.idb.put(k,b); st.up[k]=1; } } }
   saveSt(); }
+// a parent switched sharing off: remove the copies stored online (the device keeps its own)
+async function removeOnlineMedia(cid){ const l=await sb.storage.from('media').list(cid,{limit:1000}); const f=(l.data||[]).map(x=>cid+'/'+x.name);
+  for(let i=0;i<f.length;i+=100){ const r=await sb.storage.from('media').remove(f.slice(i,i+100)); if(r.error) throw r.error; }
+  if(cid===childId){ st.up={}; saveSt(); } return f.length; }
 
 async function push(){
   if(!sb||!session||!childId||pushing||!online) return;
@@ -352,6 +503,7 @@ function planCards(sel){ const m=plansNow().find(x=>x.period==='month');
 function showAuth(screen,opts){ $('#auth').hidden=false; window.khulumaAuthReady&&khulumaAuthReady(); document.documentElement.classList.add('auth-open'); renderAuth(screen,opts||{}); }
 function hideAuth(){ $('#auth').hidden=true; window.khulumaAuthReady&&khulumaAuthReady(); document.documentElement.classList.remove('auth-open'); }
 const brand=`<div class="brand"><span class="bubble-logo">K</span><b>Khuluma</b></div>`;
+const surnameLike=n=>n.trim().split(/\s+/).length>1&&n.trim().split(/\s+/).every(w=>/^[A-ZÀ-Ý][a-zà-ÿ'’-]{2,}$/.test(w));   // “Lerato Mokoena”, not “Baby T”
 const friendly=m=>{ m=String(m&&m.message||m||'');
   if(/Invalid login/i.test(m)) return 'That email or password is not right.';
   if(/not confirmed/i.test(m)) return 'Confirm your email first: open the link we emailed you, then sign in.';
@@ -405,25 +557,26 @@ async function renderAuth(screen,o={}){
       <p class="note-text" style="margin:0">Choose your plan. The first ${days} days are free; your plan starts after that. You can change or cancel before the trial ends.</p>
       ${planCards(sel)}
       <p class="note-text" style="margin:10px 0 0"><b>${days} days free, then ${esc(pName(sel))}${(plansNow().find(x=>x.id===sel)||{}).period==='lifetime'?' once-off':(plansNow().find(x=>x.id===sel)||{}).period==='year'?' a year':' a month'}.</b></p>
-      ${fld('aName','Your full name','text','autocomplete="name"')}${fld('aEmail','Email','email','autocomplete="email" inputmode="email"')}${fld('aPass','Password (at least 8 characters)','password','autocomplete="new-password"')}
+      ${fld('aName','Your first name (optional, shown to your child’s team)','text','autocomplete="given-name"')}${fld('aEmail','Email','email','autocomplete="email" inputmode="email"')}${fld('aPass','Password (at least 8 characters)','password','autocomplete="new-password"')}
+      <p class="note-text" style="margin:6px 0 0">Your password also locks your child’s private notes, so only your team can read them. <a href="/privacy/" target="_blank" rel="noopener">Privacy notice</a></p>
       ${err}<div class="btns" style="margin-top:12px"><button class="btn primary" id="aGo">Create account</button><button class="linkbtn" id="aBack">Back</button></div></div>`;
     LS.set('khuluma.cloud.plan',sel);
     body.querySelectorAll('[data-plan]').forEach(b=>b.onclick=()=>{ const keep={n:val('aName'),e:val('aEmail'),p:$('#aPass').value}; renderAuth('signupParent',{plan:b.dataset.plan}).then(()=>{ $('#aName').value=keep.n; $('#aEmail').value=keep.e; $('#aPass').value=keep.p; }); });
     $('#aBack').onclick=()=>renderAuth('welcome');
-    $('#aGo').onclick=async e=>{ if(!val('aName')) return setErr('Type your name.'); if($('#aPass').value.length<8) return setErr('Use a password of at least 8 characters.');
+    $('#aGo').onclick=async e=>{ if($('#aPass').value.length<8) return setErr('Use a password of at least 8 characters.');
       busy(e.target,true); const r=await sb.auth.signUp({email:val('aEmail'),password:$('#aPass').value,options:{emailRedirectTo:SITE,data:{full_name:val('aName'),role:'parent'}}}); busy(e.target,false);
       if(r.error) return setErr(r.error); LS.set('khuluma.cloud.newParent',true);
       if(r.data.session){ session=r.data.session; await afterSignIn(); } else renderAuth('checkEmail',{email:val('aEmail')}); };
   }
   if(screen==='addChild'){
     body.innerHTML=`${brand}<div class="card"><h1 style="font-size:1.4rem;margin:0 0 4px">Who will use Khuluma?</h1>
-      <p class="note-text" style="margin:0">Use your child’s first name or nickname only.</p>
-      ${fld('aKid','Child’s first name or nickname','text','maxlength="60"')}
-      <label class="chk"><input type="checkbox" id="aConsent"><span>I am this child’s parent or legal guardian. I agree that Khuluma may store the board, photos, recordings and how the board is used, to support my child’s communication.</span></label>
+      <p class="note-text" style="margin:0">Use a first name or nickname only: no surname, birthday or ID number. Khuluma never needs them.</p>
+      ${fld('aKid','Child’s first name or nickname','text','maxlength="24" autocomplete="off"')}
+      <label class="chk"><input type="checkbox" id="aConsent"><span>I am this child’s parent or legal guardian. I agree that Khuluma may store the board and how it is used, to support my child’s communication. Photos and recordings stay on this device unless I choose to share them. <a href="/privacy/" target="_blank" rel="noopener">Privacy notice</a></span></label>
       ${err}<div class="btns" style="margin-top:12px"><button class="btn primary" id="aGo">Continue</button></div>
       <p class="note-text" style="margin:14px 0 0">Work at a school or practice? <button class="linkbtn" id="aOrg">Join it with your code instead</button></p></div>`;
     $('#aOrg').onclick=()=>{ hideAuth(); A.openSettings('account'); setTimeout(()=>{ const i=$('#orgJoinCode'); if(i){ i.scrollIntoView({block:'center'}); i.focus(); } },400); };
-    $('#aGo').onclick=async e=>{ const n=val('aKid'); if(!n) return setErr('Type your child’s name.'); if(!$('#aConsent').checked) return setErr('Please tick the consent box first.');
+    $('#aGo').onclick=async e=>{ const n=val('aKid'); if(!n) return setErr('Type your child’s name.'); if(surnameLike(n)&&e.target.dataset.ok!=='1'){ e.target.dataset.ok='1'; return setErr('That looks like it includes a surname. Use a first name or nickname only, or tap Continue again to keep it.'); } if(!$('#aConsent').checked) return setErr('Please tick the consent box first.');
       busy(e.target,true); const r=await sb.from('children').insert({display_name:n}).select('id').single(); busy(e.target,false);
       if(r.error) return setErr(r.error); LS.del('khuluma.cloud.newParent'); LS.set('khuluma.cloud.childDevice',true);
       const plan=LS.get('khuluma.cloud.plan','family_month'), life=(plansNow().find(p=>p.id===plan)||{}).period==='lifetime';
@@ -540,7 +693,29 @@ async function renderAuth(screen,o={}){
     body.innerHTML=`${brand}<div class="card"><h1 style="font-size:1.4rem;margin:0 0 4px">Choose a new password</h1>${fld('aPass','New password (at least 8 characters)','password','autocomplete="new-password"')}${err}
       <div class="btns" style="margin-top:12px"><button class="btn primary" id="aGo">Save password</button>${recovering?'':'<button class="linkbtn" id="aBack">Cancel</button>'}</div></div>`;
     if($('#aBack')) $('#aBack').onclick=()=>{ hideAuth(); applyAccess(); };
-    $('#aGo').onclick=async e=>{ if(($('#aPass').value||'').length<8) return setErr('Use a password of at least 8 characters.'); busy(e.target,true); const r=await sb.auth.updateUser({password:$('#aPass').value}); busy(e.target,false); if(r.error) return setErr(r.error); recovering=false; history.replaceState(null,'',location.pathname); toast('Password changed'); await afterSignIn(); };
+    $('#aGo').onclick=async e=>{ if(($('#aPass').value||'').length<8) return setErr('Use a password of at least 8 characters.'); busy(e.target,true); const npw=$('#aPass').value; const r=await sb.auth.updateUser({password:npw}); busy(e.target,false); if(r.error) return setErr(r.error); try{ await V.rotate(npw); }catch(err){} recovering=false; history.replaceState(null,'',location.pathname); toast('Password changed'); await afterSignIn(); };
+  }
+  if(screen==='unlock'){
+    const k=kid(), nm=k?esc(k.name):'this child';
+    body.innerHTML=`${brand}<div class="card"><h1 style="font-size:1.4rem;margin:0 0 4px">Unlock private notes</h1>
+      <p class="note-text" style="margin:0">Assessments, goals, observations and shared photos are scrambled so that only ${nm}’s team can read them, not even Khuluma. Type your Khuluma password once on this device to open them.</p>
+      ${fld('aPass','Your Khuluma password','password','autocomplete="current-password"')}
+      ${err}<div class="btns" style="margin-top:12px"><button class="btn primary" id="aGo">Unlock</button><button class="linkbtn" id="aBack">Not now</button></div>
+      <h2 style="font-size:1.05rem;margin:22px 0 4px">Or use ${nm}’s family code</h2>
+      <p class="note-text" style="margin:0">A parent can find it in Settings › Account › Privacy, on a device where the notes are open.</p>
+      ${fld('aCode','Family code','text','placeholder="XXXX-XXXX-XXXX-XXXX-XXXX-XXXX-XX" autocapitalize="characters" autocomplete="off" spellcheck="false"')}
+      <div class="btns" style="margin-top:8px"><button class="btn" id="aCodeGo">Use the code</button></div></div>`;
+    const done=()=>{ hideAuth(); toast('Private notes unlocked on this device'); push(); window.khulumaRefreshPrivate&&khulumaRefreshPrivate(); };
+    $('#aBack').onclick=()=>{ hideAuth(); applyAccess(); };
+    $('#aGo').onclick=async e=>{ const pw=$('#aPass').value; if(!pw) return setErr('Type your password.'); busy(e.target,true);
+      try{ const r=await sb.auth.signInWithPassword({email:session.user.email,password:pw}); pendingPw='';
+        if(r.error){ busy(e.target,false); return setErr('That password is not right. Use “Forgot password” on the sign-in screen if you need a new one.'); }
+        await V.setup(pw); await V.shareAll(); const ok=!k||await V.key(k.id,true); busy(e.target,false);
+        if(ok) return done();
+        setErr('Your device is ready, but nobody has shared '+(k?k.name:'the child')+'’s notes with you yet. They will open after another team member opens Khuluma, or type the family code below.');
+      }catch(err){ busy(e.target,false); setErr(err.message||String(err)); } };
+    $('#aCodeGo').onclick=async e=>{ if(!k) return; busy(e.target,true); const ok=await V.useCode(k.id,val('aCode')); busy(e.target,false);
+      if(ok) return done(); setErr('That code does not match '+k.name+'’s family code. Check the letters and try again.'); };
   }
   if(screen==='pick'){
     body.innerHTML=`${brand}<div class="card"><h1 style="font-size:1.4rem;margin:0 0 4px">Whose board is this device for?</h1>
@@ -567,7 +742,7 @@ async function renderAuth(screen,o={}){
     if(r.error||!iv){ body.innerHTML=`${brand}<div class="card"><h1 style="font-size:1.4rem;margin:0 0 8px">This invite link is not valid</h1><p class="note-text" style="margin:0">Ask the therapist to send you a new link.</p><div class="btns" style="margin-top:12px"><button class="btn" id="aOk">Continue</button></div></div>`; $('#aOk').onclick=drop; return; }
     if(!iv.valid){ body.innerHTML=`${brand}<div class="card"><h1 style="font-size:1.4rem;margin:0 0 8px">This invite has been used or has expired</h1><p class="note-text" style="margin:0">If you already accepted it, just sign in. Otherwise ask ${esc(iv.from)} for a new link.</p><div class="btns" style="margin-top:12px"><button class="btn" id="aOk">Continue</button></div></div>`; $('#aOk').onclick=drop; return; }
     const parent=iv.role==='parent';
-    const consent=parent?`<label class="chk"><input type="checkbox" id="aConsent"><span>I am ${esc(iv.child)}’s parent or legal guardian. I agree that Khuluma may store ${esc(iv.child)}’s board, photos, recordings and how the board is used, so that the therapy team can set it up and follow progress. I can ask the therapist to remove this at any time.</span></label>`:'';
+    const consent=parent?`<label class="chk"><input type="checkbox" id="aConsent"><span>I am ${esc(iv.child)}’s parent or legal guardian. I agree that Khuluma may store ${esc(iv.child)}’s board and how it is used, so that the therapy team can set it up and follow progress. Private notes are scrambled so only the team can read them, and photos and recordings are shared only if I switch that on. I can delete my account at any time. <a href="/privacy/" target="_blank" rel="noopener">Privacy notice</a></span></label>`:'';
     const head=`<h1 style="font-size:1.4rem;margin:0 0 6px">${esc(iv.from)} invited you to ${esc(iv.child)}’s Khuluma board</h1>
       <p class="note-text" style="margin:0">You are joining as ${parent?'a parent':'a therapist on the team'}. ${parent?'Sign in on '+esc(iv.child)+'’s iPad: you only need to do this once. Your therapist’s setup replaces the board on this device. Then choose a plan: the first '+(trialDays())+' days are free. Plans: '+planLine()+'.':''}</p>`;
     const accept=async btn=>{ if(parent&&!$('#aConsent').checked) return setErr('Please tick the consent box first.');
@@ -584,14 +759,14 @@ async function renderAuth(screen,o={}){
     const mode=o.mode||'new';
     body.innerHTML=`${brand}<div class="card">${head}
       <div class="seg" style="margin-top:14px"><button aria-pressed="${mode==='new'}" id="aSegNew">I’m new</button><button aria-pressed="${mode==='old'}" id="aSegOld">I have an account</button></div>
-      ${mode==='new'?fld('aName','Your full name','text','autocomplete="name"'):''}
+      ${mode==='new'?fld('aName',parent?'Your first name (optional)':'Your full name','text','autocomplete="name"'):''}
       ${fld('aEmail','Email','email',`autocomplete="email" value="${esc(iv.email)}"`)}${fld('aPass',mode==='new'?'Choose a password (at least 8 characters)':'Password','password',`autocomplete="${mode==='new'?'new':'current'}-password"`)}
       ${mode==='new'&&!parent?`<div class="fld"><label for="aProf">Profession</label><select id="aProf">${PROFESSIONS.map(p=>`<option>${p}</option>`).join('')}</select></div>${fld('aHp','HPCSA number (optional)')}`:''}
       ${consent}${err}<div class="btns" style="margin-top:12px"><button class="btn primary" id="aGo">${mode==='new'?'Create account and open the board':'Sign in and open the board'}</button></div></div>`;
     $('#aSegNew').onclick=()=>renderAuth('invite',{mode:'new'}); $('#aSegOld').onclick=()=>renderAuth('invite',{mode:'old'});
     $('#aGo').onclick=async e=>{ if(parent&&!$('#aConsent').checked) return setErr('Please tick the consent box first.');
       busy(e.target,true); let r;
-      if(mode==='new'){ if(!val('aName')){ busy(e.target,false); return setErr('Type your name.'); }
+      if(mode==='new'){ if(!parent&&!val('aName')){ busy(e.target,false); return setErr('Type your name.'); }
         r=await sb.auth.signUp({email:val('aEmail'),password:$('#aPass').value,options:{emailRedirectTo:SITE,data:{full_name:val('aName'),role:parent?'parent':'therapist',profession:parent?'':($('#aProf')||{}).value,hpcsa:parent?'':val('aHp')}}}); }
       else r=await sb.auth.signInWithPassword({email:val('aEmail'),password:$('#aPass').value});
       busy(e.target,false); if(r.error) return setErr(r.error);
@@ -641,7 +816,7 @@ async function renderAccount(){
   const k=kid(), ther=profile&&profile.role==='therapist';
   let h=`<div class="card"><h2>Signed in</h2><div class="kid"><span class="who"><b>${esc(profile?.full_name||session.user.email)}</b><span class="note-text" style="margin:0">${esc(session.user.email)} · ${ther?esc(profile.profession||'Therapist'):'Parent'}</span></span>
     <span class="acts"><button class="btn" id="acName">Change my name</button><button class="btn" id="acPw">Change password</button><button class="btn" id="acOut">Sign out</button></span></div>
-    <div id="acNameBox" hidden><div class="fld"><label for="acNameIn">Your full name (shown to the team and on invites)</label><input id="acNameIn" maxlength="80" value="${esc(profile?.full_name||'')}"></div><div class="btns" style="margin-top:8px"><button class="btn primary" id="acNameSave">Save name</button></div></div>
+    <div id="acNameBox" hidden><div class="fld"><label for="acNameIn">${ther?'Your full name (shown to the team and on invites)':'Your first name (optional, shown to the team)'}</label><input id="acNameIn" maxlength="80" value="${esc(profile?.full_name||'')}"></div><div class="btns" style="margin-top:8px"><button class="btn primary" id="acNameSave">Save name</button></div></div>
     <p class="note-text" id="acOutNote" hidden></p></div>${!ther&&acct&&k&&k.role==='parent'?subCard(k):''}
     <div class="card"><h2>This device</h2>${k?`<div class="kid on"><span class="who"><b>${esc(k.name)}’s board</b><span class="note-text" style="margin:0">You are ${roleName(k.role).toLowerCase()} · <span id="syncDot">${esc(syncMsg||'')}</span></span></span><span class="acts"><button class="btn" id="acSync">Sync now</button></span></div>`:
       `<p class="note-text" style="margin:0">No child’s board is open on this device yet.${ther?' Add a child below, or open one of yours.':''}</p>`}
@@ -656,7 +831,7 @@ async function renderAccount(){
       ${kid(openTeam)?`<h2 style="margin-top:18px">${esc(kid(openTeam).name)}’s team</h2><div id="teamBox"></div>`:''}
       <h2 style="margin-top:18px">Add a child</h2>
       <p class="note-text" style="margin:0 0 4px">Use a first name or nickname only. You become the lead therapist and can invite the parents and other therapists.${acct?' The child’s family then starts a free trial or chooses a plan to use the board at home.':''}</p>
-      <div class="fld"><label for="acKid">Child’s first name or nickname</label><input id="acKid" maxlength="60"></div>
+      <div class="fld"><label for="acKid">Child’s first name or nickname</label><input id="acKid" maxlength="24" autocomplete="off"></div>
       <label class="chk"><input type="checkbox" id="acCopy" checked><span>Start from the board that is on this device now</span></label>
       <p class="err" id="acErr"></p><div class="btns"><button class="btn primary" id="acAdd">Add child</button></div></div>`;
   } else if(!ther&&acct&&kids.some(x=>x.role==='parent')){
@@ -667,6 +842,7 @@ async function renderAccount(){
     h+=`<div class="card"><h2>Your children</h2><div class="slist" style="margin-top:0">${kids.map(c=>`<div class="kid ${c.id===childId?'on':''}"><span class="who"><b>${esc(c.name)}</b></span>${c.id===childId?'':`<button class="btn" data-open="${c.id}">Open on this device</button>`}</div>`).join('')}</div></div>`;
   }
   h+=`<div class="card"><h2>Your devices</h2><div id="devBox"><p class="note-text">Loading…</p></div></div>`;
+  h+=`<div class="card" id="privBox"><h2>Privacy</h2><p class="note-text">Loading…</p></div>`;
   if(k&&!ther) h+=`<div class="card"><h2>${esc(k.name)}’s team</h2><div id="teamBox"></div><p class="note-text">${k.has_therapist?'The therapist sets up the board. You can add personal words, photos and recordings in Photos, voices &amp; scenes.':'You can set up the whole board yourself, or invite your child’s therapist to help: they then set up the board.'}</p></div>`;
   h+=`<div id="orgBox"></div>`;
   if(profile&&profile.is_admin) h+=`<div class="card"><h2>Admin</h2><div id="admBox"><p class="note-text">Loading…</p></div></div>`;
@@ -705,13 +881,68 @@ async function renderAccount(){
     sb.storage.from('media').list(c.id).then(l=>{ const f=(l.data||[]).map(x=>c.id+'/'+x.name); if(f.length) sb.storage.from('media').remove(f); });
     LS.del('khuluma.cloud.s.'+c.id); if(c.id===childId){ setChild(''); A.setRole(''); } await loadMe(); renderAccount(); toast(c.name+' deleted'); });
   if($('#acAdd')) $('#acAdd').onclick=async e=>{ const n=val('acKid'); if(!n){ $('#acErr').textContent='Type the child’s name.'; return; }
+    if(surnameLike(n)&&e.target.dataset.ok!=='1'){ e.target.dataset.ok='1'; $('#acErr').textContent='That looks like it includes a surname. Use a first name or nickname only, or tap Add child again to keep it.'; return; }
     busy(e.target,true); const r=await sb.from('children').insert({display_name:n}).select('id').single(); busy(e.target,false);
     if(r.error){ $('#acErr').textContent=friendly(r.error); return; }
     await loadMe(); const copy=$('#acCopy').checked; if(!copy) await A.setData({settings:{}});
     await openChild(r.data.id,{copyLocal:copy}); openTeam=r.data.id; renderAccount(); toast(n+' added. Invite the parents next.'); };
   if(ther&&openTeam) renderTeam(openTeam); else if(k&&!ther) renderTeam(k.id);
-  renderDevices();
+  renderDevices(); renderPrivacy();
 }
+
+// ---------- Privacy card: photo sharing, private notes, family code, my data, delete my account ----------
+async function renderPrivacy(){ const box=$('#privBox'); if(!box) return; const k=kid();
+  const i=k?await V.info(k.id,true):null, nm=k?esc(k.name):'', parent=k&&k.role==='parent';
+  let h=`<h2>Privacy</h2><p class="note-text" style="margin:0 0 10px">Khuluma keeps as little as possible online: your email${k?', '+nm+'’s first name or nickname and the board':''}. Private notes${i?' and shared photos':''} are scrambled on this device before they are saved, so only the child’s team can read them, not Khuluma. <a href="/privacy/" target="_blank" rel="noopener">Privacy notice</a></p>`;
+  if(k&&!i) h+=`<p class="note-text">${online?'The privacy update still has to be switched on for this server (privacy.sql).':'Connect to the internet to see the privacy settings.'}</p>`;
+  if(k&&i){
+    const shared=i.share_media!==false, key=await V.key(k.id,false);
+    h+=`<div class="row pv-row"><div><b>Photos and voice recordings</b><small>${shared?(i.share_media===null?'Shared with the team, as before. Untick to keep them on this device only.':'Shared with '+nm+'’s team, scrambled with the family key.'):'Kept on this device only. Keep a backup in Setup › Backup.'}${!shared&&isTher()?' The family’s photos and your recordings do not reach '+nm+'’s device until a parent switches sharing on.':''}</small></div>
+      ${i.can_share?`<label class="chk" style="margin:0"><input type="checkbox" id="pvShare" ${shared?'checked':''}><span>Share</span></label>`:`<span class="pill">${shared?'Shared':'This device only'}</span>`}</div>
+      ${i.can_share&&!shared?`<div class="btns"><button class="btn" id="pvRemove">Remove copies stored online</button></div>`:''}
+      <div class="row pv-row"><div><b>Private notes on this device</b><small>${key?'Open: assessments, goals and observations can be read and saved here.':i.key_check?'Locked. Type your password or the family code once to open them.':'No private notes yet. They are scrambled as soon as the first one is saved.'}</small></div>
+      ${key?'<span class="pill">🔓 Open</span>':i.key_check?'<button class="btn" id="pvUnlock">Unlock</button>':''}</div>
+      ${key&&(parent||k.role==='lead')?`<div class="btns"><button class="btn" id="pvCode">Show the family code</button></div><div id="pvCodeBox" hidden></div>`:''}
+      ${(parent||k.role==='lead')&&i.key_check?`<p class="note-text">Lost the family code and nobody can open the notes? <button class="linkbtn" id="pvReset">Start a new family code</button></p>`:''}`;
+  }
+  h+=`<h2 style="margin-top:16px">Your data</h2><div class="btns"><button class="btn" id="pvExport">Download my data</button><button class="btn" id="pvDelete">Delete my account</button></div><div id="pvDelBox"></div>`;
+  if(!box.isConnected) return;                   // the Account tab was redrawn meanwhile
+  box.innerHTML=h;
+  const re=()=>renderPrivacy();
+  if($('#pvShare')) $('#pvShare').onchange=async e=>{ const on=e.target.checked; e.target.disabled=true;
+    const r=await sb.rpc('set_share_media',{cid:k.id,share:on}); if(r.error){ toast(friendly(r.error)); return re(); }
+    await V.info(k.id,true); if(on){ st.up={}; saveSt(); st.dirty.board=true; gen++; push(); toast('Photos and recordings are shared with the team, scrambled.'); } else toast('Photos and recordings now stay on this device.'); re(); };
+  if($('#pvRemove')) $('#pvRemove').onclick=async e=>{ if(e.target.dataset.sure!=='1'){ e.target.dataset.sure='1'; e.target.textContent='Tap again: remove them from the cloud (this device keeps its own)'; return; }
+    busy(e.target,true); try{ const n=await removeOnlineMedia(k.id); toast(n?n+' file'+(n===1?'':'s')+' removed from the cloud':'Nothing was stored online'); }catch(err){ toast(friendly(err)); } re(); };
+  if($('#pvUnlock')) $('#pvUnlock').onclick=()=>{ $('#settings').hidden=true; showAuth('unlock'); };
+  if($('#pvCode')) $('#pvCode').onclick=async()=>{ const c=await V.code(k.id), b=$('#pvCodeBox'); b.hidden=false;
+    b.innerHTML=`<div class="invite-link" id="pvCodeTxt" style="font-size:1.15rem;letter-spacing:.06em">${esc(c)}</div><p class="note-text">Write it down and keep it somewhere safe, away from the iPad. With this code anyone on ${nm}’s team can open the private notes on a new device. Khuluma cannot recover it for you.</p><div class="btns"><button class="btn" id="pvCopy">Copy</button></div>`;
+    $('#pvCopy').onclick=()=>(navigator.clipboard?navigator.clipboard.writeText(c):Promise.reject()).then(()=>toast('Family code copied'),()=>toast('Select the code and copy it')); };
+  if($('#pvReset')) $('#pvReset').onclick=async e=>{ if(e.target.dataset.sure!=='1'){ e.target.dataset.sure='1'; e.target.textContent='Tap again: the old private notes can then never be opened again'; return; }
+    try{ const c=await V.resetKey(k.id); toast('New family code made'); await re(); const b=$('#pvCode'); if(b) b.click(); }catch(err){ toast(friendly(err)); } };
+  $('#pvExport').onclick=async e=>{ busy(e.target,true);
+    try{ const out={app:'khuluma',kind:'my-data',made:new Date().toISOString(),account:{email:session.user.email,name:(profile&&profile.full_name)||'',role:profile&&profile.role,profession:profile&&profile.profession||'',hpcsa:profile&&profile.hpcsa||''},children:kids.map(c=>({name:c.name,role:c.role}))};
+      if(k){ const d=A.getData(); out.board={child:k.name,settings:d.settings,personal_words:d.custom,changes:d.ov,scenes:d.scenes,usage:d.log};
+        out.assessments=await window.khulumaAssess.load(); const g=await window.khulumaGoals.load(); out.goals=g.goals; out.observations=g.obs; out.locked_notes=V.locked||0; }
+      await A.saveFile(`khuluma-my-data-${new Date().toISOString().slice(0,10)}.json`,JSON.stringify(out,null,2)); }catch(err){ toast(friendly(err)); }
+    busy(e.target,false); };
+  $('#pvDelete').onclick=async e=>{ const b=$('#pvDelBox'); busy(e.target,true); const p=await sb.rpc('account_deletion_preview'); busy(e.target,false);
+    if(p.error){ b.innerHTML=`<p class="err">${/function/i.test(p.error.message||'')?'Deleting an account needs the latest server update (privacy.sql). Please contact Khuluma.':esc(friendly(p.error))}</p>`; return; }
+    const d=p.data||{}, del=d.deleted||[], kept=d.kept||[], paying=d.paying||[];
+    if(paying.length){ b.innerHTML=`<p class="err">First cancel the plan for ${esc(paying.join(', '))} (Account › View plan › Cancel), then delete your account.</p>`; return; }
+    b.innerHTML=`<div class="card" style="background:var(--bg);margin-top:10px"><p class="note-text" style="margin:0">This permanently deletes your login${del.length?` and <b>${esc(del.map(x=>x.name).join(', '))}</b>’s board, private notes, photos and recordings stored online`:''}.${kept.length?` ${esc(kept.map(x=>x.name).join(', '))} stay${kept.length===1?'s':''} with the rest of the team.`:''} The board on this device is removed too. Download your data or a backup first if you want to keep anything.</p>
+      <div class="btns" style="margin-top:10px"><button class="btn" id="pvDelGo" style="color:#b42318;border-color:#b42318">Delete my account for good</button><button class="linkbtn" id="pvDelNo">Keep my account</button></div></div>`;
+    $('#pvDelNo').onclick=()=>{ b.innerHTML=''; };
+    $('#pvDelGo').onclick=async ev=>{ busy(ev.target,true);
+      try{ for(const c of del){ try{ await removeOnlineMedia(c.id); }catch(err){} }
+        const r=await sb.rpc('delete_my_account'); if(r.error) throw r.error;
+        await V.forget(); try{ await sb.auth.signOut({scope:'local'}); }catch(err){}
+        session=null; profile=null; kids=[]; setChild('');
+        try{ Object.keys(localStorage).filter(x=>/^khuluma/.test(x)).forEach(x=>localStorage.removeItem(x)); }catch(err){}
+        try{ indexedDB.deleteDatabase('khuluma'); }catch(err){}
+        alertGone(); }catch(err){ busy(ev.target,false); toast(friendly(err)); } }; };
+}
+function alertGone(){ $('#settings').hidden=true; $('#auth').hidden=false; $('#authBody').innerHTML=`<div class="card"><h1 style="font-size:1.4rem;margin:0 0 6px">Your account has been deleted</h1><p class="note-text" style="margin:0">Your login and the information that belonged only to it are gone. Thank you for using Khuluma.</p><div class="btns" style="margin-top:12px"><a class="btn primary" href="/?home">Close</a></div></div>`; }
 
 async function renderHours(){
   const box=$('#hrsBox'); if(!box) return; let r; try{ r=await sb.rpc('therapist_hours'); }catch(e){ return; }
@@ -794,7 +1025,7 @@ async function renderTeam(cid){
   const c=kid(cid), lead=c&&c.role==='lead', ther=c&&(['lead','therapist'].includes(c.role)||(c.role==='parent'&&!c.has_therapist)), me=session.user.id;
   const t=await sb.rpc('child_team',{cid});
   if(t.error){ box.innerHTML=`<p class="err">Could not load the team: ${esc(friendly(t.error))}</p>`; return; }
-  let h=`<div class="slist">${(t.data||[]).map(p=>`<div><span><b>${esc(p.full_name)}</b> <span class="pill">${roleName(p.role)}</span>${p.profession?` <span class="note-text" style="margin:0">${esc(p.profession)}</span>`:''}</span>
+  let h=`<div class="slist">${(t.data||[]).map(p=>`<div><span><b>${esc(p.full_name==="(no name)"?(p.user_id===me?"You":roleName(p.role)):p.full_name)}</b> <span class="pill">${roleName(p.role)}</span>${p.profession?` <span class="note-text" style="margin:0">${esc(p.profession)}</span>`:''}</span>
      <span>${lead&&p.user_id!==me&&p.role==='therapist'?`<button class="btn" data-lead="${p.user_id}">Make lead</button> `:''}${lead&&p.user_id!==me?`<button class="btn" data-rm="${p.user_id}">Remove</button>`:''}</span></div>`).join('')}</div>`;
   if(ther){
     const inv=await sb.from('invites').select('token,email,role,expires_at,accepted_at').eq('child_id',cid).is('accepted_at',null).order('created_at',{ascending:false});

@@ -900,3 +900,8 @@ html[data-model="1"] #board{outline:6px solid #8e6ee0;outline-offset:-6px}
 }
 .ws-nav svg.ic{width:18px;height:18px;flex:none;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;opacity:.85}
 @media (max-width:900px){.ws-nav svg.ic{display:none}}
+
+/* privacy */
+.row.pv-row{grid-template-columns:minmax(0,1fr) auto;border-top:0;padding:6px 0}
+.vault-note{margin:0 0 12px;border-left:4px solid var(--k-gold,#D5BC83)}
+#auth.overlay{z-index:30}

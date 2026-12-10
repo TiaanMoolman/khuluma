@@ -3,7 +3,7 @@
 South African AAC web app for children (eye gaze, switch, touch, CVI). Live at https://www.getkhuluma.com (landing `/`, app `/app/`, guides `/help/`).
 
 ## Build and test
-- Edit sources in `src/`, then run `python3 src/build.py` → writes `app/index.html` (app) and `index.html` (landing). Never edit those two outputs by hand.
+- Edit sources in `src/`, then run `python3 src/build.py` → writes `app/index.html` (app), `index.html` (landing) and `privacy/index.html` (from `src/privacy.html`). Never edit those two outputs by hand.
 - Academy lesson text lives in `src/academy.js` (inlined by build.py).
 - CSS lives in `src/shell.html` (real) and is mirrored in `src/style.css`; change both.
 - No framework, no npm dependencies. Supabase JS loads from CDN. Test with Playwright against a local build (`file://`), opening settings by holding `#gearNav`.
@@ -17,6 +17,7 @@ South African AAC web app for children (eye gaze, switch, touch, CVI). Live at h
 - Payments: `supabase/functions/paystack/index.ts`, deployed by the owner as `hyper-responder` (JWT verification off). Secrets only in Supabase secrets; never in code or chat.
 
 ## Rules
+- Privacy by design: first name/nickname only; private notes (assessments, goals, observations) and shared photos/recordings are end-to-end encrypted with the child's family key (`V` in cloud.js, `supabase/privacy.sql`); photos/recordings stay on the device unless a parent shares. Don't add new personal fields without asking.
 - Preserve children's boards, symbol positions, recordings and accounts. No destructive migrations.
 - Communication must keep working without AI or paid cloud services.
 - Don't rebuild what exists — check `docs/KHULUMA_FEATURE_AUDIT.md` first.

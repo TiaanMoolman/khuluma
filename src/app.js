@@ -1100,6 +1100,7 @@ async function saveFile(filename,data){
   if(!dl){ if(inClaudeFrame) return; const a=document.createElement('a'); a.href=URL.createObjectURL(new Blob([data])); a.download=filename; document.body.appendChild(a); a.click(); setTimeout(()=>{ URL.revokeObjectURL(a.href); a.remove(); },1000); return; }
   try{ await dl.save({filename,data}); toast('Saved'); }catch(e){ if(e&&e.code!=='declined') toast('Could not save the file here.'); } }
 if(!inClaudeFrame){ $('#dlReport').hidden=false; $('#dlBackup').hidden=false; }
+window.khulumaRefreshPrivate=()=>{ if(!$('#assessOv').hidden&&$('#asCards')&&$('#asCards').offsetParent) renderAssess(); if($('#glList')&&$('#glList').offsetParent) renderGoals(); };
 $('#dlReport').addEventListener('click',()=>saveFile(`khuluma-report-${today()}.txt`,reportText()));
 const blobToDataURL=b=>new Promise(res=>{const r=new FileReader(); r.onload=()=>res(r.result); r.onerror=()=>res(''); r.readAsDataURL(b);});
 function dataURLToBlob(d){ const [h,b64]=d.split(','); const mime=(h.match(/data:([^;]+)/)||[])[1]||'application/octet-stream'; const bin=atob(b64); const a=new Uint8Array(bin.length); for(let i=0;i<bin.length;i++) a[i]=bin.charCodeAt(i); return new Blob([a],{type:mime}); }
@@ -1224,7 +1225,7 @@ window.__khulumaApp={ photoCount,
     if(!keepLog) log=Object.assign(LOGDEF(),d.log||{});
     cleanLegacy(false); recByWord=null; msg=[]; save(true); ls.set('khuluma.log',log);
     await preloadMedia(); view=homeView(); hist=[]; syncSettings(); renderAll(); applyMode(); dailySnapshot(); },
-  usedMedia, idb, mediaURL, toast, setRole, setLock, setBanner, openSettings, showTab, esc, renderAll, inClaudeFrame,
+  usedMedia, idb, mediaURL, toast, saveFile, setRole, setLock, setBanner, openSettings, showTab, esc, renderAll, inClaudeFrame,
   freshLocal:()=>{ ls.set('khuluma.v1',DEF); }, LOGDEF };
 window.__khuluma={compose,ITEMS,getItem,go:v=>{go(v);},suggestions,fresh,get msg(){return msg;},set msg(v){msg=v;},get ov(){return ov;},get custom(){return custom;},refreshMsg};
 (async()=>{ renderAll(); applyMode(); wake(); await idb.open(); await preloadMedia(); renderAll(); applyMode(); purgeMedia();
@@ -1736,6 +1737,7 @@ async function renderAssess(){
     return `<div class="as-card"><div class="ah"><span>${e}</span><div><h3>${esc(n)}</h3><p>${esc(sub)}</p></div></div>
       <div class="last ${l?'':'none'}">${l?`<b>${fmtDay(l.created_at)}</b> · ${esc(((l.data&&l.data.summary)||[])[0]||'Saved')}`:'Not done yet'}</div>
       <div class="btns"><button class="btn ${l?'':'primary'}" data-as="${id}">${id==='profile'?(l?'Update':'Fill in'):(l?'Run again':'Start')}</button>${l?`<button class="linkbtn" data-asv="${l.id}">View</button>`:''}</div></div>`; }).join('');
+  window.khulumaVault&&khulumaVault.note('#asCards');
   const recs=asRecommend();
   $('#asRecs').innerHTML=`<h2>Suggested settings</h2>${recs.length?`<p class="note-text" style="margin:0 0 10px">Based on the latest results. Tick the ones you agree with. Word positions are not changed by these settings.</p><div class="as-recs">${recs.map(r=>`<label class="as-rec"><input type="checkbox" data-rec="${r.id}" checked><span><b>${esc(r.label)}</b><small>${esc(r.why)}</small></span></label>`).join('')}</div>
     <div class="btns" style="margin-top:10px"><button class="btn primary" id="asApply">Apply ticked settings</button></div>`:`<p class="note-text" style="margin:0">${asRecs.length?'Nothing to change: the board matches the latest results.':'Run an activity to see suggestions here.'}</p>`}`;
@@ -1902,6 +1904,7 @@ async function renderGoals(){
   const order={active:0,achieved:1,paused:2}, gs=[...GL.goals].sort((a,b)=>(order[a.status]||0)-(order[b.status]||0));
   $('#glList').innerHTML=gs.length?gs.map(glGoalHTML).join('')+`<div class="gl-key">${GL_LEVELS.map(([v,n])=>`<span><i class="gl-l${v}"></i>${esc(n)}</span>`).join('')}</div>`
     :`<div class="card"><p class="note-text" style="margin:0">${who.therapist?'No goals yet. Tap “＋ New goal” and start with one or two that matter most to the family.':'No goals yet. Your child’s therapist will add them here; then you can add what you see at home.'}</p></div>`;
+  window.khulumaVault&&khulumaVault.note('#glList');
   $$('[data-globs]').forEach(b=>b.onclick=()=>{ glOpenObs=glOpenObs===b.dataset.globs?null:b.dataset.globs; renderGoalsLocal(); });
   $$('[data-gledit]').forEach(b=>b.onclick=()=>glEditor(GL.goals.find(g=>String(g.id)===b.dataset.gledit)));
   glBindObs(); }
