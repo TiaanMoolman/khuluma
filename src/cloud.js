@@ -142,6 +142,23 @@ async function loadPhotoLimit(){ const k=kid(); photoInfo=null; window.khulumaPh
 async function goPhotos(){ try{ toast('Opening the secure Paystack payment page…'); const r=await payCall('photos',{child_id:kid().id}); location.href=r.url; }catch(e){ toast(e.message); } }
 window.khulumaPhotoFull=()=>{ $('#settings').hidden=true; $('#editor').hidden=true; $('#sceneEd').hidden=true; showAuth('photos'); };
 window.khulumaPhotoInfo=()=>photoInfo;
+
+// ---------- Khuluma Assess: results per child (cloud when signed in, this device otherwise) ----------
+window.khulumaAssess={
+  async load(){ const k=kid(), key='khuluma.assess.'+((k&&k.id)||'local'), local=LS.get(key,[]);
+    if(!sb||!session||!k||!k.id) return local;
+    try{ const r=await sb.from('assessments').select('id,domain,data,created_at,author_name').eq('child_id',k.id).order('created_at',{ascending:false}).limit(200);
+      if(r.error) return local; return (r.data||[]).concat(local.filter(x=>x.pending)); }catch(e){ return local; } },
+  async save(domain,data){ const k=kid(), key='khuluma.assess.'+((k&&k.id)||'local');
+    const rec={id:'l'+Date.now(),domain,data,created_at:new Date().toISOString(),author_name:(profile&&profile.full_name)||''};
+    if(sb&&session&&k&&k.id){ try{ const r=await sb.from('assessments').insert({child_id:k.id,domain,data,author_name:rec.author_name}).select('id').single(); if(!r.error){ rec.id=r.data.id; return rec; }
+        if(/relation|does not exist/i.test(r.error.message)) toast('Saved on this device. Ask the admin to run assess.sql so results reach the team.'); else toast(r.error.message); }catch(e){} rec.pending=true; }
+    const list=LS.get(key,[]); list.unshift(rec); LS.set(key,list.slice(0,100)); return rec; },
+  async remove(id){ const k=kid(), key='khuluma.assess.'+((k&&k.id)||'local');
+    if(String(id)[0]==='l'){ LS.set(key,LS.get(key,[]).filter(x=>x.id!==id)); return true; }
+    if(!sb) return false; const r=await sb.from('assessments').delete().eq('id',id); return !r.error; },
+  who(){ return {name:(kid()||{}).name||'', therapist:!!(profile&&profile.role==='therapist'), signedIn:!!session}; }
+};
 async function goHours(pack){ try{ toast('Opening the secure Paystack payment page…'); const r=await payCall('hours',{pack_id:pack}); location.href=r.url; }catch(e){ toast(e.message); } }
 function legacySession(k){                        // before therapist_hours.sql is run: 60-minute sessions
   const key='khuluma.cloud.sess.'+k.id; sessEnd=LS.get(key,0);

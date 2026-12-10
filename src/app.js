@@ -564,7 +564,7 @@ function activate(el){
   }
   if(settings.mode==='scan') setTimeout(startScan,30);
 }
-const settingsOpen=()=>!$('#coachOv').hidden||!$('#settings').hidden||!$('#editor').hidden||!$('#sceneEd').hidden||!$('#watchOv').hidden||!$('#printOv').hidden||!$('#passOv').hidden;
+const settingsOpen=()=>!$('#assessOv').hidden||!$('#coachOv').hidden||!$('#settings').hidden||!$('#editor').hidden||!$('#sceneEd').hidden||!$('#watchOv').hidden||!$('#printOv').hidden||!$('#passOv').hidden;
 const practiceOpen=()=>!$('#practice').hidden;
 const overlayOpen=()=>settingsOpen()||practiceOpen()||!$('#auth').hidden;
 
@@ -702,7 +702,7 @@ $('#gear2').addEventListener('click',()=>toast('Press and hold for 1.5 seconds t
 
 // ---------- settings ----------
 function showTab(name){ $$('.tab').forEach(t=>t.setAttribute('aria-selected',t.dataset.tab===name)); $$('[data-panel]').forEach(p=>p.hidden=p.dataset.panel!==name);
-  if(name==='quick') renderQuick(); if(name==='account') cloudChanged('account-tab'); if(name==='insights') renderInsights(); if(name==='training') renderZoneMap(); if(name==='board'){ renderGramDemo(); renderCoreMap(); } if(name==='personal'){ renderSceneList(); renderRecList(); renderPhotoUse(); } }
+  if(name==='quick') renderQuick(); if(name==='account') cloudChanged('account-tab'); if(name==='insights') renderInsights(); if(name==='training') renderZoneMap(); if(name==='board'){ renderGramDemo(); renderCoreMap(); } if(name==='assess') renderAssess(); if(name==='personal'){ renderSceneList(); renderRecList(); renderPhotoUse(); } }
 $$('.tab').forEach(t=>t.addEventListener('click',()=>showTab(t.dataset.tab)));
 function openSettings(tab){ stopScan(); stopSpot(); startDwell(null); stopAll(); syncSettings(); $('#settings').hidden=false; cloudChanged('settings-open');
   let name=typeof tab==='string'?tab:(($$('.tab').find(t=>t.getAttribute('aria-selected')==='true')||{dataset:{tab:'quick'}}).dataset.tab);
@@ -1384,3 +1384,321 @@ function startWait(){
 function stopWait(){ clearInterval(waitT); waitT=0; $('#waitOv').hidden=true; }
 $('#mbWait').addEventListener('click',startWait);
 $('#wStop').addEventListener('click',stopWait);
+
+// =====================================================================================
+// Khuluma Assess: therapist-led access assessment (touch, eye gaze, switch, vision, motor planning, profile).
+// Results support clinical judgement; they are never a diagnosis and never decide whether a child gets AAC.
+// =====================================================================================
+const asLocal={ async load(){ return ls.get('khuluma.assess.local',[]); },
+  async save(domain,data){ const rec={id:'l'+Date.now(),domain,data,created_at:new Date().toISOString(),author_name:''}; const l=ls.get('khuluma.assess.local',[]); l.unshift(rec); ls.set('khuluma.assess.local',l.slice(0,100)); return rec; },
+  async remove(id){ ls.set('khuluma.assess.local',ls.get('khuluma.assess.local',[]).filter(x=>x.id!==id)); return true; },
+  who(){ return {name:'',therapist:true,signedIn:false}; } };
+const asApi=()=>window.khulumaAssess||asLocal;
+const AS_DOMAINS=[
+  ['touch','👆','Direct touch','Accuracy, target size, accidental activation','About 3 minutes. The child touches pictures that get smaller.'],
+  ['gaze','👀','Eye gaze','Calibration, dwell time, visual field, fatigue','About 4 minutes. Needs the eye tracker on and calibrated.'],
+  ['switch','🔘','Switch access','Reliable movement, scanning speed, selection','About 4 minutes. Connect the switch as Space or Enter, or as a mouse click.'],
+  ['vision','🔆','Visual accessibility','Contrast, complexity, spacing, CVI profile','About 4 minutes. Finding a picture among others, light and dark.'],
+  ['motor','🧭','Motor planning','Consistent access and navigation patterns','About 3 minutes. Finding the same words again on this child’s own board.'],
+  ['profile','💬','Communication profile','Language, participation and individual needs','A form for you and the family. About 5 minutes.']];
+const AS_ACCESS={touch:'Touch',dwell:'Eye gaze (dwell)',switch:'Switch'};
+let asRecs=[], A=null;
+const asPics=()=>{ const ks=[...(TOPICS.animals||{items:[]}).items,...(TOPICS.food||{items:[]}).items,...(TOPICS.toys||{items:[]}).items]
+  .map(getItem).filter(it=>it&&it.e&&!it.img&&!it.custom); return ks.length?ks:Object.values(ITEMS).filter(it=>it.e).slice(0,40); };
+const shuffle=a=>{ a=[...a]; for(let i=a.length-1;i>0;i--){ const j=Math.floor(Math.random()*(i+1)); [a[i],a[j]]=[a[j],a[i]]; } return a; };
+const mean=a=>a.length?a.reduce((x,y)=>x+y,0)/a.length:0;
+const median=a=>{ if(!a.length) return 0; const s=[...a].sort((x,y)=>x-y); return s[Math.floor(s.length/2)]; };
+const sec=ms=>(ms/1000).toFixed(1)+' s';
+const pct=x=>Math.round(x*100)+'%';
+const asStage=()=>$('#asStage');
+function asLater(fn,ms){ const t=setTimeout(fn,ms); A.timers.push(t); return t; }
+function asCleanup(){ if(!A) return; A.timers.forEach(clearTimeout); A.timers=[]; cancelAnimationFrame(A.raf); A.onSwitch=null; A.onMiss=null; asStage().innerHTML=''; }
+function asSay(t){ if(!t) return; A.lastSay=t; stopAll(); tts(t); }
+function asProg(t){ $('#asProg').textContent=t||''; }
+
+// a target the child selects by touch, by looking (dwell) or by switch (handled by the activity)
+function asTarget(o){
+  const el=document.createElement('div'); el.className='as-t'; el.style.cssText=`left:${o.x}px;top:${o.y}px;width:${o.s}px;height:${o.s}px;--s:${o.s}px`;
+  if(o.colour) el.style.borderColor=o.colour;
+  el.innerHTML=`<span class="ring"></span><span class="e">${o.pic||'⭐'}</span>`; (o.parent||asStage()).appendChild(el);
+  const hit=e=>{ if(el.dataset.done) return; el.dataset.done=1; o.onHit(e,el); };
+  if(A.access==='touch') el.addEventListener('pointerdown',e=>{ e.stopPropagation(); hit(e); });
+  if(A.access==='dwell'){ let t0=0;
+    const tick=()=>{ if(!t0) return; const p=Math.min(1,(performance.now()-t0)/A.dwell); el.style.setProperty('--p',p); if(p>=1){ t0=0; hit(); } else A.raf=requestAnimationFrame(tick); };
+    el.addEventListener('pointerenter',()=>{ if(el.dataset.done) return; t0=performance.now(); o.onEnter&&o.onEnter(); A.raf=requestAnimationFrame(tick); });
+    el.addEventListener('pointerleave',()=>{ t0=0; el.style.setProperty('--p',0); }); }
+  return el; }
+function asPlace(s){ const r=asStage().getBoundingClientRect(), pad=s/2+12; return {x:pad+Math.random()*Math.max(1,r.width-2*pad), y:pad+Math.random()*Math.max(1,r.height-2*pad)}; }
+function asZoneXY(z,s){ const r=asStage().getBoundingClientRect(), col=z%3, row=Math.floor(z/3); return {x:(col+.5)*r.width/3, y:(row+.5)*r.height/3}; }
+
+// ---------- open / setup / stop ----------
+function asOpen(domain){
+  if(domain==='profile') return asProfile();
+  $('#settings').hidden=true; stopScan(); startDwell(null);
+  const def=domain==='switch'?'switch':domain==='gaze'?'dwell':(settings.mode==='dwell'||settings.mode==='ipad')?'dwell':'touch';
+  A={domain,access:def,dwell:settings.dwell||1200,dark:!!settings.cvi,timers:[],raf:0,data:{},t0:0};
+  const d=AS_DOMAINS.find(x=>x[0]===domain);
+  $('#assessOv').hidden=false; $('#asResult').hidden=true; asStage().hidden=false; $('#asTitle').textContent=d[1]+' '+d[2]; asProg('');
+  const accOpts=domain==='switch'?['switch']:domain==='gaze'?['dwell']:['touch','dwell'];
+  asStage().innerHTML=`<div class="as-setup"><h2>${d[1]} ${esc(d[2])}</h2><p class="note-text" style="margin:0">${esc(d[4])} Sit the child well supported, with the screen where they can see and reach it best. Make it a game: praise every try. Stop any time with “Hold to stop”; partial results are kept.</p>
+    ${accOpts.length>1?`<div><b>How will the child select?</b><div class="row2" id="asAcc">${accOpts.map(a=>`<button class="pchip" data-a="${a}" aria-pressed="${a===A.access}">${AS_ACCESS[a]}</button>`).join('')}</div></div>`:''}
+    <div id="asDw" ${A.access==='dwell'?'':'hidden'}><b>Dwell time to try</b><div class="row2">${[600,800,1000,1200,1500,2000,3000].map(v=>`<button class="pchip" data-dw="${v}" aria-pressed="${v===A.dwell}">${sec(v)}</button>`).join('')}</div></div>
+    ${domain!=='vision'?`<label class="chk"><input type="checkbox" id="asDark" ${A.dark?'checked':''}> Dark background (CVI)</label>`:''}
+    <div class="row2"><button class="btn primary" id="asGo">Start</button><button class="btn" id="asCancel">Cancel</button></div></div>`;
+  $$('#asAcc [data-a]').forEach(b=>b.onclick=()=>{ A.access=b.dataset.a; $$('#asAcc [data-a]').forEach(x=>x.setAttribute('aria-pressed',x===b)); $('#asDw').hidden=A.access!=='dwell'; });
+  $$('[data-dw]').forEach(b=>b.onclick=()=>{ A.dwell=+b.dataset.dw; $$('[data-dw]').forEach(x=>x.setAttribute('aria-pressed',x===b)); });
+  $('#asCancel').onclick=asClose;
+  $('#asGo').onclick=()=>{ if($('#asDark')) A.dark=$('#asDark').checked; $('#assessOv').classList.toggle('dark',A.dark); $('#assessOv').style.setProperty('--asc',settings.cviColour||'#ffd400');
+    $('#asAccess').textContent=AS_ACCESS[A.access]+(A.access==='dwell'?' · '+sec(A.dwell):''); asStage().innerHTML=''; ({touch:asTouch,gaze:asGaze,switch:asSwitch,vision:asVision,motor:asMotor})[domain](); };
+}
+function asClose(){ asCleanup(); A=null; $('#assessOv').hidden=true; $('#assessOv').classList.remove('dark'); openSettings('assess'); }
+hold($('#asStop'),800,()=>{ if(!A) return; const f=A.finish; asCleanup(); if(f) f(true); else asClose(); });
+$('#asSay').addEventListener('click',()=>{ if(A&&A.lastSay) asSay(A.lastSay); });
+asStage().addEventListener('pointerdown',e=>{ if(!A) return; if(A.onSwitch){ e.preventDefault(); A.onSwitch(); return; } if(A.onMiss&&!e.target.closest('.as-t')) A.onMiss(e); });
+document.addEventListener('keydown',e=>{ if(!A||$('#assessOv').hidden||!A.onSwitch) return; if(e.key===' '||e.key==='Enter'||e.key.length===1){ e.preventDefault(); if(!e.repeat) A.onSwitch(); } });
+
+// ---------- 1. direct touch ----------
+function asTouch(){
+  const sizes=[180,130,90,60,44], per=5, pics=shuffle(asPics()); let si=0, n=0, misses=0, lastHit=0;
+  const res=sizes.map(s=>({s,first:0,hits:0,misses:0,repeats:0,times:[],holds:[]}));
+  A.onMiss=()=>{ if(Date.now()-lastHit<400){ res[si].repeats++; return; } misses++; res[si].misses++; tone([220],.08); };
+  A.finish=partial=>{ const done=res.filter(r=>r.hits);
+    const ok=done.filter(r=>r.first/r.hits>=.8), best=ok.length?ok[ok.length-1].s:null, reps=done.reduce((a,r)=>a+r.repeats,0), holds=done.flatMap(r=>r.holds);
+    const grid=best?asGridFor(best):null;
+    const summary=[best?`Reliable touch down to ${best} px targets (≥80% first-touch accuracy).`:'No target size reached 80% first-touch accuracy.',
+      grid?`On this screen that allows up to ${grid[0]} buttons (${grid[1]}).`:'',reps?`${reps} accidental repeat touch${reps>1?'es':''}.`:'No accidental repeat touches.',holds.length?`Average touch length ${sec(mean(holds))}.`:''].filter(Boolean);
+    asResult({metrics:res.filter(r=>r.hits).map(r=>[r.s+' px',pct(r.first/r.hits)+' first touch',`${sec(mean(r.times))} · ${r.misses} miss${r.misses===1?'':'es'}`]),summary,
+      data:{sizes:done,best,grid,repeats:reps,avgHold:holds.length?Math.round(mean(holds)):null,partial:!!partial}}); };
+  const next=()=>{ if(n>=per){ const r=res[si]; if(r.first/per<.5||si===sizes.length-1) return A.finish(false); si++; n=0; }
+    misses=0; asProg(`Size ${si+1} of ${sizes.length} · picture ${n+1} of ${per}`); const s=sizes[si], p=asPlace(s), it=pics[(si*per+n)%pics.length], t0=performance.now();
+    const el=asTarget({...p,s,pic:it.e,onHit:e=>{ const r=res[si]; r.hits++; if(!misses) r.first++; r.times.push(performance.now()-t0); lastHit=Date.now();
+      const down=performance.now(), up=()=>{ r.holds.push(performance.now()-down); removeEventListener('pointerup',up); }; addEventListener('pointerup',up);
+      el.classList.add('hit'); tone([523,784],.15); n++; asLater(next,600); }});
+    if(n===0&&si===0) asSay('Touch the pictures'); };
+  next();
+}
+function asGridFor(px){ const w=innerWidth*.86, h=innerHeight*.62, c=Math.floor(w/(px*1.12)), r=Math.floor(h/(px*1.12));
+  const fit=LADDER.filter(([n,g])=>{ const [gc,gr]=g.split('x').map(Number); return gc<=c&&gr<=r; }); return fit.length?fit[fit.length-1]:[1,'1x1']; }
+
+// ---------- 2. eye gaze ----------
+function asGaze(){
+  const pics=shuffle(asPics()), s=Math.min(170,innerHeight/4.2); let phase='cal', ci=0, ti=0;
+  const cal=[0,2,4,6,8], calRes=[], trials=shuffle([0,1,2,3,4,5,6,7,8]).concat(shuffle([0,1,2,3,4,5,6,7,8])), tr=[];
+  A.finish=partial=>{
+    const zt=[...Array(9)].map((_,z)=>{ const a=tr.filter(t=>t.z===z&&!t.timeout&&!t.err).map(t=>t.ms); return a.length?mean(a):null; });
+    const zto=[...Array(9)].map((_,z)=>tr.filter(t=>t.z===z&&t.timeout).length);
+    const okT=zt.filter(v=>v!=null), med=median(okT), weak=zt.map((v,z)=>zto[z]>=2||(v!=null&&v>1.6*med));
+    const errs=tr.filter(t=>t.err).length, tos=tr.filter(t=>t.timeout).length, r1=tr.slice(0,9).filter(t=>!t.timeout&&!t.err).map(t=>t.ms), r2=tr.slice(9).filter(t=>!t.timeout&&!t.err).map(t=>t.ms);
+    const fat=r1.length&&r2.length?mean(r2)/mean(r1)-1:null, calBad=calRes.filter(c=>c.timeout||c.ms>5000).length;
+    const side=weak[0]&&weak[3]&&weak[6]&&!weak[2]?'right':weak[2]&&weak[5]&&weak[8]&&!weak[0]?'left':weak[0]&&weak[1]&&weak[2]&&!weak[6]?'lower':null;
+    const summary=[calBad?`Calibration check: ${calBad} of 5 points were hard to reach. Recalibrate the eye tracker before relying on the results.`:'Calibration check: all 5 points reached.',
+      `Dwell ${sec(A.dwell)}: ${tr.length-errs-tos} of ${tr.length} correct, ${errs} wrong selection${errs===1?'':'s'}, ${tos} timeout${tos===1?'':'s'}.`,
+      weak.some(Boolean)?`Harder areas: ${weak.map((w,i)=>w?['top left','top','top right','left','centre','right','bottom left','bottom','bottom right'][i]:null).filter(Boolean).join(', ')}.`:'All areas of the screen were reached.',
+      fat!=null?(fat>.3?`Slowed down by ${pct(fat)} in the second round: possible fatigue.`:'No clear slowing in the second round.'):''].filter(Boolean);
+    asResult({metrics:[['Dwell tried',sec(A.dwell),''],['Median time to select',med?sec(med):'–',''],['Wrong selections',String(errs),'accidental activation'],['Timeouts',String(tos),'10 s with no selection']],zones:{zt,zto,weak},summary,
+      data:{dwell:A.dwell,cal:calRes,trials:tr,weak,side,errs,tos,fatigue:fat,median:med,partial:!!partial}});
+    // feed the board's "hard-to-reach spots" learning with these real gaze times
+    tr.filter(t=>!t.timeout&&!t.err).forEach(t=>{ const z=log.zones[t.z]; z.n++; z.sum+=t.ms/1000; }); saveLog(); };
+  const calNext=()=>{ asCleanup(); if(ci>=cal.length){ phase='main'; asSay('Now look at the pictures'); return asLater(mainNext,1200); }
+    asProg(`Calibration check · point ${ci+1} of 5`); const p=asZoneXY(cal[ci],90), t0=performance.now(); let done=false;
+    const dw=A.dwell; A.dwell=500;
+    asTarget({...p,s:90,pic:'⭐',onHit:(e,el)=>{ done=true; A.dwell=dw; calRes.push({z:cal[ci],ms:performance.now()-t0}); el.classList.add('hit'); tone([660],.1); ci++; asLater(calNext,500); }});
+    asLater(()=>{ if(!done){ A.dwell=dw; calRes.push({z:cal[ci],timeout:true}); ci++; calNext(); } },6000);
+    if(ci===0) asSay('Look at the star'); };
+  const mainNext=()=>{ asCleanup(); if(ti>=trials.length) return A.finish(false);
+    const z=trials[ti], dz=shuffle([0,1,2,3,4,5,6,7,8].filter(x=>x!==z&&Math.abs(x%3-z%3)+Math.abs(Math.floor(x/3)-Math.floor(z/3))>=2))[0];
+    const it=pics[ti%pics.length], other=pics[(ti+7)%pics.length], t0=performance.now(); let done=false;
+    asProg(`Round ${ti<9?1:2} of 2 · picture ${ti%9+1} of 9`);
+    const end=rec=>{ if(done) return; done=true; tr.push({z,...rec}); ti++; asLater(mainNext,rec.timeout?200:700); };
+    asTarget({...asZoneXY(z,s),s,pic:it.e,onHit:(e,el)=>{ el.classList.add('hit'); tone([523,784],.15); end({ms:performance.now()-t0}); }});
+    asTarget({...asZoneXY(dz,s),s,pic:other.e,onHit:(e,el)=>{ el.style.opacity=.4; tone([220],.08); end({ms:performance.now()-t0,err:true}); }});
+    asSay('Look at the '+word(it)); asLater(()=>end({timeout:true}),10000); };
+  asSay('Look at the star'); calNext();
+}
+
+// ---------- 3. switch access ----------
+function asSwitch(){
+  const cues=10, A1=[]; let ci=0, falseP=0, cueOn=false, t0=0;
+  const speeds=[3000,2000,1500,1000], per=3, B=speeds.map(s=>({s,ok:0,err:0,miss:0}));
+  A.finish=partial=>{ A.onSwitch=null;
+    const rts=A1.filter(x=>x.rt).map(x=>x.rt), hits=rts.length, miss=A1.filter(x=>x.miss).length, done=B.filter(b=>b.ok+b.err+b.miss);
+    const okS=done.filter(b=>b.ok>=2), fastest=okS.length?okS[okS.length-1].s:null, rec=fastest?Math.ceil(fastest*1.2/100)*100:null;
+    const summary=[A1.length?`Pressed on cue ${hits} of ${A1.length} times; median reaction ${rts.length?sec(median(rts)):'–'}; ${falseP} press${falseP===1?'':'es'} without a cue.`:'',
+      done.length?(fastest?`Selected the right item in scanning at ${sec(fastest)} per item (2 of 3 or better). Suggested scan speed ${sec(rec)}.`:'Scanning was not yet reliable at 3 s per item.'):'Scanning part not reached.',
+      falseP>=3?'Many presses without a cue: check the switch position and site, or try a repeat guard.':''].filter(Boolean);
+    asResult({metrics:[['On-cue presses',`${hits} / ${A1.length||0}`,''],['Median reaction',rts.length?sec(median(rts)):'–',''],['Presses without cue',String(falseP),''],['Fastest reliable scan',fastest?sec(fastest):'–','']],summary,
+      data:{cues:A1,falsePresses:falseP,medianRT:rts.length?Math.round(median(rts)):null,scan:done,fastest,recScan:rec,partial:!!partial}}); };
+  // part A: press when the star appears
+  const wait=()=>{ asCleanup(); cueOn=false; if(ci>=cues) return partB();
+    asProg(`Part 1 · press when you see the star · ${ci+1} of ${cues}`); asStage().innerHTML='<div class="as-wait">Wait…</div>';
+    A.onSwitch=()=>{ if(!cueOn){ falseP++; tone([200],.06); } else press(); };
+    asLater(cue,2000+Math.random()*3000); };
+  const cue=()=>{ cueOn=true; t0=performance.now(); asStage().innerHTML='<div class="as-cue">⭐</div>'; tone([523,659,784],.15);
+    asLater(()=>{ if(cueOn){ A1.push({miss:true}); ci++; wait(); } },6000); };
+  const press=()=>{ cueOn=false; A1.push({rt:performance.now()-t0}); tone([784,1046],.15); asStage().innerHTML='<div class="as-cue">🎉</div>'; ci++; asLater(wait,900); };
+  // part B: scanning, press when the light is on the star
+  let si=0, k=0;
+  const partB=()=>{ asCleanup(); asSay('Now press when the light is on the star'); asLater(trialB,1500); };
+  const trialB=()=>{ asCleanup(); if(k>=per){ if(B[si].ok<2||si===speeds.length-1) return A.finish(false); si++; k=0; }
+    const sp=speeds[si], tgt=Math.floor(Math.random()*4); let lit=-1, steps=0;
+    asProg(`Part 2 · scanning at ${sec(sp)} · try ${k+1} of ${per}`);
+    asStage().innerHTML=`<div class="as-boxes">${[0,1,2,3].map(i=>`<div class="as-box" data-i="${i}">${i===tgt?'⭐':''}</div>`).join('')}</div>`;
+    const step=()=>{ lit=(lit+1)%4; steps++; $$('#asStage .as-box').forEach((b,i)=>b.classList.toggle('lit',i===lit)); tone([440],.04);
+      if(steps>12){ B[si].miss++; k++; return asLater(trialB,600); } A.tick=asLater(step,sp); };
+    A.onSwitch=()=>{ if(lit<0) return; clearTimeout(A.tick); A.onSwitch=null;
+      if(lit===tgt){ B[si].ok++; tone([523,784],.15); } else { B[si].err++; tone([220],.08); } k++; asLater(trialB,900); };
+    asLater(step,700); };
+  asSay('Press your switch when you see the star'); wait();
+}
+
+// ---------- 4. visual accessibility ----------
+function asVision(){
+  const pics=shuffle(asPics()), plan=[]; ['light','dark'].forEach(bg=>[2,4,9].forEach(n=>{ plan.push({bg,n,gap:'wide'}); plan.push({bg,n,gap:'wide'}); }));
+  const res=[]; let i=0;
+  const cols=[['#ff2a2a','red'],['#ffd400','yellow'],['#39e75f','green'],['#2f8cff','blue']], colRes=[];
+  A.finish=partial=>{
+    const acc=f=>{ const a=res.filter(f); return a.length?a.filter(r=>r.ok).length/a.length:null; }, tm=f=>{ const a=res.filter(r=>r.ok&&f(r)).map(r=>r.ms); return a.length?mean(a):null; };
+    const L=acc(r=>r.bg==='light'), D=acc(r=>r.bg==='dark'), tl=tm(r=>r.bg==='light'), td=tm(r=>r.bg==='dark');
+    const nOK=[2,4,9].filter(n=>{ const a=acc(r=>r.n===n&&r.gap==='wide'); return a!=null&&a>=.75; }), maxN=nOK.length?Math.max(...nOK):null;
+    const tight=acc(r=>r.gap==='tight'), wide9=acc(r=>r.n===9&&r.gap==='wide');
+    const pref=(()=>{ const c={}; colRes.forEach(x=>c[x]=(c[x]||0)+1); const b=Object.entries(c).sort((a,b)=>b[1]-a[1])[0]; return b&&b[1]>=2?b[0]:null; })();
+    const darkBetter=D!=null&&L!=null&&(D>L||(D===L&&td&&tl&&td<tl*.8));
+    const summary=[L!=null&&D!=null?`Light background ${pct(L)} correct${tl?' ('+sec(tl)+')':''}; dark background ${pct(D)}${td?' ('+sec(td)+')':''}.${darkBetter?' Dark worked better.':''}`:'',
+      maxN?`Found the picture reliably among up to ${maxN} pictures.`:'Not yet reliable with 2 pictures; try photos or a single picture.',
+      tight!=null&&wide9!=null?(tight<wide9?'Close spacing made it harder: keep wide spacing.':'Close spacing did not make it harder.'):'',
+      pref?`Looked first at ${cols.find(c=>c[0]===pref)[1]} outlines in ${colRes.filter(x=>x===pref).length} of ${colRes.length} tries.`:colRes.length?'No clear colour preference.':''].filter(Boolean);
+    asResult({metrics:[['Light background',L!=null?pct(L):'–',tl?sec(tl):''],['Dark background',D!=null?pct(D):'–',td?sec(td):''],['Most pictures',maxN?String(maxN):'–','reliably found'],['Colour noticed',pref?cols.find(c=>c[0]===pref)[1]:'–','']],summary,
+      data:{trials:res,light:L,dark:D,darkBetter,maxN,tight,pref,colours:colRes,partial:!!partial}}); };
+  const trial=()=>{ asCleanup();
+    if(i===plan.length&&!A.tight){ A.tight=1; const best=(()=>{ const l=res.filter(r=>r.bg==='light'&&r.ok).length, d=res.filter(r=>r.bg==='dark'&&r.ok).length; return d>=l?'dark':'light'; })(); plan.push({bg:best,n:9,gap:'tight'},{bg:best,n:9,gap:'tight'}); }
+    if(i>=plan.length) return colour(0);
+    const p=plan[i], c=p.n===2?2:p.n===4?2:3, r=Math.ceil(p.n/c), items=shuffle(pics).slice(0,p.n), tgt=items[Math.floor(Math.random()*p.n)], t0=performance.now();
+    $('#assessOv').classList.toggle('dark',p.bg==='dark'); asProg(`Picture ${i+1} of ${A.tight?plan.length:plan.length+2} · ${p.n} pictures · ${p.bg} · ${p.gap} spacing`);
+    const g=document.createElement('div'); g.className='as-vgrid'; const gap=p.gap==='tight'?'1.2%':'6%'; g.style.cssText=`grid-template-columns:repeat(${c},1fr);grid-template-rows:repeat(${r},1fr);gap:${gap};inset:${p.n===2?'18% 14%':'6% 10%'}`; asStage().appendChild(g);
+    let done=false; items.forEach(it=>{ const box=Math.min(innerWidth/c,innerHeight/r)*.6;
+      asTarget({x:0,y:0,s:box,pic:it.e,parent:g,onHit:(e,el)=>{ if(done) return; done=true; const ok=it===tgt; res.push({...p,ok,ms:performance.now()-t0}); el.classList.add('hit'); tone(ok?[523,784]:[220],ok?.15:.08); i++; asLater(trial,800); }}); });
+    asSay('Find the '+word(tgt)); asLater(()=>{ if(!done){ done=true; res.push({...p,ok:false,timeout:true}); i++; trial(); } },15000); };
+  const colour=k=>{ asCleanup(); if(k>=3) return A.finish(false); $('#assessOv').classList.add('dark');
+    asProg(`Colour · ${k+1} of 3 · which outline does the child notice first?`); const it=pics[k], order=shuffle(cols);
+    const g=document.createElement('div'); g.className='as-vgrid'; g.style.cssText='grid-template-columns:repeat(2,1fr);grid-template-rows:repeat(2,1fr);gap:8%;inset:8% 18%'; asStage().appendChild(g);
+    let done=false; order.forEach(([hex])=>{ asTarget({x:0,y:0,s:160,pic:it.e,colour:hex,parent:g,onHit:(e,el)=>{ if(done) return; done=true; colRes.push(hex); el.classList.add('hit'); tone([523,784],.12); asLater(()=>colour(k+1),800); }}); });
+    asSay('Look at the '+word(it)); asLater(()=>{ if(!done){ done=true; colour(k+1); } },12000); };
+  trial();
+}
+
+// ---------- 5. motor planning ----------
+function asMotor(){
+  const [c,r]=dims(), keys=coreLayout(c,r,firstWords()), present=keys.map((k,idx)=>({k,idx,it:k&&getItem(k)})).filter(x=>x.it&&!x.it.hidden);
+  if(present.length<3){ asResult({metrics:[],summary:['This board has fewer than 3 words. Add words or a bigger board first.'],data:{skipped:true}}); return; }
+  const thirds=[0,1,2].map(t=>present.filter(x=>Math.floor((x.idx%c)/c*3)===t)), tg=thirds.map((a,t)=>a.length?a[Math.floor(Math.random()*a.length)]:present[t]).filter(Boolean).slice(0,3);
+  const rounds=4, order=[]; for(let rd=0;rd<rounds;rd++) shuffle(tg).forEach(x=>order.push({...x,rd}));
+  const tr=[]; let i=0;
+  A.finish=partial=>{ const R=rd=>tr.filter(t=>t.rd===rd&&t.ok).map(t=>t.ms), first=R(0), last=R(rounds-1).length?R(rounds-1):R(Math.max(0,...tr.map(t=>t.rd)));
+    const acc=tr.length?tr.filter(t=>t.ok).length/tr.length:0, gain=first.length&&last.length?1-mean(last)/mean(first):null;
+    const summary=[`${tr.filter(t=>t.ok).length} of ${tr.length} correct on the child’s own ${c*r}-button board.`,
+      gain!=null?(gain>=.25?`Got ${pct(gain)} faster from the first to the last round: a motor pattern is forming. Keep word positions the same.`:gain<=-.25?'Slower in the last round: possible fatigue.':'Speed stayed about the same across rounds.'):'',
+      acc<.7?'Below 70% correct: consider fewer, bigger buttons for now (words stay in the same places when you grow again).':''].filter(Boolean);
+    asResult({metrics:[['Correct',pct(acc),''],['First round',first.length?sec(mean(first)):'–','average time'],['Last round',last.length?sec(mean(last)):'–','average time'],['Board',c*r+' buttons',c+'×'+r]],summary,
+      data:{grid:c+'x'+r,targets:tg.map(x=>x.k),trials:tr,accuracy:acc,gain,partial:!!partial}}); };
+  const g=document.createElement('div'); g.className='as-vgrid'; g.style.cssText=`grid-template-columns:repeat(${c},1fr);grid-template-rows:repeat(${r},1fr);gap:1.2%;inset:4% 3%`;
+  const box=Math.min(innerWidth/c,innerHeight/r)*.8;
+  const next=()=>{ if(i>=order.length) return A.finish(false); const o=order[i], t0=performance.now(); let done=false;
+    asProg(`Round ${o.rd+1} of ${rounds} · find “${word(o.it)}”`); g.innerHTML=''; asStage().innerHTML=''; asStage().appendChild(g);
+    keys.forEach((k,idx)=>{ const it=k&&getItem(k); if(!it||it.hidden){ const e=document.createElement('div'); g.appendChild(e); return; }
+      const el=asTarget({x:0,y:0,s:box,pic:`${picHTML(it)}<small style="display:block;font-size:${Math.max(10,box*.14)}px;font-weight:700">${esc(word(it))}</small>`,parent:g,onHit:()=>{ if(done) return; done=true; const ok=idx===o.idx; tr.push({k:o.k,rd:o.rd,ok,ms:performance.now()-t0}); el.style.outline=`6px solid ${ok?'#2e9b48':'#d33'}`; tone(ok?[523,784]:[220],ok?.15:.08); if(ok) sayItems([it]); i++; asLater(next,900); }});
+      el.querySelector('.e').style.fontSize=(box*.4)+'px'; });
+    asSay('Find '+word(o.it)); asLater(()=>{ if(!done){ done=true; tr.push({k:o.k,rd:o.rd,ok:false,timeout:true}); i++; next(); } },15000); };
+  next();
+}
+
+// ---------- 6. communication profile (form) ----------
+const PROF={
+  methods:['Speech sounds','Some spoken words','Facial expressions','Body yes/no','Gestures','Signs','Pointing','Eye pointing','Crying or behaviour','Low-tech board','High-tech AAC'],
+  functions:['Asks for things','Rejects or says no','Comments','Asks questions','Greets and social','Shares feelings','Tells about pain','Repairs when not understood'],
+  receptive:['Not sure yet','Familiar words','Short phrases','Simple sentences','Age-appropriate'],
+  expressive:['No symbolic communication yet','Single words or symbols','Two-word combinations','Short sentences','Full sentences'],
+  initiation:['Rarely starts communication','Sometimes','Often'], yesno:['Not established','Emerging','Reliable'], literacy:['Not yet','Recognises some letters or words','Reads simple words','Reads and spells'],
+  settings:['Home','School / class','Therapy','Community','Hospital or clinic'] };
+function asProfile(){
+  $('#settings').hidden=true; A={domain:'profile',timers:[],raf:0}; $('#assessOv').hidden=false; asStage().hidden=true; $('#asTitle').textContent='💬 Communication profile'; asProg(''); $('#asAccess').textContent='';
+  const last=(asRecs.find(r=>r.domain==='profile')||{}).data||{};
+  const chips=(k,multi)=>`<div class="chips">${PROF[k].map((t,i)=>`<label><input type="${multi?'checkbox':'radio'}" name="pf_${k}" value="${i}" ${(multi?(last[k]||[]).includes(i):last[k]===i)?'checked':''}> ${esc(t)}</label>`).join('')}</div>`;
+  const langs=Object.keys(LANGS).map(l=>`<label><input type="checkbox" name="pf_langs" value="${l}" ${(last.langs||[]).includes(l)?'checked':''}> ${esc(LANGS[l].name)}</label>`).join('');
+  const txt=(k,ph)=>`<textarea class="txt" id="pf_${k}" rows="2" maxlength="600" placeholder="${esc(ph)}">${esc(last[k]||'')}</textarea>`;
+  $('#asResult').hidden=false; $('#asResult').innerHTML=`<div class="card"><h2>Communication profile</h2><p class="note-text">Fill in what you know with the family. It is saved with ${esc(asApi().who().name||'the child')}’s board for the team. Don’t add diagnoses you haven’t been told, ID numbers or medical aid details.</p>
+    <div class="as-form">
+      <fieldset><legend>How the child communicates now</legend>${chips('methods',1)}</fieldset>
+      <fieldset><legend>Yes and no</legend>${chips('yesno')}</fieldset>
+      <fieldset><legend>What the child communicates about</legend>${chips('functions',1)}</fieldset>
+      <fieldset><legend>Understanding (your impression)</legend>${chips('receptive')}</fieldset>
+      <fieldset><legend>Expression with AAC or other ways</legend>${chips('expressive')}</fieldset>
+      <fieldset><legend>Starting communication</legend>${chips('initiation')}</fieldset>
+      <fieldset><legend>Literacy</legend>${chips('literacy')}</fieldset>
+      <fieldset><legend>Languages at home</legend><div class="chips">${langs}</div>${txt('langOther','Other languages, who speaks what')}</fieldset>
+      <fieldset><legend>Where the child communicates</legend>${chips('settings',1)}${txt('partners','Main communication partners')}</fieldset>
+      <fieldset><legend>Seating, positioning and hearing</legend>${txt('positioning','e.g. head support, best screen position, hearing')}</fieldset>
+      <fieldset><legend>Family priorities</legend>${txt('priorities','What the family most wants the child to be able to say')}</fieldset>
+      <fieldset><legend>Your notes</legend>${txt('notes','Observations, preferences, what motivates the child')}</fieldset>
+    </div><div class="btns" style="margin-top:14px"><button class="btn primary" id="pfSave">Save profile</button><button class="btn" id="pfCancel">Cancel</button></div></div>`;
+  $('#pfCancel').onclick=asClose;
+  $('#pfSave').onclick=async()=>{ const d={}; Object.keys(PROF).forEach(k=>{ const multi=['methods','functions','settings'].includes(k), v=$$(`#asResult input[name="pf_${k}"]:checked`).map(x=>+x.value); d[k]=multi?v:(v.length?v[0]:null); });
+    d.langs=$$('#asResult input[name="pf_langs"]:checked').map(x=>x.value); ['langOther','partners','positioning','priorities','notes'].forEach(k=>d[k]=$('#pf_'+k).value.trim());
+    d.summary=[d.yesno!=null?'Yes/no: '+PROF.yesno[d.yesno].toLowerCase()+'.':'', d.methods.length?'Communicates with: '+d.methods.map(i=>PROF.methods[i].toLowerCase()).join(', ')+'.':'',
+      d.expressive!=null?'Expression: '+PROF.expressive[d.expressive].toLowerCase()+'.':'', d.langs.length?'Languages: '+d.langs.map(l=>LANGS[l].name).join(', ')+'.':'', d.priorities?'Family priority: '+d.priorities:''].filter(Boolean);
+    await asApi().save('profile',d); toast('Communication profile saved'); asClose(); };
+}
+
+// ---------- results screen (therapist) ----------
+function asResult(o){
+  const dom=A.domain, d=AS_DOMAINS.find(x=>x[0]===dom); asCleanup(); $('#assessOv').classList.remove('dark'); asStage().hidden=true; asProg('Results');
+  const z=o.zones?`<h3>Where on the screen</h3><div class="as-zones">${o.zones.zt.map((v,i)=>`<div style="background:${o.zones.weak[i]?'#fde2e1':v==null?'#eee':'#e3f4e8'}">${v==null?(o.zones.zto[i]?'missed':'–'):sec(v)}</div>`).join('')}</div>`:'';
+  $('#asResult').hidden=false; $('#asResult').innerHTML=`<div class="card"><p class="eyebrow">${d[1]} ${esc(d[2])} · ${esc(AS_ACCESS[A.access]||'')}</p><h2>What we saw</h2>
+    <div class="as-metrics">${o.metrics.map(([a,b,c])=>`<div><small>${esc(a)}</small><b>${esc(b)}</b><small>${esc(c||'')}</small></div>`).join('')}</div>
+    <ul>${o.summary.map(t=>`<li>${esc(t)}</li>`).join('')}</ul>${z}
+    <label style="display:block;margin-top:12px"><b>Your observations</b><textarea class="txt" id="asNotes" rows="3" placeholder="Positioning, alertness, motivation, what helped, anything the numbers don’t show"></textarea></label>
+    <p class="note-text">These results support your clinical judgement. They are not a diagnosis and must not be used to decide whether a child gets AAC.</p>
+    <div class="btns"><button class="btn primary" id="asSave">Save results</button><button class="btn" id="asAgain">Run again</button><button class="btn" id="asDiscard">Discard</button></div></div>`;
+  $('#asSave').onclick=async e=>{ e.target.disabled=true; await asApi().save(dom,{...o.data,summary:o.summary,notes:$('#asNotes').value.trim(),access:A.access,dwell:A.dwell,dark:A.dark,device:innerWidth+'×'+innerHeight}); toast('Results saved'); asClose(); };
+  $('#asAgain').onclick=()=>{ asCleanup(); A=null; asOpen(dom); };
+  $('#asDiscard').onclick=asClose;
+}
+
+// ---------- dashboard in settings › Assess ----------
+const latest=dom=>asRecs.find(r=>r.domain===dom);
+function asRecommend(){
+  const out=[], t=latest('touch'), g=latest('gaze'), s=latest('switch'), v=latest('vision'), m=latest('motor');
+  if(t&&t.data.grid&&!settings.cvi&&t.data.grid[1]!==settings.grid) out.push({id:'grid',label:`Board size ${t.data.grid[0]} buttons (${t.data.grid[1]})`,why:`Touch: reliable down to ${t.data.best} px targets on this screen.`,apply:()=>{ settings.grid=t.data.grid[1]; settings.words=t.data.grid[0]<=9?'first':'core'; }});
+  if(t&&t.data.repeats>=2&&settings.guard<1000) out.push({id:'guard',label:'Repeat guard 1 s',why:`Touch: ${t.data.repeats} accidental repeat touches.`,apply:()=>{ settings.guard=1000; }});
+  if(g&&!g.data.partial){ const dw=g.data.errs>=2?g.data.dwell+300:g.data.dwell; if(dw!==settings.dwell) out.push({id:'dwell',label:`Dwell time ${sec(dw)}`,why:g.data.errs>=2?`Eye gaze: ${g.data.errs} wrong selections at ${sec(g.data.dwell)}.`:`Eye gaze: ${sec(g.data.dwell)} worked.`,apply:()=>{ settings.dwell=dw; }});
+    if(g.data.side&&settings.field!==g.data.side) out.push({id:'field',label:`Place pictures on the ${({left:'left side',right:'right side',lower:'lower half'})[g.data.side]} (CVI field)`,why:'Eye gaze: other areas were harder to reach.',apply:()=>{ settings.field=g.data.side; }});
+    if(g.data.fatigue>.3&&!settings.restBtn) out.push({id:'rest',label:'Show the “Rest my eyes” button',why:'Eye gaze: slowed down in the second round.',apply:()=>{ settings.restBtn=true; }}); }
+  if(s&&s.data.recScan&&s.data.recScan!==settings.scan) out.push({id:'scan',label:`Scan speed ${sec(s.data.recScan)}`,why:`Switch: reliable at ${sec(s.data.fastest)} per item, plus a margin.`,apply:()=>{ settings.scan=s.data.recScan; }});
+  if(v){ if(v.data.darkBetter&&!settings.cvi) out.push({id:'cvi',label:'Turn on CVI mode (dark, simple board)',why:'Vision: found pictures better on a dark background.',apply:()=>{ settings.cvi=true; }});
+    const cg={2:'2x1',4:'2x2',9:'3x3'}[v.data.maxN]; if(cg&&(settings.cvi||v.data.darkBetter)&&settings.cviGrid!==cg) out.push({id:'cviGrid',label:`CVI items on screen: ${v.data.maxN}`,why:`Vision: reliable with up to ${v.data.maxN} pictures.`,apply:()=>{ settings.cviGrid=cg; }});
+    if(v.data.pref&&v.data.pref!==settings.cviColour) out.push({id:'col',label:'Highlight colour '+(CVI_COLOURS.find(c=>c[0]===v.data.pref)||['',''])[1].toLowerCase(),why:'Vision: noticed this outline colour first.',apply:()=>{ settings.cviColour=v.data.pref; }}); }
+  if(m&&m.data.accuracy<.7){ const [c,r]=dims(), i=LADDER.findIndex(([n])=>n>=c*r); if(i>0&&!settings.cvi) out.push({id:'smaller',label:`Fewer, bigger buttons: ${LADDER[i-1][0]} (${LADDER[i-1][1]})`,why:`Motor planning: ${pct(m.data.accuracy)} correct on ${c*r} buttons.`,apply:()=>{ settings.grid=LADDER[i-1][1]; }}); }
+  return out; }
+async function renderAssess(){
+  const who=asApi().who(); $('#asChild').textContent='Access assessment'+(who.name?' · '+who.name:'');
+  $('#asCards').innerHTML='<p class="note-text">Loading…</p>'; asRecs=await asApi().load();
+  $('#asCards').innerHTML=AS_DOMAINS.map(([id,e,n,sub])=>{ const l=latest(id);
+    return `<div class="as-card"><div class="ah"><span>${e}</span><div><h3>${esc(n)}</h3><p>${esc(sub)}</p></div></div>
+      <div class="last ${l?'':'none'}">${l?`<b>${fmtDay(l.created_at)}</b> · ${esc(((l.data&&l.data.summary)||[])[0]||'Saved')}`:'Not done yet'}</div>
+      <div class="btns"><button class="btn ${l?'':'primary'}" data-as="${id}">${id==='profile'?(l?'Update':'Fill in'):(l?'Run again':'Start')}</button>${l?`<button class="linkbtn" data-asv="${l.id}">View</button>`:''}</div></div>`; }).join('');
+  const recs=asRecommend();
+  $('#asRecs').innerHTML=`<h2>Suggested settings</h2>${recs.length?`<p class="note-text" style="margin:0 0 10px">Based on the latest results. Tick the ones you agree with. Word positions are not changed by these settings.</p><div class="as-recs">${recs.map(r=>`<label class="as-rec"><input type="checkbox" data-rec="${r.id}" checked><span><b>${esc(r.label)}</b><small>${esc(r.why)}</small></span></label>`).join('')}</div>
+    <div class="btns" style="margin-top:10px"><button class="btn primary" id="asApply">Apply ticked settings</button></div>`:`<p class="note-text" style="margin:0">${asRecs.length?'Nothing to change: the board matches the latest results.':'Run an activity to see suggestions here.'}</p>`}`;
+  if($('#asApply')) $('#asApply').onclick=()=>{ const on=$$('[data-rec]:checked').map(x=>x.dataset.rec); recs.filter(r=>on.includes(r.id)).forEach(r=>r.apply()); save(); syncSettings(); renderAll(); applyMode&&applyMode(); toast('Settings applied'); renderAssess(); };
+  $('#asHist').innerHTML=asRecs.length?`<table class="as-hist">${asRecs.map(r=>{ const d=AS_DOMAINS.find(x=>x[0]===r.domain)||['','•',r.domain];
+    return `<tr><td>${fmtDay(r.created_at)}</td><td>${d[1]} ${esc(d[2])}</td><td>${esc(((r.data&&r.data.summary)||[]).join(' '))}${r.data&&r.data.notes?`<br><i>${esc(r.data.notes)}</i>`:''}</td><td>${esc(r.author_name||'')}</td><td><button class="linkbtn" data-asdel="${r.id}">Delete</button></td></tr>`; }).join('')}</table>`:'<p class="note-text">No results yet.</p>';
+  $$('[data-as]').forEach(b=>b.onclick=()=>asOpen(b.dataset.as));
+  $$('[data-asv]').forEach(b=>b.onclick=()=>{ const r=asRecs.find(x=>String(x.id)===b.dataset.asv); if(r) toast(((r.data.summary||[]).join(' '))||'Saved'); });
+  $$('[data-asdel]').forEach(b=>{ let armed=0; b.onclick=async()=>{ if(Date.now()-armed>3000){ armed=Date.now(); b.textContent='Tap again to delete'; return; } if(await asApi().remove(b.dataset.asdel)) renderAssess(); else toast('Only the person who saved it can delete it.'); }; });
+}
+function fmtDay(s){ try{ return new Date(s).toLocaleDateString('en-ZA',{day:'numeric',month:'short',year:'numeric'}); }catch(e){ return ''; } }
+$('#asReport').addEventListener('click',async()=>{ if(!asRecs.length) asRecs=await asApi().load(); const who=asApi().who();
+  const lines=[`Khuluma access assessment${who.name?' – '+who.name:''}`,`Printed ${fmtDay(new Date().toISOString())}`,''];
+  AS_DOMAINS.forEach(([id,,n])=>{ const l=latest(id); if(!l) return; lines.push(`${n} (${fmtDay(l.created_at)}${l.author_name?', '+l.author_name:''})`); ((l.data&&l.data.summary)||[]).forEach(t=>lines.push('  • '+t)); if(l.data&&l.data.notes) lines.push('  Notes: '+l.data.notes); lines.push(''); });
+  const recs=asRecommend(); if(recs.length){ lines.push('Suggested settings'); recs.forEach(r=>lines.push('  • '+r.label+' – '+r.why)); lines.push(''); }
+  lines.push('These results support clinical judgement. They are not a diagnosis.');
+  try{ await navigator.clipboard.writeText(lines.join('\n')); toast('Report copied. Paste it into your notes or an email.'); }catch(e){ toast('Copy is not available here.'); } });

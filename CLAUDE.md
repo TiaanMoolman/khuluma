@@ -22,4 +22,5 @@ South African AAC web app for children (eye gaze, switch, touch, CVI). Live at h
 
 ## Docs
 - `docs/KHULUMA_PRODUCT_SPEC.md` — master specification (long; read only the section you need).
+- `docs/KHULUMA_ECOSYSTEM.md` — the six modules (Speak, Assess, Clinical, Print, Academy, Connect) and how they connect.
 - `docs/KHULUMA_FEATURE_AUDIT.md` — status of every area, phased backlog, decision log. Update it when a backlog item is done.

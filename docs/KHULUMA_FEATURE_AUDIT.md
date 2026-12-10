@@ -83,7 +83,7 @@ Technical debt worth knowing: no automated tests; no service worker; SQL is appl
 | Feature | Status | Notes | Size |
 |---|---|---|---|
 | AAC assessment module | MISSING · CLINICAL | Therapist-led, editable recommendations. | L |
-| Access assessment toolkit | PARTIAL | Gaze training (targets, sizes, choices) exists; no touch/switch tests, no recorded results. | M |
+| Access assessment toolkit | COMPLETE · CLINICAL | **Khuluma Assess** (Settings › Assess): touch, eye gaze, switch, visual/CVI, motor planning, communication profile; saved per child (`supabase/assess.sql`), suggested settings, copyable report. Needs therapist review of thresholds. | — |
 | Goals and outcome infrastructure | MISSING | Must separate usage stats, functional outcomes and validated measures. Researcher's instrument only with permission. | L |
 | Usage insights | COMPLETE | Insights tab, report text incl. partner modelling. Clearly label as usage, not outcome. | S |
 | Multidisciplinary dashboard / notes / audit trail | PARTIAL | Team per child with roles (parent, therapist), therapist approval, admin. No notes, no shared goals, no audit trail. | L |
@@ -174,4 +174,5 @@ Each item is small and independently testable. Items marked ⚠ need your approv
 | 2026-12-06 | Therapists free with 1 h/day; hour packs 2/5/10/20 h at R89/R149/R249/R349. |
 | 2026-12-08 | Photos: 50 per child included (fair use), once-off R349 for 200, contact for more. |
 | 2026-12-08 | YES/NO split left/right by default on CVI boards only. |
+| 2026-12-10 | Khuluma Assess built; ecosystem of six modules documented in `docs/KHULUMA_ECOSYSTEM.md`. Thresholds (80% first touch, 2 of 3 scans, 1.6× median for hard areas, 30% slowing for fatigue) are starting points for clinical review. |
 | 2026-12-10 | Master spec adopted as `docs/KHULUMA_PRODUCT_SPEC.md`; build one module at a time from the backlog above. |
