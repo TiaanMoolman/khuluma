@@ -86,6 +86,18 @@ async def main():
         ctx,pg,errs=await page(b,{'mode':'touch','layout':'core','grid':'4x3','grow':'classic'})
         await pg.evaluate("window.__khulumaApp&&0"); n=await pg.evaluate("JSON.parse(localStorage.getItem('khuluma.versions.local')||'[]').length")
         check('board history keeps a start-of-day copy',n>=1,str(n)); await ctx.close()
+        # 12. Record our language: a recording and a spelling fix are kept for that language
+        b2=await p.chromium.launch(args=['--use-fake-device-for-media-stream','--use-fake-ui-for-media-stream'])
+        ctx=await b2.new_context(viewport={'width':1180,'height':860},permissions=['microphone'])
+        await ctx.add_init_script(STUB+"localStorage.setItem('khuluma.v1',JSON.stringify({mode:'touch',layout:'core',grid:'4x3',words:'core',lang2:'zu',grow:'classic'})); localStorage.setItem('khuluma.recv','2'); localStorage.setItem('khuluma.cloud.local','true');")
+        pg=await ctx.new_page(); errs=[]; pg.on('pageerror',lambda e: errs.append(str(e))); await pg.goto(BASE+'/app/'); await pg.wait_for_timeout(900)
+        await pg.evaluate("document.querySelector('#openRecLang').click()"); await pg.wait_for_timeout(400)
+        await pg.fill('#rlWord','Mina-test'); await pg.click('#rlRec'); await pg.wait_for_timeout(1500); await pg.click('#rlRec'); await pg.wait_for_timeout(900)
+        await pg.click('#rlKeep'); await pg.wait_for_timeout(400)
+        o=await pg.evaluate("JSON.parse(localStorage.getItem('khuluma.ov')||'{}')")
+        rec=[k for k,v in o.items() if (v.get('audioL') or {}).get('zu')]; lab=[k for k,v in o.items() if (v.get('labelL') or {}).get('zu')=='Mina-test']
+        check('guided recording saved for isiZulu',len(rec)==1,str(o)); check('spelling fix saved for isiZulu',len(lab)==1,str(o)); check('no script errors (recording)',not errs,'; '.join(errs))
+        await b2.close()
         # 6. offline: the app opens with no internet after one visit
         ctx,pg,errs=await page(b,{'mode':'touch','layout':'core'})
         await pg.evaluate("navigator.serviceWorker&&navigator.serviceWorker.ready"); await pg.reload(); await pg.wait_for_timeout(1200)

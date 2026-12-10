@@ -568,7 +568,7 @@ function activate(el){
   }
   if(settings.mode==='scan') setTimeout(startScan,30);
 }
-const settingsOpen=()=>!$('#assessOv').hidden||!$('#coachOv').hidden||!$('#settings').hidden||!$('#editor').hidden||!$('#sceneEd').hidden||!$('#watchOv').hidden||!$('#printOv').hidden||!$('#passOv').hidden;
+const settingsOpen=()=>!$('#recOv').hidden||!$('#assessOv').hidden||!$('#coachOv').hidden||!$('#settings').hidden||!$('#editor').hidden||!$('#sceneEd').hidden||!$('#watchOv').hidden||!$('#printOv').hidden||!$('#passOv').hidden;
 const practiceOpen=()=>!$('#practice').hidden;
 const overlayOpen=()=>settingsOpen()||practiceOpen()||!$('#auth').hidden;
 
@@ -1781,3 +1781,67 @@ function renderProfiles(){ const el=$('#profList'); if(!el) return; const list=s
 $('#profSave').addEventListener('click',()=>{ const name=$('#profName').value.trim(); if(!name){ toast('Give the profile a name first'); return; }
   const s={}; PROFILE_KEYS.forEach(k=>{ if(k in settings) s[k]=settings[k]; });
   settings.profiles=(settings.profiles||[]).filter(p=>p.name!==name).concat([{name,s}]); save(); $('#profName').value=''; renderProfiles(); toast('Profile saved'); });
+
+// ---------- Record our language: guided recording of the child's words in the family's own voice ----------
+const RL={lang:'en',list:[],i:0,rec:null,chunks:[],stream:null,t:0,pending:null};
+function rlRecKey(key,lang){ const it=ownItem(key,lang); return (it&&it.audio)||sharedRec(word(it||baseItem(key),lang),lang)||''; }
+function rlWords(set){ const out=[], seen=new Set(), add=k=>{ if(k&&!seen.has(k)&&baseItem(k)){ const it=ownItem(k,RL.lang); if(it&&!it.hidden){ seen.add(k); out.push(k); } } };
+  if(set==='board'||set==='all'){ const B=boardKeys(); B.keys.forEach((k,i)=>{ if(B.shown[i]) add(k); }); ['core:yes','core:no'].forEach(add); }
+  if(set==='quick'||set==='all'){ emergKeys().forEach(add); visibleItems(QUICKFIRES).forEach(it=>add(it.key)); }
+  if(set==='mine'||set==='all') custom.forEach(c=>add('mine:'+c.id));
+  return out; }
+function rlBuild(){ const all=rlWords($('#rlSet').value), todo=$('#rlTodo').checked;
+  RL.all=all; RL.list=todo?all.filter(k=>!rlRecKey(k,RL.lang)):all; RL.i=Math.min(RL.i,Math.max(0,RL.list.length-1)); rlRender(); }
+function rlProgress(){ const done=RL.all.filter(k=>rlRecKey(k,RL.lang)).length; $('#rlBar').style.width=(RL.all.length?done/RL.all.length*100:0)+'%'; $('#rlCount').textContent=`${done} of ${RL.all.length} recorded`; }
+function rlRender(){ rlProgress(); const box=$('#rlCard'), k=RL.list[RL.i];
+  if(!k){ box.innerHTML=`<div class="pic">🎉</div><h2 style="margin:0">${RL.all.length?'All done here!':'No words in this set yet.'}</h2><p class="note-text" style="margin:0">${RL.all.length?`Every word in this set has a ${esc(LANGS[RL.lang].name)} recording. Choose another set above, or untick “Only words that still need a recording” to listen and redo any word.`:'Add personal words first, or choose another set.'}</p>`; return; }
+  const it=ownItem(k,RL.lang)||baseItem(k), en=word(baseItem(k),'en'), cur=rlRecKey(k,RL.lang), mine=k.startsWith('mine:');
+  box.innerHTML=`<div class="rl-nav"><button class="linkbtn" id="rlPrev" ${RL.i?'':'disabled'}>‹ Back</button><span class="note-text">${RL.i+1} of ${RL.list.length}</span><button class="linkbtn" id="rlSkip">Skip ›</button></div>
+    <div class="pic">${picHTML(it)}</div>${RL.lang!=='en'?`<div class="en">English: ${esc(en)}</div>`:''}
+    ${mine?`<div class="say">${esc(word(it,RL.lang))}</div>`:`<input class="txt say" id="rlWord" value="${esc(word(it,RL.lang))}" aria-label="How we say it" maxlength="60"><small class="note-text" style="margin-top:-8px">How we say it — change the spelling if it’s wrong</small>`}
+    <div class="rl-state ${cur||RL.pending?'ok':''}" id="rlState">${RL.pending?'New recording: listen, then keep it':cur?'✓ Recorded':'Not recorded yet'}</div>
+    <div class="acts">${RL.pending?'':'<button class="btn primary rl-rec" id="rlRec">🎙️ Record</button>'}${cur||RL.pending?'<button class="btn" id="rlPlay">▶ Listen</button>':''}</div>
+    ${RL.pending?'<div class="acts"><button class="btn primary" id="rlKeep">✓ Keep and next</button><button class="btn" id="rlAgain">↻ Record again</button></div>':''}`;
+  $('#rlPrev').onclick=()=>{ rlDiscard(); RL.i=Math.max(0,RL.i-1); rlRender(); };
+  $('#rlSkip').onclick=()=>{ rlSaveWord(); rlDiscard(); RL.i++; rlRender(); };
+  if($('#rlRec')) $('#rlRec').onclick=()=>{ if(RL.rec) rlStop(); else { rlSaveWord(); rlStart(); } };
+  if($('#rlWord')){ let t=0; $('#rlWord').oninput=()=>{ clearTimeout(t); t=setTimeout(rlSaveWord,400); }; }
+  if($('#rlPlay')) $('#rlPlay').onclick=async()=>{ stopAll(); const r=await playKey(RL.pending||cur); if(r!=='ok') toast(r==='missing'?'This recording is still downloading. Try again in a moment.':'This recording could not play here.'); };
+  if($('#rlKeep')) $('#rlKeep').onclick=rlKeep;
+  if($('#rlAgain')) $('#rlAgain').onclick=()=>{ rlDiscard(); rlStart(); }; }
+// spelling fixes are kept even without a recording
+function rlSaveWord(){ const k=RL.list[RL.i], inp=$('#rlWord'); if(!k||!inp||k.startsWith('mine:')) return false;
+  const v=inp.value.trim(), b=baseItem(k), def=word(Object.assign({},b,{label:''}),RL.lang); const o=Object.assign({},ov[k]||{}), ll=Object.assign({},o.labelL||{});
+  if(v&&v!==def) ll[RL.lang]=v; else delete ll[RL.lang]; if((ll[RL.lang]||'')===((ov[k]||{}).labelL||{})[RL.lang]) return false;
+  if(Object.keys(ll).length) o.labelL=ll; else delete o.labelL; if(Object.keys(o).length) ov[k]=o; else delete ov[k]; save(); recByWord=null; return true; }
+async function rlStart(){
+  if(!navigator.mediaDevices||!window.MediaRecorder){ toast('This browser cannot record. Use Safari on the iPad or Chrome.'); return; }
+  try{ RL.stream=await navigator.mediaDevices.getUserMedia({audio:true}); }catch(e){ toast(inClaudeFrame?'The microphone is blocked here. Open Khuluma as its own website to record.':'Allow the microphone for Khuluma, then press Record again.'); return; }
+  const mime=['audio/mp4','audio/webm;codecs=opus','audio/webm'].find(m=>MediaRecorder.isTypeSupported&&MediaRecorder.isTypeSupported(m))||'';
+  stopAll(); RL.rec=new MediaRecorder(RL.stream,mime?{mimeType:mime}:undefined); RL.chunks=[];
+  RL.rec.ondataavailable=e=>{ if(e.data&&e.data.size) RL.chunks.push(e.data); };
+  RL.rec.start(); let b=$('#rlRec'); if(!b){ rlRender(); b=$('#rlRec'); } if(b){ b.classList.add('on'); b.textContent='■ Stop'; } $('#rlState').textContent='Recording… say the word, then press Stop';
+  RL.t=setTimeout(()=>{ if(RL.rec) rlStop(); },8000); }
+function rlStop(){ clearTimeout(RL.t); const r=RL.rec; if(!r) return; RL.rec=null;
+  r.onstop=async()=>{ const blob=new Blob(RL.chunks,{type:r.mimeType||'audio/mp4'}); try{ RL.stream.getTracks().forEach(x=>x.stop()); }catch(e){}
+    if(blob.size<1500){ toast('That was too short. Press Record, say the word, then press Stop.'); rlRender(); return; }
+    const k=uid('aud'); await idb.put(k,blob); await mediaURL(k); RL.pending=k; rlRender(); stopAll(); playKey(k); };
+  try{ r.stop(); }catch(e){} }
+function rlDiscard(){ if(RL.rec){ try{ RL.rec.onstop=null; RL.rec.stop(); RL.stream.getTracks().forEach(x=>x.stop()); }catch(e){} RL.rec=null; clearTimeout(RL.t); }
+  if(RL.pending){ idb.del(RL.pending); dropURL(RL.pending); RL.pending=null; } }
+function rlKeep(){ const k=RL.list[RL.i], a=RL.pending; if(!k||!a) return; rlSaveWord();
+  if(k.startsWith('mine:')){ const c=custom.find(z=>'mine:'+z.id===k); if(c){ c.audioL=Object.assign({},c.audioL||{},{[RL.lang]:a}); c.audio=''; } }
+  else { const o=Object.assign({},ov[k]||{}); o.audioL=Object.assign({},o.audioL||{},{[RL.lang]:a}); ov[k]=o; }
+  RL.pending=null; save(); recByWord=null; gcMedia();
+  if($('#rlTodo').checked){ RL.list.splice(RL.i,1); } else RL.i++;
+  if(RL.i>=RL.list.length&&$('#rlTodo').checked) RL.i=0; rlRender(); }
+function openRecLang(){
+  const pref=settings.lang!=='en'?settings.lang:(settings.lang2&&settings.lang2!=='en'?settings.lang2:'en');
+  $('#rlLang').innerHTML=LC.map(l=>`<option value="${l}">${esc(LANGS[l].name)}</option>`).join(''); $('#rlLang').value=pref; RL.lang=pref; RL.i=0; RL.pending=null;
+  $('#settings').hidden=true; $('#recOv').hidden=false; rlBuild(); }
+function closeRecLang(){ rlSaveWord(); rlDiscard(); $('#recOv').hidden=true; renderAll(); openSettings('quick'); }
+$('#openRecLang').addEventListener('click',openRecLang);
+$('#rlClose').addEventListener('click',closeRecLang);
+$('#rlLang').addEventListener('change',e=>{ rlSaveWord(); rlDiscard(); RL.lang=e.target.value; RL.i=0; rlBuild(); });
+$('#rlSet').addEventListener('change',()=>{ rlSaveWord(); rlDiscard(); RL.i=0; rlBuild(); });
+$('#rlTodo').addEventListener('change',()=>{ rlSaveWord(); rlDiscard(); RL.i=0; rlBuild(); });

@@ -32,7 +32,7 @@ Technical debt worth knowing: regression tests only for the communication path (
 | Feature | Status | Where | Current limitation | Required development | Size | Acceptance criteria |
 |---|---|---|---|---|---|---|
 | Voice output (English) | COMPLETE · TEST | `tts()`, `ttsWait()` in `app.js` | Depends on the device's built-in voices; quality varies by device. | Device test matrix; clear message when no voice is installed. | S | Every tile speaks on iPad Safari, Android Chrome, Windows Chrome, Mac Safari. |
-| Voice output (af, zu, xh, st) | PARTIAL · BLOCKED | `VOICE_READY=['en']` | Silent unless the device has that voice; labelled "voice coming soon". Recordings work. | Voice-provider decision (§7) and native-speaker testing. | L | Native speaker signs off pronunciation of the core board per language. |
+| Voice output (af, zu, xh, st) | PARTIAL — decision 10 Dec: families record their own voice for now (guided “Record our language”); cloud voices deferred | `VOICE_READY=['en']` | Silent unless the device has that voice; labelled "voice coming soon". Recordings work. | Voice-provider decision (§7) and native-speaker testing. | L | Native speaker signs off pronunciation of the core board per language. |
 | Recorded audio fallback | COMPLETE | recordings in IndexedDB | Per word only; no phrase recordings for QuickFires. | Add phrase recordings. | S | A recorded phrase plays offline. |
 | **Offline communication** | **COMPLETE · TEST** (10 Dec: `src/sw.js` → `/sw.js`, manifest, icons; tested offline in Chromium; needs iPad/Android check) — was MISSING | no service worker | Board data is stored locally, so the board keeps working while the tab stays open. A reload or a cold start without internet shows nothing. The website FAQ already claims offline use (inaccurate). | Service worker caching the app shell, fonts and emoji font; installable web app manifest; offline test protocol. Correct the FAQ until then. | M | iPad in flight mode: open from home screen → board loads, speaks, recordings play, changes sync after reconnect. |
 | Single-word communication | COMPLETE · TEST | "Say each word when chosen" (`speakEach`), First words 1–9 ladder | Sentence bar can't be fully hidden. | Option to hide the message bar. | S | With bar hidden, every selection speaks at once; nothing else changes. |
@@ -75,7 +75,7 @@ Technical debt worth knowing: regression tests only for the communication path (
 | Concept database (IDs, labels, symbol variants, licensing, review status) | PARTIAL | `ITEMS` keys act as concept IDs; labels per language exist; no symbol variants/licensing/review fields. | M |
 | SA cultural vocabulary | PARTIAL | Some SA words exist (pap, boerewors, biltong, vetkoek, koeksisters, rooibos, braai, taxi, ouma); missing e.g. gogo, spaza, bakkie. Needs a structured review against the spec list. | M + clinical |
 | Language-specific vocabulary (not translation) | PARTIAL · CLINICAL | af, zu, xh, st labels exist; isiZulu/isiXhosa/Sesotho marked as **draft** in `langs.js`. No noun-class/concord handling. Needs native-speaker SLPs. | XL |
-| Native-speaker review workflow | MISSING | Review dashboard for language reviewers. | M |
+| Native-speaker review workflow | PARTIAL (10 Dec: families correct spelling per board while recording; system-wide SLP review dashboard still open) | Review dashboard for language reviewers. | M |
 | SA voice engine | MISSING · BLOCKED | Provider comparison (Azure, Google, local models, recorded word banks). Must keep a free offline fallback. | L |
 
 ### P2 — Clinical
@@ -174,6 +174,7 @@ Each item is small and independently testable. Items marked ⚠ need your approv
 | 2026-12-06 | Therapists free with 1 h/day; hour packs 2/5/10/20 h at R89/R149/R249/R349. |
 | 2026-12-08 | Photos: 50 per child included (fair use), once-off R349 for 200, contact for more. |
 | 2026-12-08 | YES/NO split left/right by default on CVI boards only. |
+| 2026-12-10 | Decision: non-English voices come from parent recordings for now. Built “Record our language” (Quick setup › Voice): guided word-by-word recording + spelling fixes per language, synced to the team. Symbol library, concept table, voice provider deferred. 29 regression checks. |
 | 2026-12-10 | Phase 2 done (items 7–11): grow in place + migration rule (boards saved before keep resizing), board history (device copies, max 20), switch depth, touch options, access profiles. 26 regression checks. Open: board history in the cloud for the whole team; keyguard preset. |
 | 2026-12-10 | Phase 1 started: offline loading, auditory scanning, self-advocacy phrases, regression tests done. Remaining Phase 1: privacy documents/deletion/export (legal), device matrix (hardware). |
 | 2026-12-10 | Khuluma Assess built; ecosystem of six modules documented in `docs/KHULUMA_ECOSYSTEM.md`. Thresholds (80% first touch, 2 of 3 scans, 1.6× median for hard areas, 30% slowing for fatigue) are starting points for clinical review. |

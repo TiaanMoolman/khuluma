@@ -798,6 +798,24 @@ html[data-model="1"] #board{outline:6px solid #8e6ee0;outline-offset:-6px}
 .ver-row small{color:var(--muted)}
 .tile.masked{visibility:hidden}
 .editing .tile.masked,body.editing .tile.masked{visibility:visible;opacity:.35;border-style:dashed}
+
+/* record our language */
+.rl-start{display:flex;gap:14px;align-items:center;justify-content:space-between;flex-wrap:wrap;margin-top:14px;padding-top:14px;border-top:1px solid var(--line)}
+.rl-sheet{max-width:760px}
+.rl-sheet header select{width:auto}
+.rl-prog{display:flex;gap:12px;align-items:center;font-weight:700;margin:4px 0 10px}
+.rl-bar{flex:1;height:12px;border-radius:99px;background:var(--accent-soft);overflow:hidden}.rl-bar i{display:block;height:100%;background:var(--accent);width:0;transition:width .3s}
+.rl-filter{display:flex;gap:12px;align-items:center;justify-content:space-between;flex-wrap:wrap;margin-bottom:12px}.rl-filter select{width:auto}
+.rl-card{background:var(--surface);border:1.5px solid var(--line);border-radius:22px;padding:22px;display:grid;gap:14px;justify-items:center;text-align:center}
+.rl-card .pic{font-size:5.5rem;line-height:1;height:7rem;display:grid;place-items:center}.rl-card .pic img{max-height:7rem;border-radius:14px}
+.rl-card .en{color:var(--muted);font-size:.95rem}
+.rl-card .say{font-size:1.7rem;font-weight:800;text-align:center;max-width:420px;width:100%}
+.rl-card .acts{display:flex;gap:10px;flex-wrap:wrap;justify-content:center}
+.rl-rec{min-width:190px;font-size:1.15rem;padding:16px 22px!important;border-radius:999px!important}
+.rl-rec.on{background:#d33!important;border-color:#d33!important;color:#fff!important;animation:rlPulse 1.2s infinite}
+@keyframes rlPulse{50%{box-shadow:0 0 0 10px rgba(221,51,51,.18)}}
+.rl-state{font-weight:700;font-size:.95rem}.rl-state.ok{color:#2e7d4f}
+.rl-nav{display:flex;justify-content:space-between;width:100%}
 </style>
 
 <div id="planBar" hidden role="status"></div>
@@ -883,6 +901,7 @@ html[data-model="1"] #board{outline:6px solid #8e6ee0;outline-offset:-6px}
       <div class="card qs">
         <h2>Voice</h2>
         <div id="qsVoice"></div>
+        <div class="rl-start"><div><b>🎙️ Record our language</b><p class="note-text" style="margin:2px 0 0">Give every word your family’s own voice, in any language: one word after the other, about 10 minutes for a whole board. Fix the spelling too if we got it wrong.</p></div><button class="btn primary" id="openRecLang">Start recording</button></div>
       </div>
     </div>
 
@@ -1138,6 +1157,16 @@ html[data-model="1"] #board{outline:6px solid #8e6ee0;outline-offset:-6px}
   <div class="mb-b"><button class="btn" id="mbWait">⏳ Wait</button><button class="btn" id="mbTip">💡 Tip</button><button class="btn primary" id="mbDone">Done</button></div>
 </div>
 <div id="waitOv" hidden aria-live="polite"><div class="w-box"><svg viewBox="0 0 120 120" aria-hidden="true"><circle cx="60" cy="60" r="52" class="w-bg"/><circle cx="60" cy="60" r="52" class="w-fg" id="wRing"/></svg><div class="w-n" id="wN"></div><p id="wMsg">Wait. Look at your child and give them time.</p><button class="btn" id="wStop">Stop</button></div></div>
+
+<section id="recOv" class="overlay" hidden aria-label="Record our language">
+  <div class="sheet rl-sheet">
+    <header><h1>Record our language</h1><div class="btns"><select id="rlLang" aria-label="Language"></select><button class="btn" id="rlClose">Done</button></div></header>
+    <div class="rl-prog"><span class="rl-bar"><i id="rlBar"></i></span><span id="rlCount"></span></div>
+    <div class="rl-filter"><label class="chk"><input type="checkbox" id="rlTodo" checked> Only words that still need a recording</label><select id="rlSet" aria-label="Which words"><option value="board">Words on the board</option><option value="quick">QuickFires and important phrases</option><option value="mine">Our own words</option><option value="all">Everything above</option></select></div>
+    <div class="rl-card" id="rlCard"></div>
+    <p class="note-text" id="rlTip">Find a quiet spot. Say the word the way you say it to your child, clearly and warmly. Recordings are shared with your child’s team and play on every device.</p>
+  </div>
+</section>
 
 <section id="printOv" class="overlay" hidden aria-label="Print a board">
   <div class="sheet print-sheet">
