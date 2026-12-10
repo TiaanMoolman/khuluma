@@ -18,7 +18,7 @@ if('serviceWorker' in navigator&&(location.protocol==='https:'||location.hostnam
 <meta name="apple-mobile-web-app-title" content="Khuluma">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Andika:wght@400;700&family=Atkinson+Hyperlegible:wght@400;700&family=Lexend:wght@500;600;700&family=Nunito:wght@800;900&family=Varela+Round&family=Noto+Color+Emoji&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=Andika:wght@400;700&family=Atkinson+Hyperlegible:wght@400;700&family=Lexend:wght@500;600;700&family=Nunito:wght@800;900&family=Varela+Round&family=Noto+Color+Emoji&display=swap">
 <style>
 /* Khuluma visual system.
    Layout: speech-bubble message bar across the top, a "Next" prediction row under it, a slim menu rail on the left and the board filling the rest.
@@ -874,6 +874,65 @@ html[data-model="1"] #board{outline:6px solid #8e6ee0;outline-offset:-6px}
 .org-assign{display:flex;gap:6px;flex-wrap:wrap;align-items:center}.org-assign select{width:auto}
 .org-code{background:var(--accent-soft);border-radius:12px;padding:10px 14px;margin-bottom:12px}.org-code .mono{font-family:ui-monospace,Menlo,monospace;font-size:.85rem;word-break:break-all}
 .org-addkid{border-top:1px solid var(--line);margin-top:12px;padding-top:12px;display:grid;gap:8px}.org-addkid select{width:auto}
+
+/* ===== Khuluma workspace look (settings and grown-up screens only; the child's board is untouched) ===== */
+#settings.ws,.ws,#editor,#sceneEd,#auth,#assessOv .as-result,#acadOv,#recOv,#coachOv,#printOv,#passOv{
+  --k-forest:#173E35; --k-forest-2:#1F4D42; --k-sage:#65877A; --k-gold:#D5BC83; --k-ivory:#F6F7F3; --k-ink:#25332E; --k-muted:#65766C; --k-line:#DFE5DD;
+  --bg:var(--k-ivory); --surface:#fff; --surface-2:#FAFBF8; --ink:var(--k-ink); --muted:var(--k-muted); --line:var(--k-line);
+  --accent:var(--k-forest); --accent-ink:#fff; --accent-soft:#E7EFEA;
+  --f-ws:"Plus Jakarta Sans","Inter","Avenir Next","Segoe UI",system-ui,sans-serif;
+  font-family:var(--f-ws); color:var(--ink); background:var(--bg);
+}
+.ws .note-text,#editor .note-text,#auth .note-text,#acadOv .note-text,#recOv .note-text,#coachOv .note-text,#printOv .note-text,#passOv .note-text,.ws .row small{font-family:var(--f-ws);color:var(--k-muted)}
+.ws .btn,#editor .btn,#sceneEd .btn,#auth .btn,#acadOv .btn,#recOv .btn,#coachOv .btn,#printOv .btn,#passOv .btn,#assessOv .as-result .btn{font-family:var(--f-ws);border-radius:12px;background:#fff;border:1px solid var(--k-line);color:var(--k-ink);font-weight:600;transition:background .15s,border-color .15s,box-shadow .15s}
+.ws .btn:hover,#auth .btn:hover,#acadOv .btn:hover{border-color:var(--k-sage)}
+.ws .btn.primary,#editor .btn.primary,#sceneEd .btn.primary,#auth .btn.primary,#acadOv .btn.primary,#recOv .btn.primary,#coachOv .btn.primary,#printOv .btn.primary,#passOv .btn.primary,#assessOv .as-result .btn.primary{background:var(--k-forest);border-color:var(--k-forest);color:#fff}
+.ws .btn.primary:hover,#auth .btn.primary:hover{background:var(--k-forest-2)}
+.ws :focus-visible,#auth :focus-visible{outline:3px solid var(--k-gold);outline-offset:2px}
+.ws .card,#editor .card,#auth .card,#acadOv .card,#recOv .rl-card,#coachOv .card,#passOv .card,#assessOv .as-result .card{background:#fff;border:1px solid var(--k-line);border-radius:16px;box-shadow:0 1px 2px rgba(23,62,53,.04),0 6px 20px -12px rgba(23,62,53,.12);padding:20px}
+.ws .sheet h2,.ws .card h2,#acadOv h2,#coachOv .card h2,#passOv .card h2,#printOv h2{font-size:1.02rem;letter-spacing:0;text-transform:none;color:var(--k-ink);font-weight:700;margin:0 0 8px}
+.ws .eyebrow,#acadOv .eyebrow{color:var(--k-sage);letter-spacing:.1em}
+.ws .row{border-top-color:var(--k-line)}.ws .row label{font-weight:600}
+.ws select,.ws input[type=text],.ws input[type=search],.ws input[type=date],.ws textarea,.ws .txt,#auth input,#auth select{background:#fff;border:1px solid var(--k-line);border-radius:10px;font-family:var(--f-ws)}
+.ws select:focus,.ws .txt:focus,.ws textarea:focus,#auth input:focus{border-color:var(--k-sage);box-shadow:0 0 0 3px rgba(101,135,122,.18);outline:none}
+.ws input[type=range]{accent-color:var(--k-forest)}.ws input[type=checkbox],.ws input[type=radio]{accent-color:var(--k-forest)}
+.ws .pchip,#acadOv .pchip,#printOv .pchip{font-family:var(--f-ws);border-color:var(--k-line);font-weight:600}
+.ws .pchip[aria-pressed="true"],#acadOv .pchip[aria-pressed="true"],#printOv .pchip[aria-pressed="true"]{background:var(--k-forest);border-color:var(--k-forest);color:#fff}
+.ws .linkbtn,#auth .linkbtn{color:var(--k-forest)}
+
+/* two-panel settings */
+#settings.ws{padding:0}
+.ws-shell{display:grid;grid-template-columns:268px minmax(0,1fr);min-height:100%}
+.ws-side{background:var(--k-forest);color:#E9EFEB;padding:22px 14px calc(22px + env(safe-area-inset-bottom,0px)) max(14px,env(safe-area-inset-left,0px));position:sticky;top:0;height:100vh;overflow:auto;display:flex;flex-direction:column;gap:14px}
+.ws-brand{font:800 1.5rem var(--f-ws);letter-spacing:-.02em;color:#fff;padding:2px 10px}.ws-brand span{color:var(--k-gold)}
+.ws-child{display:flex;gap:10px;align-items:center;background:rgba(255,255,255,.07);border:1px solid rgba(255,255,255,.1);border-radius:14px;padding:10px 12px}
+.ws-child .av{width:40px;height:40px;border-radius:12px;background:var(--k-gold);color:var(--k-forest);display:grid;place-items:center;font-weight:800;overflow:hidden;flex:none}
+.ws-child .av img{width:100%;height:100%;object-fit:cover}
+.ws-child b{display:block;color:#fff;font-size:.98rem;line-height:1.2}.ws-child small{color:#B9CBC2;font-size:.8rem}
+.ws-nav{display:flex;flex-direction:column;gap:2px;position:static;background:none;padding:0}
+.ws-grp{margin:14px 10px 4px;font-size:.7rem;font-weight:700;letter-spacing:.12em;text-transform:uppercase;color:#93AFA3}
+.ws-nav .tab,.ws-link{all:unset;box-sizing:border-box;display:flex;gap:10px;align-items:center;width:100%;padding:9px 12px;border-radius:10px;color:#DCE6E0;font:600 .93rem var(--f-ws);cursor:pointer;transition:background .15s,color .15s}
+.ws-nav .tab:hover,.ws-link:hover{background:rgba(255,255,255,.07);color:#fff}
+.ws-nav .tab[aria-selected="true"]{background:#fff;color:var(--k-forest);box-shadow:inset 3px 0 0 var(--k-gold)}
+.ws-nav .tab:focus-visible,.ws-link:focus-visible{outline:2px solid var(--k-gold);outline-offset:1px}
+.ws-nav .ic{width:20px;text-align:center;opacity:.8;font-size:.95rem}
+.ws-main{max-width:960px;width:100%;margin:0 auto;padding:26px max(20px,env(safe-area-inset-right,0px)) 60px 32px;gap:18px}
+.ws-top{display:flex;justify-content:space-between;align-items:flex-end;gap:12px;flex-wrap:wrap;border-bottom:1px solid var(--k-line);padding-bottom:16px}
+.ws-crumb{margin:0 0 4px;font-size:.8rem;color:var(--k-muted);font-weight:600}
+.ws-top h1{font:800 1.75rem var(--f-ws);letter-spacing:-.02em;color:var(--k-ink);margin:0}
+
+@media (max-width:900px){
+  .ws-shell{grid-template-columns:1fr}
+  .ws-side{position:sticky;top:0;z-index:5;height:auto;flex-direction:row;align-items:center;gap:10px;padding:10px 12px;padding-top:calc(10px + env(safe-area-inset-top,0px));overflow-x:auto}
+  .ws-brand,.ws-grp{display:none}
+  .ws-child{flex:none;padding:6px 10px}.ws-child .av{width:30px;height:30px;border-radius:9px;font-size:.85rem}.ws-child small{display:none}
+  .ws-nav{flex-direction:row;flex-wrap:nowrap;gap:4px}.ws-nav .tab,.ws-link{width:auto;white-space:nowrap;padding:8px 12px}
+  .ws-nav .ic{display:none}
+  .ws-main{padding:18px max(16px,env(safe-area-inset-right,0px)) 50px max(16px,env(safe-area-inset-left,0px))}
+  .ws-top h1{font-size:1.4rem}
+}
+.ws-nav svg.ic{width:18px;height:18px;flex:none;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;opacity:.85}
+@media (max-width:900px){.ws-nav svg.ic{display:none}}
 </style>
 
 <div id="planBar" hidden role="status"></div>
@@ -909,26 +968,38 @@ html[data-model="1"] #board{outline:6px solid #8e6ee0;outline-offset:-6px}
 <div id="restNote" hidden>Resting. Look at the orange button to start again.</div>
 <div id="editbar" hidden><span>Editing buttons. Tap a button to change its photo, word or voice, or to hide it. A hidden button leaves its space empty, so the other words stay in place.</span><button class="btn" id="editDone">Done</button></div>
 
-<section id="settings" class="overlay" hidden aria-label="Carer settings">
-  <div class="sheet">
-    <header>
-      <h1>Carer settings</h1>
+<section id="settings" class="overlay ws" hidden aria-label="Settings">
+  <div class="ws-shell">
+    <aside class="ws-side" aria-label="Settings sections">
+      <div class="ws-brand">khuluma<span>.</span></div>
+      <div class="ws-child" id="wsChild"></div>
+      <nav class="ws-nav tabs" role="tablist">
+        <p class="ws-grp">This child</p>
+        <button class="tab" role="tab" data-tab="quick" aria-selected="true"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg>Overview</button>
+        <button class="tab" role="tab" data-tier="therapist" data-tab="board"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="2"/><path d="M3 9h18M3 15h18M9 3v18M15 3v18"/></svg>Board &amp; language</button>
+        <button class="tab" role="tab" data-tab="personal"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="9" cy="9" r="2"/><path d="m21 15-3.1-3.1a2 2 0 0 0-2.8 0L6 21"/></svg>Photos, voices &amp; scenes</button>
+        <button class="tab" role="tab" data-tier="therapist" data-tab="access"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M18 11V6a2 2 0 0 0-4 0v5M14 10V4a2 2 0 0 0-4 0v6M10 10.5V6a2 2 0 0 0-4 0v8"/><path d="M18 8a2 2 0 1 1 4 0v6a8 8 0 0 1-8 8h-2c-2.8 0-4.5-.9-6-2.4l-3.6-3.6a2 2 0 0 1 2.8-2.8L7 15"/></svg>Access</button>
+        <button class="tab" role="tab" data-tier="therapist" data-tab="vision"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg>Vision &amp; CVI</button>
+        <button class="tab" role="tab" data-tier="therapist" data-tab="training"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10"/><circle cx="12" cy="12" r="6"/><circle cx="12" cy="12" r="2"/></svg>Gaze training</button>
+        <p class="ws-grp">Clinical</p>
+        <button class="tab" role="tab" data-tier="therapist" data-tab="assess"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><rect x="8" y="2" width="8" height="4" rx="1"/><path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2M12 11h4M12 16h4M8 11h.01M8 16h.01"/></svg>Assess</button>
+        <button class="tab" role="tab" data-tab="goals"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 15s1-1 4-1 5 2 8 2 4-1 4-1V3s-1 1-4 1-5-2-8-2-4 1-4 1zM4 22v-7"/></svg>Goals</button>
+        <button class="tab" role="tab" data-tab="insights"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 3v18h18"/><path d="M18 17V9M13 17V5M8 17v-3"/></svg>Insights</button>
+        <p class="ws-grp">Resources</p>
+        <button class="ws-link" data-wsopen="print"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9V2h12v7M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><rect x="6" y="14" width="12" height="8"/></svg>Print</button>
+        <button class="ws-link" data-wsopen="academy"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M22 10 12 5 2 10l10 5 10-5z"/><path d="M6 12v5c3 3 9 3 12 0v-5"/></svg>Academy</button>
+        <button class="ws-link" data-wsopen="coach"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 18h6M10 22h4M12 2a7 7 0 0 0-4 12.7c.6.5 1 1.3 1 2.3h6c0-1 .4-1.8 1-2.3A7 7 0 0 0 12 2z"/></svg>Partner coach</button>
+        <p class="ws-grp">Workspace</p>
+        <button class="tab" role="tab" data-tier="therapist" data-tab="setup"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/></svg>Setup &amp; backup</button>
+        <button class="tab" role="tab" data-tab="account"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/></svg>Account &amp; subscription</button>
+      </nav>
+    </aside>
+    <div class="ws-main sheet">
+    <header class="ws-top">
+      <div><p class="ws-crumb" id="wsCrumb">Settings</p><h1 id="wsTitle">Overview</h1></div>
       <button class="btn primary" id="closeSettings">Back to board</button>
     </header>
     <p class="note-text" id="roleNote" hidden style="margin:0;background:var(--accent-soft);color:var(--ink);padding:10px 14px;border-radius:12px"></p>
-    <div class="tabs" role="tablist">
-      <button class="tab" role="tab" data-tab="quick" aria-selected="true">Quick setup</button>
-      <button class="tab" role="tab" data-tier="therapist" data-tab="access">Access</button>
-      <button class="tab" role="tab" data-tier="therapist" data-tab="vision">Vision &amp; CVI</button>
-      <button class="tab" role="tab" data-tier="therapist" data-tab="board">Board &amp; language</button>
-      <button class="tab" role="tab" data-tab="personal">Photos, voices &amp; scenes</button>
-      <button class="tab" role="tab" data-tier="therapist" data-tab="assess">Assess</button>
-      <button class="tab" role="tab" data-tab="goals">Goals</button>
-      <button class="tab" role="tab" data-tier="therapist" data-tab="training">Gaze training</button>
-      <button class="tab" role="tab" data-tab="insights">Insights</button>
-      <button class="tab" role="tab" data-tier="therapist" data-tab="setup">Setup &amp; backup</button>
-      <button class="tab" role="tab" data-tab="account">Account &amp; subscription</button>
-    </div>
 
     <div data-panel="quick" class="panel">
       <div class="card qs watchcard"><h2>Watch how</h2><p class="note-text" style="margin:0 0 12px">Short video guides that show each step. <a href="/help/" target="_blank" rel="noopener" style="color:var(--accent);font-weight:700">Written guides</a></p>
@@ -1180,6 +1251,7 @@ html[data-model="1"] #board{outline:6px solid #8e6ee0;outline-offset:-6px}
         <input type="file" id="restoreFile" accept=".json,application/json" hidden>
       </div>
     </div>
+  </div>
   </div>
 </section>
 

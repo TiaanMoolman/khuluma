@@ -21,6 +21,7 @@ South African AAC web app for children (eye gaze, switch, touch, CVI). Live at h
 - Communication must keep working without AI or paid cloud services.
 - Don't rebuild what exists — check `docs/KHULUMA_FEATURE_AUDIT.md` first.
 - Ask the owner before: architecture changes, data migrations, pricing changes, paid integrations, clinical instruments.
+- Grown-up screens use the workspace tokens (`.ws` block in shell.html: forest, sage, gold, ivory, charcoal; Plus Jakarta Sans). Never apply them to the child’s board.
 - Sans-serif fonts only. No practice (SML) branding.
 
 ## Docs

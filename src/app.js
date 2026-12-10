@@ -724,10 +724,10 @@ hold($('#gear2'),1500,openSettings);
 $('#gear2').addEventListener('click',()=>toast('Press and hold for 1.5 seconds to open carer settings'));
 
 // ---------- settings ----------
-function showTab(name){ $$('.tab').forEach(t=>t.setAttribute('aria-selected',t.dataset.tab===name)); $$('[data-panel]').forEach(p=>p.hidden=p.dataset.panel!==name);
+function showTab(name){ $$('.tab').forEach(t=>t.setAttribute('aria-selected',t.dataset.tab===name)); wsHeader(name); $$('[data-panel]').forEach(p=>p.hidden=p.dataset.panel!==name);
   if(name==='quick'){ renderQuick(); renderAcadNote(); } if(name==='account') cloudChanged('account-tab'); if(name==='insights') renderInsights(); if(name==='training') renderZoneMap(); if(name==='board'){ renderGramDemo(); renderCoreMap(); } if(name==='assess') renderAssess(); if(name==='goals'){ $('#glEdit').hidden=true; renderGoals(); } if(name==='setup'){ renderVersions(); renderProfiles(); } if(name==='personal'){ renderSceneList(); renderRecList(); renderPhotoUse(); } }
 $$('.tab').forEach(t=>t.addEventListener('click',()=>showTab(t.dataset.tab)));
-function openSettings(tab){ stopScan(); stopSpot(); startDwell(null); stopAll(); syncSettings(); $('#settings').hidden=false; cloudChanged('settings-open');
+function openSettings(tab){ wsChild(); stopScan(); stopSpot(); startDwell(null); stopAll(); syncSettings(); $('#settings').hidden=false; cloudChanged('settings-open');
   let name=typeof tab==='string'?tab:(($$('.tab').find(t=>t.getAttribute('aria-selected')==='true')||{dataset:{tab:'quick'}}).dataset.tab);
   if(role==='parent'&&($$('.tab').find(t=>t.dataset.tab===name)||{dataset:{}}).dataset.tier==='therapist') name='personal';
   showTab(name); if(name==='quick') renderQuick(); }
@@ -2097,3 +2097,12 @@ function renderAcadNote(){ const el=$('#acadAssigned'); if(!el) return; const mi
 function openAcad(){ AC.path=role==='parent'?'p':'s'; AC.open=null; $('#settings').hidden=true; $('#coachOv').hidden=true; $('#acadOv').hidden=false; acRender(); }
 $('#openAcad').addEventListener('click',openAcad);
 $('#acClose').addEventListener('click',()=>{ $('#acadOv').hidden=true; openSettings('quick'); });
+
+// ---------- workspace frame around the settings (child header, section title, resource links) ----------
+const WS_TITLES={quick:['This child','Overview'],board:['This child','Board & language'],personal:['This child','Photos, voices & scenes'],access:['This child','Access'],vision:['This child','Vision & CVI'],training:['This child','Gaze training'],
+  assess:['Clinical','Khuluma Assess'],goals:['Clinical','Goals'],insights:['Clinical','Insights'],setup:['Workspace','Setup & backup'],account:['Workspace','Account & subscription']};
+function wsHeader(name){ const t=WS_TITLES[name]||['Settings',name], nm=window.khulumaChildName||''; $('#wsCrumb').textContent=(t[0]==='Workspace'?'Workspace':(nm?nm+' · ':'')+t[0]); $('#wsTitle').textContent=t[1]; $('#settings').scrollTop=0; }
+function wsChild(){ const el=$('#wsChild'); if(!el) return; const nm=window.khulumaChildName||(settings.passport&&settings.passport.name)||'', ph=settings.passport&&settings.passport.photo;
+  const ini=(nm||'K').split(/\s+/).map(x=>x[0]).join('').slice(0,2).toUpperCase(), r=role==='parent'?'You are on the family team':nm?'Child’s board':'Board on this device';
+  el.innerHTML=`<span class="av">${ph?`<img src="${ph}" alt="">`:esc(ini)}</span><span><b>${esc(nm||'This board')}</b><small>${esc(r)}</small></span>`; }
+$$('[data-wsopen]').forEach(b=>b.addEventListener('click',()=>{ const k=b.dataset.wsopen; if(k==='print') openPrint('board'); else if(k==='academy') openAcad(); else if(k==='coach') openCoach(); }));

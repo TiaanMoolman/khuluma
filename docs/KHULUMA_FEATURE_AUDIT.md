@@ -174,6 +174,7 @@ Each item is small and independently testable. Items marked ⚠ need your approv
 | 2026-12-06 | Therapists free with 1 h/day; hour packs 2/5/10/20 h at R89/R149/R249/R349. |
 | 2026-12-08 | Photos: 50 per child included (fair use), once-off R349 for 200, contact for more. |
 | 2026-12-08 | YES/NO split left/right by default on CVI boards only. |
+| 2026-12-10 | New workspace look for all grown-up screens: forest #173E35, sage #65877A, gold #D5BC83, ivory #F6F7F3, charcoal #25332E, Plus Jakarta Sans; settings as a two-panel workspace (sidebar: This child / Clinical / Resources / Workspace, child header). The child’s board is unchanged. |
 | 2026-12-10 | Organisations built with owner decisions: school pays Khuluma outside the app (admin switches cover on by hand); teachers act like parents on a board; org admins list and assign but don’t see boards. Families who already pay keep their own licence. |
 | 2026-12-10 | Phase 5 started: Academy built (`src/academy.js`). Organisation accounts (schools, practices, sponsors) wait for owner decisions on pricing and teacher permissions. |
 | 2026-12-10 | Phase 4 item 18 done: full AAC assessment (`aac` results; assess.sql re-run needed for the new kind). Recommendation drafting rules are starting points for clinical review. |
