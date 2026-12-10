@@ -4,6 +4,7 @@ South African AAC web app for children (eye gaze, switch, touch, CVI). Live at h
 
 ## Build and test
 - Edit sources in `src/`, then run `python3 src/build.py` → writes `app/index.html` (app) and `index.html` (landing). Never edit those two outputs by hand.
+- Academy lesson text lives in `src/academy.js` (inlined by build.py).
 - CSS lives in `src/shell.html` (real) and is mirrored in `src/style.css`; change both.
 - No framework, no npm dependencies. Supabase JS loads from CDN. Test with Playwright against a local build (`file://`), opening settings by holding `#gearNav`.
 - Regression tests (communication path, offline, scanning, lapsed board): `python3 tests/regression.py` — run before every push that touches `src/`.

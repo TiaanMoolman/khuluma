@@ -92,7 +92,7 @@ Technical debt worth knowing: regression tests only for the communication path (
 
 | Feature | Status | Notes |
 |---|---|---|
-| Partner coach / Academy | PARTIAL | 16 coach tips, modelling mode, wait timer, video guides in `help/watch`. No structured courses or assignments. |
+| Partner coach / Academy | COMPLETE · CLINICAL (10 Dec: Khuluma Academy — the 20 lessons of the spec, paths for parents/teachers/carers/therapists, quick checks, therapist recommends lessons, completion synced with the board; content to be reviewed by an SLP) — was PARTIAL | 16 coach tips, modelling mode, wait timer, video guides in `help/watch`. No structured courses or assignments. |
 | Communication passport | COMPLETE | Includes yes/no, access, CVI, partner strategies, contacts. Missing: emergency needs section, PDF export outside print. |
 | Low-tech print | COMPLETE | A4 only (no A3), no low-ink mode, no communication-book mode, no emergency board. All S each. |
 | Institutions (schools, practices) | MISSING | Organisation accounts, licence allocation. West Woods request pending. |
@@ -174,6 +174,7 @@ Each item is small and independently testable. Items marked ⚠ need your approv
 | 2026-12-06 | Therapists free with 1 h/day; hour packs 2/5/10/20 h at R89/R149/R249/R349. |
 | 2026-12-08 | Photos: 50 per child included (fair use), once-off R349 for 200, contact for more. |
 | 2026-12-08 | YES/NO split left/right by default on CVI boards only. |
+| 2026-12-10 | Phase 5 started: Academy built (`src/academy.js`). Organisation accounts (schools, practices, sponsors) wait for owner decisions on pricing and teacher permissions. |
 | 2026-12-10 | Phase 4 item 18 done: full AAC assessment (`aac` results; assess.sql re-run needed for the new kind). Recommendation drafting rules are starting points for clinical review. |
 | 2026-12-10 | Phase 4 item 16 done: goals + observations (support levels: not yet / after modelling / after a prompt / after waiting / on their own — for SLP review). |
 | 2026-12-10 | Decision: non-English voices come from parent recordings for now. Built “Record our language” (Quick setup › Voice): guided word-by-word recording + spelling fixes per language, synced to the team. Symbol library, concept table, voice provider deferred. 29 regression checks. |

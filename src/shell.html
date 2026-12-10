@@ -851,6 +851,22 @@ html[data-model="1"] #board{outline:6px solid #8e6ee0;outline-offset:-6px}
 .aa-print h1{font-size:18pt;margin:0 0 2mm;color:#1d6b57}.aa-print h2{font-size:12.5pt;margin:5mm 0 1.5mm;color:#1d6b57;border-bottom:1pt solid #cfe2dc;padding-bottom:1mm}
 .aa-print p{margin:1mm 0}.aa-print ul{margin:1mm 0;padding-left:5mm}.aa-print .muted{color:#666;font-size:9pt}
 .aa-print .grid2{display:grid;grid-template-columns:1fr 1fr;gap:2mm 6mm}
+
+/* Khuluma Academy */
+.ac-sheet{max-width:860px}
+.ac-paths{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:10px}.ac-paths .pchip[aria-pressed="true"]{background:var(--accent);border-color:var(--accent);color:#fff}
+.ac-prog{display:flex;gap:12px;align-items:center;font-weight:700;margin:0 0 12px}
+.ac-list{display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:10px}
+.ac-item{background:var(--surface);border:1.5px solid var(--line);border-radius:16px;padding:14px;text-align:left;cursor:pointer;display:grid;gap:4px;color:var(--ink);font:inherit}
+.ac-item:hover{border-color:var(--accent)}.ac-item .e{font-size:1.6rem}.ac-item b{font-size:1rem}.ac-item small{color:var(--muted)}
+.ac-item.done{border-color:#2e9b48;background:#f2faf4}.ac-item .tags{display:flex;gap:6px;flex-wrap:wrap}
+.ac-tag{font-size:.75rem;font-weight:800;border-radius:99px;padding:2px 8px;background:var(--accent-soft);color:var(--accent)}.ac-tag.ok{background:#e3f4e8;color:#1e7a3e}.ac-tag.as{background:#fff1cc;color:#8a5a00}
+.ac-lesson{background:var(--surface);border:1.5px solid var(--line);border-radius:20px;padding:20px;display:grid;gap:14px}
+.ac-lesson h2{margin:0;font-size:1.4rem;text-transform:none;letter-spacing:0;color:var(--ink)}.ac-lesson ul{margin:0;padding-left:20px;display:grid;gap:8px;line-height:1.5}
+.ac-try{background:#e8f0fb;color:#173a6b;border-radius:12px;padding:12px 14px}
+.ac-q{border:1.5px dashed var(--line);border-radius:14px;padding:12px 14px;display:grid;gap:8px}
+.ac-q button{text-align:left;border:2px solid var(--line);background:var(--surface);border-radius:10px;padding:10px 12px;font:inherit;cursor:pointer;color:var(--ink)}
+.ac-q button.right{border-color:#2e9b48;background:#e3f4e8}.ac-q button.wrong{border-color:#d33;background:#fdeceb}
 </style>
 
 <div id="planBar" hidden role="status"></div>
@@ -927,7 +943,7 @@ html[data-model="1"] #board{outline:6px solid #8e6ee0;outline-offset:-6px}
         <h2>Partner coach</h2>
         <p class="note-text" style="margin:0 0 10px">Children learn to talk with AAC the same way other children learn to speak: by seeing and hearing it used every day. Show words on the board while you talk. Nothing you tap is added to your child’s message.</p>
         <div class="coach-today" id="coachToday"></div>
-        <div class="btns"><button class="btn primary" id="startModel">👆 Start modelling</button><button class="btn" id="openCoach">💡 All coach tips</button></div>
+        <div class="btns"><button class="btn primary" id="startModel">👆 Start modelling</button><button class="btn" id="openCoach">💡 All coach tips</button><button class="btn" id="openAcad">🎓 Khuluma Academy</button></div><p class="note-text" id="acadAssigned" style="margin:8px 0 0"></p>
       </div>
       <div class="card qs">
         <h2>Paper boards &amp; About me</h2>
@@ -1189,6 +1205,16 @@ html[data-model="1"] #board{outline:6px solid #8e6ee0;outline-offset:-6px}
   </div>
   <div class="as-stage" id="asStage"></div>
   <div class="as-result" id="asResult" hidden></div>
+</section>
+
+<section id="acadOv" class="overlay" hidden aria-label="Khuluma Academy">
+  <div class="sheet ac-sheet">
+    <header><h1>🎓 Khuluma Academy</h1><div class="btns"><button class="btn" id="acClose">Close</button></div></header>
+    <p class="note-text" style="margin:0 0 10px">Twenty short lessons, 3–4 minutes each, for everyone who talks with the child. Read one, try it this week, and tick it off. The child’s communication never depends on finishing them.</p>
+    <div class="ac-paths" id="acPaths"></div>
+    <div class="ac-prog"><span class="rl-bar"><i id="acBar"></i></span><span id="acCount"></span></div>
+    <div id="acBody"></div>
+  </div>
 </section>
 
 <section id="coachOv" class="overlay" hidden aria-label="Partner coach">

@@ -859,6 +859,22 @@ html[data-model="1"] #board{outline:6px solid #8e6ee0;outline-offset:-6px}
 .aa-print h1{font-size:18pt;margin:0 0 2mm;color:#1d6b57}.aa-print h2{font-size:12.5pt;margin:5mm 0 1.5mm;color:#1d6b57;border-bottom:1pt solid #cfe2dc;padding-bottom:1mm}
 .aa-print p{margin:1mm 0}.aa-print ul{margin:1mm 0;padding-left:5mm}.aa-print .muted{color:#666;font-size:9pt}
 .aa-print .grid2{display:grid;grid-template-columns:1fr 1fr;gap:2mm 6mm}
+
+/* Khuluma Academy */
+.ac-sheet{max-width:860px}
+.ac-paths{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:10px}.ac-paths .pchip[aria-pressed="true"]{background:var(--accent);border-color:var(--accent);color:#fff}
+.ac-prog{display:flex;gap:12px;align-items:center;font-weight:700;margin:0 0 12px}
+.ac-list{display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:10px}
+.ac-item{background:var(--surface);border:1.5px solid var(--line);border-radius:16px;padding:14px;text-align:left;cursor:pointer;display:grid;gap:4px;color:var(--ink);font:inherit}
+.ac-item:hover{border-color:var(--accent)}.ac-item .e{font-size:1.6rem}.ac-item b{font-size:1rem}.ac-item small{color:var(--muted)}
+.ac-item.done{border-color:#2e9b48;background:#f2faf4}.ac-item .tags{display:flex;gap:6px;flex-wrap:wrap}
+.ac-tag{font-size:.75rem;font-weight:800;border-radius:99px;padding:2px 8px;background:var(--accent-soft);color:var(--accent)}.ac-tag.ok{background:#e3f4e8;color:#1e7a3e}.ac-tag.as{background:#fff1cc;color:#8a5a00}
+.ac-lesson{background:var(--surface);border:1.5px solid var(--line);border-radius:20px;padding:20px;display:grid;gap:14px}
+.ac-lesson h2{margin:0;font-size:1.4rem;text-transform:none;letter-spacing:0;color:var(--ink)}.ac-lesson ul{margin:0;padding-left:20px;display:grid;gap:8px;line-height:1.5}
+.ac-try{background:#e8f0fb;color:#173a6b;border-radius:12px;padding:12px 14px}
+.ac-q{border:1.5px dashed var(--line);border-radius:14px;padding:12px 14px;display:grid;gap:8px}
+.ac-q button{text-align:left;border:2px solid var(--line);background:var(--surface);border-radius:10px;padding:10px 12px;font:inherit;cursor:pointer;color:var(--ink)}
+.ac-q button.right{border-color:#2e9b48;background:#e3f4e8}.ac-q button.wrong{border-color:#d33;background:#fdeceb}
 </style>
 
 <div id="planBar" hidden role="status"></div>
@@ -935,7 +951,7 @@ html[data-model="1"] #board{outline:6px solid #8e6ee0;outline-offset:-6px}
         <h2>Partner coach</h2>
         <p class="note-text" style="margin:0 0 10px">Children learn to talk with AAC the same way other children learn to speak: by seeing and hearing it used every day. Show words on the board while you talk. Nothing you tap is added to your child’s message.</p>
         <div class="coach-today" id="coachToday"></div>
-        <div class="btns"><button class="btn primary" id="startModel">👆 Start modelling</button><button class="btn" id="openCoach">💡 All coach tips</button></div>
+        <div class="btns"><button class="btn primary" id="startModel">👆 Start modelling</button><button class="btn" id="openCoach">💡 All coach tips</button><button class="btn" id="openAcad">🎓 Khuluma Academy</button></div><p class="note-text" id="acadAssigned" style="margin:8px 0 0"></p>
       </div>
       <div class="card qs">
         <h2>Paper boards &amp; About me</h2>
@@ -1197,6 +1213,16 @@ html[data-model="1"] #board{outline:6px solid #8e6ee0;outline-offset:-6px}
   </div>
   <div class="as-stage" id="asStage"></div>
   <div class="as-result" id="asResult" hidden></div>
+</section>
+
+<section id="acadOv" class="overlay" hidden aria-label="Khuluma Academy">
+  <div class="sheet ac-sheet">
+    <header><h1>🎓 Khuluma Academy</h1><div class="btns"><button class="btn" id="acClose">Close</button></div></header>
+    <p class="note-text" style="margin:0 0 10px">Twenty short lessons, 3–4 minutes each, for everyone who talks with the child. Read one, try it this week, and tick it off. The child’s communication never depends on finishing them.</p>
+    <div class="ac-paths" id="acPaths"></div>
+    <div class="ac-prog"><span class="rl-bar"><i id="acBar"></i></span><span id="acCount"></span></div>
+    <div id="acBody"></div>
+  </div>
 </section>
 
 <section id="coachOv" class="overlay" hidden aria-label="Partner coach">
@@ -3120,6 +3146,33 @@ function composeB(list,lang){
   return end(words.join(' '));
 }
 
+// ===== Khuluma Academy: short lessons for communication partners =====
+// Plain-language, practice-first lessons. Content is general AAC good practice for partners; it is not a clinical course.
+// who: p parent · t teacher · c carer · s therapist (and therapy assistants)
+const ACADEMY=[
+ {id:'intro',e:'💬',t:'What is AAC?',m:3,who:'ptcs',pts:['AAC means every way of communicating besides speech: looking, pointing, signs, picture boards and talking devices like Khuluma.','Most people use AAC sometimes. For a child who can’t speak clearly, it gives them a voice now, not “one day”.','AAC works alongside the child’s own sounds, gestures and yes/no. It adds to them; it doesn’t replace them.'],try:'Notice all the ways your child communicates today: looks, sounds, movements. Write three down.',q:['Who can use AAC?',['Only children who will never speak','Anyone who needs another way to communicate, at any age','Only children who can read'],1,'AAC is for anyone who needs it, at any age, whatever their future speech.']},
+ {id:'myths',e:'🔍',t:'AAC myths',m:3,who:'ptcs',pts:['Myth: AAC stops a child from learning to speak. Research shows it does not; many children speak more once they have AAC.','Myth: a child must be “ready” first. No skills are needed before starting; children learn AAC by using it.','Myth: it is a last resort. The earlier a child gets AAC, the more time they have to learn it.'],try:'Share one of these myths and its answer with a grandparent or teacher this week.',q:['Does AAC stop children from talking?',['Yes, they become lazy to speak','No, it often helps speech and language grow','Only if it is used at home'],1,'AAC does not stop speech. It often supports it.']},
+ {id:'start',e:'🚀',t:'Getting started with Khuluma',m:4,who:'ptcs',pts:['Keep the board with the child all day: at meals, in the car, at school, at bedtime.','Start with a board size the child can see and reach; it can grow later, and with “Words stay in place” no word moves.','Hold the gear for settings. Quick setup has board size, your own photos, voice and printing.'],try:'Put Khuluma where the child can reach it in three daily routines.',watch:'board',q:['Where should the board be during the day?',['In the bag for therapy time','With the child, in every routine','Only at school'],1,'A voice is needed all day, not only in therapy.']},
+ {id:'model',e:'👆',t:'Aided language modelling',m:4,who:'ptcs',pts:['Children learn to talk with AAC by seeing others use it, the same way babies learn speech by hearing it for years.','While you talk, tap one or two key words on the board: “Do you want MORE?”','No pressure: you show, the child watches. Use modelling mode so your taps don’t go into the child’s message.'],try:'Model five words during one meal today.',q:['What is modelling?',['Asking the child to copy you','Using the board yourself while you talk','Testing which words the child knows'],1,'Modelling means you use the board to talk, so the child sees how.']},
+ {id:'single',e:'1️⃣',t:'Supporting single words',m:3,who:'ptcs',pts:['One word can say a lot: “more”, “stop”, “go”, “help”.','When the child says one word, answer it as real communication, then add one word: child “drink” → you “drink PLEASE” or “MORE drink”.','Don’t ask them to “say the full sentence”.'],try:'Expand three of the child’s single words today by adding one word.',q:['Your child taps “go”. What is a good response?',['“Say: I want to go outside.”','“GO outside? Let’s go!” while tapping GO and OUT','Ignore it until they make a sentence'],1,'Respond, then add one word.']},
+ {id:'opps',e:'🎯',t:'Creating communication opportunities',m:4,who:'ptcs',pts:['Small set-ups give reasons to talk: give a little at a time so they can ask for more; put a favourite toy in sight but out of reach.','Pause in a song or game so the child can say “again”.','Offer choices: hold two things apart and wait.'],try:'Set up one “more” and one “again” opportunity today.',q:['Which is a good communication opportunity?',['Giving the whole snack at once','Giving a little snack and waiting for “more”','Choosing for the child to save time'],1,'Little bits create reasons to ask.']},
+ {id:'autonomy',e:'🙋',t:'Autonomy and self-advocacy',m:4,who:'ptcs',pts:['Children need words to say no, stop, don’t touch me, I need a break, and that’s not what I meant.','When the child says “stop” or “no”, respect it whenever it is safe. That teaches that their words have power.','Keep these words reachable on every page, also when the plan has lapsed.'],try:'Show the child where STOP and “I need a break” are, and honour them this week.',q:['Your child taps “stop” during a game. What do you do?',['Keep going, it’s just the device','Stop, and say “You said stop. Okay, we stop.”','Ask them to say it nicely'],1,'Respect “stop” whenever it is safe.']},
+ {id:'wait',e:'⏳',t:'Waiting and responding',m:3,who:'ptcs',pts:['Moving eyes, head or a switch takes time. Many children need 10–30 seconds.','Ask, then wait quietly and look at the child, not the board.','Respond to every attempt: a look, a sound, a movement. Say what you saw.'],try:'Use the ⏳ Wait button in modelling mode three times today.',q:['After asking a question, how long should you wait?',['3 seconds','Longer than feels comfortable, often 10–30 seconds','Until another adult answers'],1,'Wait longer than feels natural.']},
+ {id:'prompt',e:'🤲',t:'Avoiding too much prompting',m:3,who:'ptcs',pts:['Repeated “Show me… touch… where is…” turns talking into a test.','Too much hand-over-hand takes away the child’s own voice.','Use the lightest help: wait, then model, then a gentle gesture.'],try:'Count how many questions you ask in 10 minutes. Swap half for comments.',q:['What is the lightest kind of help?',['Moving the child’s hand','Waiting expectantly','Asking the same question five times'],1,'Start with waiting, then modelling.']},
+ {id:'repair',e:'🔧',t:'Supporting communication repair',m:3,who:'ptcs',pts:['Misunderstandings happen. Children need ways to fix them: “that’s not what I meant”, “something else”.','When you guess wrong, say so: “Oops, I guessed wrong. Tell me more.”','Model repair yourself when you make a mistake on the board.'],try:'Make one deliberate mistake on the board and fix it out loud.',q:['You guessed wrong. What helps?',['Move on quickly','Say “I got it wrong, tell me again” and wait','Pick for the child'],1,'Invite the child to repair.']},
+ {id:'meals',e:'🍽️',t:'Communication at mealtimes',m:3,who:'pcs',pts:['Meals give many natural chances: more, finished, yuck, like, drink, hot, cold.','Model while you eat together. Offer a little at a time.','Keep the board within reach and protected from spills (a plastic sleeve or the printed board).'],try:'Model MORE, FINISHED and LIKE at one meal.',q:['Which words fit mealtimes well?',['More, finished, like','Only food names','No words; meals are for eating'],0,'Core words work at every meal.']},
+ {id:'play',e:'🧸',t:'Communication during play',m:3,who:'ptcs',pts:['Play is full of action words: go, stop, again, up, down, my turn.','Follow the child’s lead and talk about what they are doing.','Pause the fun so the child can say “again” or “go”.'],try:'Play a ready-steady-GO game and pause before GO.',q:['In play, who leads?',['The adult','The child, with the adult following and modelling','The device'],1,'Follow the child’s lead.']},
+ {id:'routines',e:'🛁',t:'Communication in daily routines',m:3,who:'pcs',pts:['Dressing, bath, car and bedtime repeat every day: perfect for learning words.','Choose three core words per routine and model them every time.','Print a small board for places the iPad can’t go, like the bath.'],try:'Pick one routine and its three words. Model them all week.',q:['Why are routines good for learning AAC?',['They are short','They repeat every day with the same words','The child is tired'],1,'Repetition helps words stick.']},
+ {id:'class',e:'🏫',t:'Classroom communication',m:4,who:'ts',pts:['Have the child’s board at their desk and in every activity, not only during speech time.','Model on the board during lessons; ask questions the child can answer with their words.','Give classmates simple ways to include the child: wait, look, accept all answers.'],try:'Plan one lesson where the child can answer three questions with the board.',q:['When should the board be used at school?',['Only in speech therapy','In every lesson and break','Only when the child is upset'],1,'Communication happens all day.']},
+ {id:'cvi',e:'👁️',t:'Supporting children with CVI',m:4,who:'ptcs',pts:['CVI is a brain-based vision difference. Clutter, glare and movement make pictures harder to see.','Use few pictures, a plain dark background, and a highlight colour the child notices.','Allow time: looking can take longer. Keep pictures in the same place.'],try:'Remove clutter around the screen and try the CVI board for one session.',watch:'cvi',q:['What usually helps children with CVI?',['Busy, colourful backgrounds','Few pictures on a plain background','Changing pictures often'],1,'Simple, consistent displays help.']},
+ {id:'switch',e:'🔘',t:'Supporting switch access',m:4,who:'pcts',pts:['A switch is a big button pressed with the head, hand, knee or foot.','Place the switch exactly where the child moves best, and keep it there.','Start with slow scanning and auditory scanning if the child can’t see the light well.'],try:'Use Assess › Switch to find a good scan speed.',q:['What matters most for switch use?',['A bright colour','A stable position at the child’s best movement','Pressing as fast as possible'],1,'Position comes first.']},
+ {id:'gaze',e:'👀',t:'Supporting eye-gaze access',m:4,who:'pcts',pts:['Eye gaze needs good positioning: screen at eye level, about an arm’s length away, steady.','Calibrate when the child’s position changes.','Watch for tiredness; use “Rest my eyes” and keep sessions short at first.'],try:'Run Assess › Eye gaze and set the dwell time it suggests.',q:['When should you recalibrate eye tracking?',['Never','When the child’s position changes','Every minute'],1,'Recalibrate after position changes.']},
+ {id:'position',e:'🪑',t:'Positioning for communication',m:4,who:'pcs',pts:['A stable trunk and head free the eyes and hands for communicating.','Check seating, head support and table height before starting.','Place the device in the same spot every time so movements become automatic.'],try:'Mark where the device stands with tape so everyone uses the same spot.',q:['Why does positioning matter?',['It looks neat','Stable posture makes looking and pointing easier','It doesn’t matter'],1,'Good posture frees movement.']},
+ {id:'lowtech',e:'🖨️',t:'Using low-tech boards',m:3,who:'ptcs',pts:['Paper boards work in the bath, the car, the pool and during load-shedding.','Print the same layout as the screen so the child finds words in the same place.','Point and model on paper exactly as on the iPad.'],try:'Print a board (Quick setup › Paper boards) for one place the iPad can’t go.',q:['Why print the same layout as the screen?',['It is cheaper','The child finds words in the same places','Paper is easier to read'],1,'Same layout, same motor patterns.']},
+ {id:'multi',e:'🌍',t:'Supporting multilingual communication',m:4,who:'ptcs',pts:['Children can learn AAC in more than one language. Use the language of the home.','Record your own voice for each word with “Record our language”.','Mixing languages is normal. Model in the language you speak with the child.'],try:'Record ten words in your home language this week.',q:['Which language should families use with AAC?',['Only English','The language they speak at home','No language until school'],1,'Use the home language.']}
+];
+const ACADEMY_PATHS=[['p','Parents'],['t','Teachers'],['c','Carers'],['s','Therapists']];
+
 // ===== Khuluma board =====
 const $=s=>document.querySelector(s), $$=(s,r=document)=>[...r.querySelectorAll(s)];
 const UI={speak:['Speak','Praat'],del:['Delete','Vee uit'],clear:['Clear','Maak skoon'],share:['Copy','Kopieer'],language:['Language','Taal'],
@@ -3690,7 +3743,7 @@ function activate(el){
   }
   if(settings.mode==='scan') setTimeout(startScan,30);
 }
-const settingsOpen=()=>!$('#recOv').hidden||!$('#assessOv').hidden||!$('#coachOv').hidden||!$('#settings').hidden||!$('#editor').hidden||!$('#sceneEd').hidden||!$('#watchOv').hidden||!$('#printOv').hidden||!$('#passOv').hidden;
+const settingsOpen=()=>!$('#acadOv').hidden||!$('#recOv').hidden||!$('#assessOv').hidden||!$('#coachOv').hidden||!$('#settings').hidden||!$('#editor').hidden||!$('#sceneEd').hidden||!$('#watchOv').hidden||!$('#printOv').hidden||!$('#passOv').hidden;
 const practiceOpen=()=>!$('#practice').hidden;
 const overlayOpen=()=>settingsOpen()||practiceOpen()||!$('#auth').hidden;
 
@@ -3847,7 +3900,7 @@ $('#gear2').addEventListener('click',()=>toast('Press and hold for 1.5 seconds t
 
 // ---------- settings ----------
 function showTab(name){ $$('.tab').forEach(t=>t.setAttribute('aria-selected',t.dataset.tab===name)); $$('[data-panel]').forEach(p=>p.hidden=p.dataset.panel!==name);
-  if(name==='quick') renderQuick(); if(name==='account') cloudChanged('account-tab'); if(name==='insights') renderInsights(); if(name==='training') renderZoneMap(); if(name==='board'){ renderGramDemo(); renderCoreMap(); } if(name==='assess') renderAssess(); if(name==='goals'){ $('#glEdit').hidden=true; renderGoals(); } if(name==='setup'){ renderVersions(); renderProfiles(); } if(name==='personal'){ renderSceneList(); renderRecList(); renderPhotoUse(); } }
+  if(name==='quick'){ renderQuick(); renderAcadNote(); } if(name==='account') cloudChanged('account-tab'); if(name==='insights') renderInsights(); if(name==='training') renderZoneMap(); if(name==='board'){ renderGramDemo(); renderCoreMap(); } if(name==='assess') renderAssess(); if(name==='goals'){ $('#glEdit').hidden=true; renderGoals(); } if(name==='setup'){ renderVersions(); renderProfiles(); } if(name==='personal'){ renderSceneList(); renderRecList(); renderPhotoUse(); } }
 $$('.tab').forEach(t=>t.addEventListener('click',()=>showTab(t.dataset.tab)));
 function openSettings(tab){ stopScan(); stopSpot(); startDwell(null); stopAll(); syncSettings(); $('#settings').hidden=false; cloudChanged('settings-open');
   let name=typeof tab==='string'?tab:(($$('.tab').find(t=>t.getAttribute('aria-selected')==='true')||{dataset:{tab:'quick'}}).dataset.tab);
@@ -5185,6 +5238,41 @@ function renderFullCard(){ const l=latest('aac'), el=$('#asFullCard'); if(!el) r
     <div class="btns"><button class="btn primary" id="asFullGo">${l?'Open':'Start'}</button></div>`;
   $('#asFullGo').onclick=asFull; }
 
+// ---------- Khuluma Academy (lessons for communication partners) ----------
+const AC={path:'p',open:null};
+const acMine=()=>ls.get('khuluma.academy',{done:{}});
+function acAssigned(){ return (settings.academy&&settings.academy.assigned)||[]; }
+function acDoneBy(id){ return ((settings.academy&&settings.academy.done)||[]).filter(d=>d.id===id); }
+function acRender(){ const mine=acMine(), list=ACADEMY.filter(l=>l.who.includes(AC.path)), done=list.filter(l=>mine.done[l.id]).length, asg=acAssigned();
+  $('#acPaths').innerHTML=ACADEMY_PATHS.map(([k,n])=>`<button class="pchip" data-acp="${k}" aria-pressed="${k===AC.path}">${n}</button>`).join('');
+  $('#acBar').style.width=(list.length?done/list.length*100:0)+'%'; $('#acCount').textContent=`${done} of ${list.length} done`;
+  $$('[data-acp]').forEach(b=>b.onclick=()=>{ AC.path=b.dataset.acp; AC.open=null; acRender(); });
+  if(AC.open){ return acLesson(ACADEMY.find(l=>l.id===AC.open)); }
+  const ord=[...list].sort((a,b)=>(asg.includes(b.id)-asg.includes(a.id)));
+  $('#acBody').innerHTML=`<div class="ac-list">${ord.map(l=>`<button class="ac-item ${mine.done[l.id]?'done':''}" data-acl="${l.id}"><span class="e">${l.e}</span><b>${esc(l.t)}</b><small>${l.m} min</small><span class="tags">${mine.done[l.id]?'<span class="ac-tag ok">✓ Done</span>':''}${asg.includes(l.id)?'<span class="ac-tag as">From the therapist</span>':''}</span></button>`).join('')}</div>`;
+  $$('[data-acl]').forEach(b=>b.onclick=()=>{ AC.open=b.dataset.acl; acRender(); $('#acBody').scrollIntoView({block:'start'}); }); }
+function acLesson(l){ const mine=acMine(), th=role!=='parent', asg=acAssigned().includes(l.id), by=acDoneBy(l.id);
+  $('#acBody').innerHTML=`<div class="ac-lesson"><button class="linkbtn" id="acBack" style="justify-self:start">‹ All lessons</button><div><span style="font-size:2.4rem">${l.e}</span><h2>${esc(l.t)}</h2><small class="note-text">${l.m} minutes</small></div>
+    <ul>${l.pts.map(p=>`<li>${esc(p)}</li>`).join('')}</ul><div class="ac-try"><b>Try this week</b><br>${esc(l.try)}</div>
+    ${l.watch?`<div><button class="btn" id="acWatch">▶ Watch how in Khuluma</button></div>`:''}
+    <div class="ac-q"><b>Quick check: ${esc(l.q[0])}</b>${l.q[1].map((a,i)=>`<button data-aca="${i}">${esc(a)}</button>`).join('')}<span id="acWhy" class="note-text"></span></div>
+    <div class="btns"><button class="btn primary" id="acDone">${mine.done[l.id]?'✓ Done':'Mark as done'}</button>${th?`<button class="btn" id="acAssign">${asg?'Remove from the family’s list':'Recommend to this family'}</button>`:''}</div>
+    ${by.length?`<p class="note-text" style="margin:0">Done by: ${by.map(d=>esc(d.name||'someone')+' ('+fmtDay(d.date)+')').join(', ')}</p>`:''}</div>`;
+  $('#acBack').onclick=()=>{ AC.open=null; acRender(); };
+  if($('#acWatch')) $('#acWatch').onclick=()=>{ $('#watchFrame').src='/help/watch/#'+l.watch; $('#watchOv').hidden=false; };
+  $$('[data-aca]').forEach(b=>b.onclick=()=>{ const ok=+b.dataset.aca===l.q[2]; $$('[data-aca]').forEach(x=>x.classList.remove('right','wrong')); b.classList.add(ok?'right':'wrong'); if(!ok) $(`[data-aca="${l.q[2]}"]`).classList.add('right'); $('#acWhy').textContent=(ok?'Yes. ':'Not quite. ')+l.q[3]; });
+  $('#acDone').onclick=()=>{ const m=acMine(); m.done[l.id]=today(); ls.set('khuluma.academy',m);
+    settings.academy=Object.assign({assigned:[],done:[]},settings.academy||{}); const who=(window.khulumaMe&&window.khulumaMe())||(role==='parent'?'Parent':'Therapist');
+    settings.academy.done=settings.academy.done.filter(d=>!(d.id===l.id&&d.name===who)).concat([{id:l.id,name:who,date:new Date().toISOString()}]).slice(-200); save();
+    toast('Well done!'); AC.open=null; acRender(); renderAcadNote(); };
+  if($('#acAssign')) $('#acAssign').onclick=()=>{ settings.academy=Object.assign({assigned:[],done:[]},settings.academy||{}); const a=settings.academy.assigned;
+    settings.academy.assigned=asg?a.filter(x=>x!==l.id):a.concat([l.id]); save(); toast(asg?'Removed':'Recommended: the family sees it at the top of their list'); acLesson(l); renderAcadNote(); }; }
+function renderAcadNote(){ const el=$('#acadAssigned'); if(!el) return; const mine=acMine(), todo=acAssigned().filter(id=>!mine.done[id]).map(id=>ACADEMY.find(l=>l.id===id)).filter(Boolean);
+  el.textContent=todo.length?`🎓 Recommended by the therapist: ${todo.map(l=>l.t).join(', ')}.`:''; }
+function openAcad(){ AC.path=role==='parent'?'p':'s'; AC.open=null; $('#settings').hidden=true; $('#coachOv').hidden=true; $('#acadOv').hidden=false; acRender(); }
+$('#openAcad').addEventListener('click',openAcad);
+$('#acClose').addEventListener('click',()=>{ $('#acadOv').hidden=true; openSettings('quick'); });
+
 window.KHULUMA_CONFIG={"supabaseUrl": "https://nqwjfinmgpnpzqrtzzss.supabase.co", "supabaseAnonKey": "sb_publishable_yWGsWqBJdyRLDxQRCn-X6A_IWmAAaA8", "siteUrl": "https://www.getkhuluma.com/app/", "pay": "paystack", "payFn": "hyper-responder"};
 // ---------- accounts & sync (Supabase) ----------
 // Therapists sign up, add children and invite parents. A parent signs in once on the child's iPad;
@@ -5383,7 +5471,7 @@ function legacySession(k){                        // before therapist_hours.sql 
     A.setBanner(`Therapist session · ${esc(k.name)} · ${left} min left`); };
   tick(); sessT=setInterval(tick,30000); }
 function applyAccess(){
-  clearInterval(sessT); A.setBanner(''); window.khulumaChildName=(kid()||{}).name||''; window.khulumaChildId=(kid()||{}).id||''; loadPhotoLimit();
+  clearInterval(sessT); A.setBanner(''); window.khulumaChildName=(kid()||{}).name||''; window.khulumaChildId=(kid()||{}).id||''; window.khulumaMe=()=>(profile&&profile.full_name)||''; loadPhotoLimit();
   const k0=kid(); if(!acct){ A.setLock(false); return; }
   const k=k0||(profile&&profile.role==='therapist'&&session?{id:null,name:'practice board'}:null);   // a therapist without a child still uses her daily time
   if(!k){ A.setLock(false); return; }

@@ -568,7 +568,7 @@ function activate(el){
   }
   if(settings.mode==='scan') setTimeout(startScan,30);
 }
-const settingsOpen=()=>!$('#recOv').hidden||!$('#assessOv').hidden||!$('#coachOv').hidden||!$('#settings').hidden||!$('#editor').hidden||!$('#sceneEd').hidden||!$('#watchOv').hidden||!$('#printOv').hidden||!$('#passOv').hidden;
+const settingsOpen=()=>!$('#acadOv').hidden||!$('#recOv').hidden||!$('#assessOv').hidden||!$('#coachOv').hidden||!$('#settings').hidden||!$('#editor').hidden||!$('#sceneEd').hidden||!$('#watchOv').hidden||!$('#printOv').hidden||!$('#passOv').hidden;
 const practiceOpen=()=>!$('#practice').hidden;
 const overlayOpen=()=>settingsOpen()||practiceOpen()||!$('#auth').hidden;
 
@@ -725,7 +725,7 @@ $('#gear2').addEventListener('click',()=>toast('Press and hold for 1.5 seconds t
 
 // ---------- settings ----------
 function showTab(name){ $$('.tab').forEach(t=>t.setAttribute('aria-selected',t.dataset.tab===name)); $$('[data-panel]').forEach(p=>p.hidden=p.dataset.panel!==name);
-  if(name==='quick') renderQuick(); if(name==='account') cloudChanged('account-tab'); if(name==='insights') renderInsights(); if(name==='training') renderZoneMap(); if(name==='board'){ renderGramDemo(); renderCoreMap(); } if(name==='assess') renderAssess(); if(name==='goals'){ $('#glEdit').hidden=true; renderGoals(); } if(name==='setup'){ renderVersions(); renderProfiles(); } if(name==='personal'){ renderSceneList(); renderRecList(); renderPhotoUse(); } }
+  if(name==='quick'){ renderQuick(); renderAcadNote(); } if(name==='account') cloudChanged('account-tab'); if(name==='insights') renderInsights(); if(name==='training') renderZoneMap(); if(name==='board'){ renderGramDemo(); renderCoreMap(); } if(name==='assess') renderAssess(); if(name==='goals'){ $('#glEdit').hidden=true; renderGoals(); } if(name==='setup'){ renderVersions(); renderProfiles(); } if(name==='personal'){ renderSceneList(); renderRecList(); renderPhotoUse(); } }
 $$('.tab').forEach(t=>t.addEventListener('click',()=>showTab(t.dataset.tab)));
 function openSettings(tab){ stopScan(); stopSpot(); startDwell(null); stopAll(); syncSettings(); $('#settings').hidden=false; cloudChanged('settings-open');
   let name=typeof tab==='string'?tab:(($$('.tab').find(t=>t.getAttribute('aria-selected')==='true')||{dataset:{tab:'quick'}}).dataset.tab);
@@ -2062,3 +2062,38 @@ function renderFullCard(){ const l=latest('aac'), el=$('#asFullCard'); if(!el) r
   el.innerHTML=`<div><p class="eyebrow">Full AAC assessment</p><h2>🧩 Communication, access, senses and environment</h2><p class="note-text" style="margin:4px 0 0">${l?`Last saved ${fmtDay(l.created_at)}${l.author_name?' by '+esc(l.author_name):''}. `:''}Brings the profile and the activities below together into recommendations you edit, print, and turn into first goals.</p></div>
     <div class="btns"><button class="btn primary" id="asFullGo">${l?'Open':'Start'}</button></div>`;
   $('#asFullGo').onclick=asFull; }
+
+// ---------- Khuluma Academy (lessons for communication partners) ----------
+const AC={path:'p',open:null};
+const acMine=()=>ls.get('khuluma.academy',{done:{}});
+function acAssigned(){ return (settings.academy&&settings.academy.assigned)||[]; }
+function acDoneBy(id){ return ((settings.academy&&settings.academy.done)||[]).filter(d=>d.id===id); }
+function acRender(){ const mine=acMine(), list=ACADEMY.filter(l=>l.who.includes(AC.path)), done=list.filter(l=>mine.done[l.id]).length, asg=acAssigned();
+  $('#acPaths').innerHTML=ACADEMY_PATHS.map(([k,n])=>`<button class="pchip" data-acp="${k}" aria-pressed="${k===AC.path}">${n}</button>`).join('');
+  $('#acBar').style.width=(list.length?done/list.length*100:0)+'%'; $('#acCount').textContent=`${done} of ${list.length} done`;
+  $$('[data-acp]').forEach(b=>b.onclick=()=>{ AC.path=b.dataset.acp; AC.open=null; acRender(); });
+  if(AC.open){ return acLesson(ACADEMY.find(l=>l.id===AC.open)); }
+  const ord=[...list].sort((a,b)=>(asg.includes(b.id)-asg.includes(a.id)));
+  $('#acBody').innerHTML=`<div class="ac-list">${ord.map(l=>`<button class="ac-item ${mine.done[l.id]?'done':''}" data-acl="${l.id}"><span class="e">${l.e}</span><b>${esc(l.t)}</b><small>${l.m} min</small><span class="tags">${mine.done[l.id]?'<span class="ac-tag ok">✓ Done</span>':''}${asg.includes(l.id)?'<span class="ac-tag as">From the therapist</span>':''}</span></button>`).join('')}</div>`;
+  $$('[data-acl]').forEach(b=>b.onclick=()=>{ AC.open=b.dataset.acl; acRender(); $('#acBody').scrollIntoView({block:'start'}); }); }
+function acLesson(l){ const mine=acMine(), th=role!=='parent', asg=acAssigned().includes(l.id), by=acDoneBy(l.id);
+  $('#acBody').innerHTML=`<div class="ac-lesson"><button class="linkbtn" id="acBack" style="justify-self:start">‹ All lessons</button><div><span style="font-size:2.4rem">${l.e}</span><h2>${esc(l.t)}</h2><small class="note-text">${l.m} minutes</small></div>
+    <ul>${l.pts.map(p=>`<li>${esc(p)}</li>`).join('')}</ul><div class="ac-try"><b>Try this week</b><br>${esc(l.try)}</div>
+    ${l.watch?`<div><button class="btn" id="acWatch">▶ Watch how in Khuluma</button></div>`:''}
+    <div class="ac-q"><b>Quick check: ${esc(l.q[0])}</b>${l.q[1].map((a,i)=>`<button data-aca="${i}">${esc(a)}</button>`).join('')}<span id="acWhy" class="note-text"></span></div>
+    <div class="btns"><button class="btn primary" id="acDone">${mine.done[l.id]?'✓ Done':'Mark as done'}</button>${th?`<button class="btn" id="acAssign">${asg?'Remove from the family’s list':'Recommend to this family'}</button>`:''}</div>
+    ${by.length?`<p class="note-text" style="margin:0">Done by: ${by.map(d=>esc(d.name||'someone')+' ('+fmtDay(d.date)+')').join(', ')}</p>`:''}</div>`;
+  $('#acBack').onclick=()=>{ AC.open=null; acRender(); };
+  if($('#acWatch')) $('#acWatch').onclick=()=>{ $('#watchFrame').src='/help/watch/#'+l.watch; $('#watchOv').hidden=false; };
+  $$('[data-aca]').forEach(b=>b.onclick=()=>{ const ok=+b.dataset.aca===l.q[2]; $$('[data-aca]').forEach(x=>x.classList.remove('right','wrong')); b.classList.add(ok?'right':'wrong'); if(!ok) $(`[data-aca="${l.q[2]}"]`).classList.add('right'); $('#acWhy').textContent=(ok?'Yes. ':'Not quite. ')+l.q[3]; });
+  $('#acDone').onclick=()=>{ const m=acMine(); m.done[l.id]=today(); ls.set('khuluma.academy',m);
+    settings.academy=Object.assign({assigned:[],done:[]},settings.academy||{}); const who=(window.khulumaMe&&window.khulumaMe())||(role==='parent'?'Parent':'Therapist');
+    settings.academy.done=settings.academy.done.filter(d=>!(d.id===l.id&&d.name===who)).concat([{id:l.id,name:who,date:new Date().toISOString()}]).slice(-200); save();
+    toast('Well done!'); AC.open=null; acRender(); renderAcadNote(); };
+  if($('#acAssign')) $('#acAssign').onclick=()=>{ settings.academy=Object.assign({assigned:[],done:[]},settings.academy||{}); const a=settings.academy.assigned;
+    settings.academy.assigned=asg?a.filter(x=>x!==l.id):a.concat([l.id]); save(); toast(asg?'Removed':'Recommended: the family sees it at the top of their list'); acLesson(l); renderAcadNote(); }; }
+function renderAcadNote(){ const el=$('#acadAssigned'); if(!el) return; const mine=acMine(), todo=acAssigned().filter(id=>!mine.done[id]).map(id=>ACADEMY.find(l=>l.id===id)).filter(Boolean);
+  el.textContent=todo.length?`🎓 Recommended by the therapist: ${todo.map(l=>l.t).join(', ')}.`:''; }
+function openAcad(){ AC.path=role==='parent'?'p':'s'; AC.open=null; $('#settings').hidden=true; $('#coachOv').hidden=true; $('#acadOv').hidden=false; acRender(); }
+$('#openAcad').addEventListener('click',openAcad);
+$('#acClose').addEventListener('click',()=>{ $('#acadOv').hidden=true; openSettings('quick'); });

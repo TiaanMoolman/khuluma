@@ -115,6 +115,14 @@ async def main():
         check('assessment saved',saved==1,str(saved)); await pg.click('#aaGoals'); await pg.wait_for_timeout(500)
         g=await pg.evaluate("(JSON.parse(localStorage.getItem('khuluma.goals.local')||'{}').goals||[]).length"); check('first goals created from the assessment',g>=1,str(g))
         check('no script errors (AAC assessment)',not errs,'; '.join(errs)); await ctx.close()
+        # 15. Academy: a lesson can be recommended and marked done
+        ctx,pg,errs=await page(b,{'mode':'touch','layout':'core'})
+        await pg.evaluate("document.querySelector('#openAcad').click()"); await pg.wait_for_timeout(300)
+        n=await pg.locator('.ac-item').count(); check('Academy lists lessons',n>=15,str(n))
+        await pg.click('[data-acl="model"]'); await pg.click('#acAssign'); await pg.click('#acDone'); await pg.wait_for_timeout(300)
+        st=await pg.evaluate("JSON.parse(localStorage.getItem('khuluma.v1')).academy")
+        check('Academy: recommended and done saved with the board',st and 'model' in st['assigned'] and any(d['id']=='model' for d in st['done']),str(st))
+        check('no script errors (Academy)',not errs,'; '.join(errs)); await ctx.close()
         # 6. offline: the app opens with no internet after one visit
         ctx,pg,errs=await page(b,{'mode':'touch','layout':'core'})
         await pg.evaluate("navigator.serviceWorker&&navigator.serviceWorker.ready"); await pg.reload(); await pg.wait_for_timeout(1200)
