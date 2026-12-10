@@ -905,3 +905,28 @@ html[data-model="1"] #board{outline:6px solid #8e6ee0;outline-offset:-6px}
 .row.pv-row{grid-template-columns:minmax(0,1fr) auto;border-top:0;padding:6px 0}
 .vault-note{margin:0 0 12px;border-left:4px solid var(--k-gold,#D5BC83)}
 #auth.overlay{z-index:30}
+
+/* Khuluma Control */
+.tile.ktl .ctl-st{display:block;font-size:.72em;font-weight:700;opacity:.7;margin-top:2px;letter-spacing:.02em}
+.tile.ktl.ctl-on{background:#fff6d6;border-color:#e9be14;box-shadow:inset 0 0 0 3px #e9be14}
+.tile.ktl.ctl-on .ctl-st{color:#7a5d00;opacity:1}
+.tile.ktl.ctl-call{background:#fde8e6;border-color:#e0574c}
+.cvi .tile.ktl.ctl-on{background:#000;box-shadow:inset 0 0 0 5px var(--cvi,#ffd400)}
+.cvi .tile.ktl.ctl-call{background:#000;border-color:#e0574c}
+.ctl-call-ov{position:fixed;inset:0;z-index:80;display:grid;place-items:center;background:rgba(224,87,76,.92);animation:ctlPulse 1s ease-in-out infinite alternate}
+.ctl-call-ov[hidden]{display:none}
+.ctl-call-box{text-align:center;color:#fff;font-family:"Plus Jakarta Sans",system-ui,sans-serif;padding:24px}
+.ctl-bell{font-size:min(30vw,220px);line-height:1;animation:ctlRing .5s ease-in-out infinite alternate}
+#ctlCallTxt{font-size:clamp(1.6rem,5vw,3rem);font-weight:800;margin:10px 0 24px}
+#ctlCallStop{font-size:1.3rem;padding:16px 30px;background:#fff!important;color:#b42318!important;border:0}
+@keyframes ctlPulse{from{background:rgba(224,87,76,.92)}to{background:rgba(180,35,24,.96)}}
+@keyframes ctlRing{from{transform:rotate(-12deg)}to{transform:rotate(12deg)}}
+@media (prefers-reduced-motion:reduce){.ctl-call-ov,.ctl-bell{animation:none}}
+.ctl-item{border:1px solid var(--k-line,#DFE5DD);border-radius:14px;padding:12px 14px;margin:0 0 10px;background:#fff}
+.ctl-item summary{cursor:pointer;display:flex;align-items:center;gap:10px;font-weight:700;list-style:none}
+.ctl-item summary::-webkit-details-marker{display:none}
+.ctl-item summary .e{font-size:1.5rem}.ctl-item summary .k{margin-left:auto;font-weight:600;font-size:.85rem;color:var(--k-muted,#65766C)}
+.ctl-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:10px 14px;margin-top:12px}
+.ctl-grid .fld{margin:0}.ctl-grid input,.ctl-grid select{width:100%}
+.ctl-act{display:grid;grid-template-columns:minmax(0,150px) minmax(0,1fr);gap:8px}
+.ctl-help ul{margin:0;padding-left:1.2em}.ctl-help li{margin:6px 0;font-size:.93rem}

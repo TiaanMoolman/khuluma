@@ -4,7 +4,7 @@ const UI={speak:['Speak','Praat'],del:['Delete','Vee uit'],clear:['Clear','Maak 
   rest:['Rest my eyes','Rus my oë'],resume:['Start again','Begin weer'],attn:['Come here','Kom hier'],goback:['Back','Terug'],
   core:['Core words','Kernwoorde'],quick:['QuickFires','Vinnig'],topics:['Topics','Onderwerpe'],keyboard:['Keyboard','Sleutelbord'],
   pain:['Where it hurts','Waar dit seer is'],yesno:['Yes / No','Ja / Nee'],scenes:['Scenes','Tonele'],personal:['Personal','Persoonlik'],hold:['Hold for settings','Hou vir instellings'],
-  library:['Library','Biblioteek'],back:['My back','My rug'],pick:['Look at where it hurts','Kyk waar dit seer is'],space:['space','spasie'],addword:['Add word','Voeg by']};
+  library:['Library','Biblioteek'],control:['Control','Beheer'],back:['My back','My rug'],pick:['Look at where it hurts','Kyk waar dit seer is'],space:['space','spasie'],addword:['Add word','Voeg by']};
 const ATTN=['Come here, please.','Kom asseblief hier.'];
 const SAMPLE=['Hello. I want water, please.','Hallo. Ek wil asseblief water hê.'];
 
@@ -253,6 +253,27 @@ function layCells(cells,fit){
   $('#pager').hidden=pages<2;
   $('#dots').innerHTML=Array.from({length:pages},(_,i)=>`<i class="${i===page?'on':''}"></i>`).join('');
 }
+
+// ---------- Khuluma Control: the child switches things on and off (lights, music, TV, call a carer) ----------
+// Set up per device (a home and a school have different lights). Kept on this device only and never synced,
+// because the links can open someone's lights. Without a link a button simply says the request out loud.
+const CTL_TPL=[ // id, emoji, label, kind, said when switched on, said when switched off
+  ['lights','💡','Lights','toggle','Lights on, please.','Lights off, please.'],
+  ['music','🎵','Music','toggle','Music on, please.','Music off, please.'],
+  ['tv','📺','Television','toggle','TV on, please.','TV off, please.'],
+  ['fan','🌀','Fan','toggle','Fan on, please.','Fan off, please.'],
+  ['curtains','🪟','Curtains','toggle','Open the curtains, please.','Close the curtains, please.'],
+  ['aircon','❄️','Aircon','toggle','Aircon on, please.','Aircon off, please.'],
+  ['night','🌙','Night light','toggle','Night light on, please.','Night light off, please.'],
+  ['lamp','🛏️','Bedside lamp','toggle','Lamp on, please.','Lamp off, please.'],
+  ['call','🔔','Call caregiver','call','I need you. Please come.',''],
+  ['door','🚪','Door','button','Open the door, please.',''],
+  ['heater','🔥','Heater','toggle','Heater on, please.','Heater off, please.'],
+  ['tablet','🎮','Game','toggle','I want to play my game.','Game off, please.']];
+const ctlFrom=t=>({id:t[0]+'-'+Math.random().toString(36).slice(2,6),e:t[1],label:t[2],kind:t[3],sayOn:t[4],sayOff:t[5],on:{type:'say',v:''},off:{type:'say',v:''},state:false});
+let ctl=(()=>{ const d=ls.get('khuluma.control',null); if(d&&Array.isArray(d.items)) return d;
+  return {on:false,speak:true,items:['lights','music','tv','fan','curtains','aircon','night','call','lamp'].map(id=>ctlFrom(CTL_TPL.find(t=>t[0]===id)))}; })();
+const saveCtl=()=>ls.set('khuluma.control',ctl);
 const visibleItems=keys=>keys.map(getItem).filter(it=>it&&(editing||!it.hidden));
 const HOME=[['core','⭐'],['yesno','👍'],['quick','⚡'],['pain','🩹'],['list:feel','😊'],['list:body','♿'],['list:food','🍎'],['list:drinks','🥤'],['list:toys','🧸'],
   ['personal','💛'],['scenes','🖼️'],['library','📚'],['keyboard','⌨️']];
@@ -290,7 +311,8 @@ function renderBoard(){
     pages=1; return;
   }
   if(v==='home'&&firstWords()){ view='core'; return renderBoard(); }
-  if(v==='home') return layCells(HOME.map(([id,e])=>folderHTML(id,e,viewTitle(id))),HOME.length);
+  if(v==='home'){ const H=ctl.on?[...HOME,['control','🏠']]:HOME; return layCells(H.map(([id,e])=>folderHTML(id,e,viewTitle(id))),H.length); }
+  if(v==='control') return layCells(ctl.items.map(ctlTileHTML),ctl.items.length);
   if(v==='library'||v==='topics') return layCells(libraryFolders());
   if(v==='quick') return layCells(visibleItems(QUICKFIRES).map(it=>tileHTML(it)));
   if(v==='scenes'){
@@ -307,6 +329,7 @@ function renderBoard(){
 }
 function renderNav(){
   const nav=[['back','↩︎','goback'],['core','⭐','core'],['yesno','👍','yesno'],['library','📚','library'],['quick','⚡','quick'],['keyboard','⌨️','keyboard'],['pain','🩹','pain'],['scenes','🖼️','scenes']];
+  if(ctl.on) nav.push(['control','🏠','control']);
   const sec=section();
   let h=`<button class="nv hold" id="gearNav" aria-label="Carer settings, press and hold"><span class="i" aria-hidden="true">⚙︎</span><span>${esc(ui('hold'))}</span></button>`;
   h+=nav.map(([id,e,k])=>`<button class="nv dwell" data-act="${id==='back'?'back':'go'}" data-id="${id}" aria-current="${id===sec}"><span class="i" aria-hidden="true">${e}</span><span>${esc(ui(k))}</span></button>`).join('');
@@ -549,6 +572,7 @@ function activate(el){
     case 'attn': sayText(ATTN[L()]); tone([660,880,1100,880,1100],.4,.16); document.body.classList.remove('attn'); void document.body.offsetWidth; document.body.classList.add('attn'); setTimeout(()=>document.body.classList.remove('attn'),1700); logSel('attn'); break;
     case 'pause': paused=!paused; renderUI(); renderNav(); startDwell(null); break;
     case 'go': go(id); break;
+    case 'ctl': ctlRun(id); break;
     case 'yn1':{ const it=getItem(id); if(!it) break; logSel(id); sayItems([it]); el.classList.remove('said'); void el.offsetWidth; el.classList.add('said'); break; }
     case 'back': back(); break;
     case 'speak': if(typed) commitTyped(); if(msg.length){ sayItems(msg,true); log.spoken++; log.recent.unshift({t:Date.now(),s:sentence()}); log.recent=log.recent.slice(0,40); saveLog(); } break;
@@ -725,7 +749,7 @@ $('#gear2').addEventListener('click',()=>toast('Press and hold for 1.5 seconds t
 
 // ---------- settings ----------
 function showTab(name){ $$('.tab').forEach(t=>t.setAttribute('aria-selected',t.dataset.tab===name)); wsHeader(name); $$('[data-panel]').forEach(p=>p.hidden=p.dataset.panel!==name);
-  if(name==='quick'){ renderQuick(); renderAcadNote(); } if(name==='account') cloudChanged('account-tab'); if(name==='insights') renderInsights(); if(name==='training') renderZoneMap(); if(name==='board'){ renderGramDemo(); renderCoreMap(); } if(name==='assess') renderAssess(); if(name==='goals'){ $('#glEdit').hidden=true; renderGoals(); } if(name==='setup'){ renderVersions(); renderProfiles(); } if(name==='personal'){ renderSceneList(); renderRecList(); renderPhotoUse(); } }
+  if(name==='quick'){ renderQuick(); renderAcadNote(); } if(name==='control') renderCtl(); if(name==='account') cloudChanged('account-tab'); if(name==='insights') renderInsights(); if(name==='training') renderZoneMap(); if(name==='board'){ renderGramDemo(); renderCoreMap(); } if(name==='assess') renderAssess(); if(name==='goals'){ $('#glEdit').hidden=true; renderGoals(); } if(name==='setup'){ renderVersions(); renderProfiles(); } if(name==='personal'){ renderSceneList(); renderRecList(); renderPhotoUse(); } }
 $$('.tab').forEach(t=>t.addEventListener('click',()=>showTab(t.dataset.tab)));
 function openSettings(tab){ wsChild(); stopScan(); stopSpot(); startDwell(null); stopAll(); syncSettings(); $('#settings').hidden=false; cloudChanged('settings-open');
   let name=typeof tab==='string'?tab:(($$('.tab').find(t=>t.getAttribute('aria-selected')==='true')||{dataset:{tab:'quick'}}).dataset.tab);
@@ -1230,6 +1254,73 @@ window.__khulumaApp={ photoCount,
 window.__khuluma={compose,ITEMS,getItem,go:v=>{go(v);},suggestions,fresh,get msg(){return msg;},set msg(v){msg=v;},get ov(){return ov;},get custom(){return custom;},refreshMsg};
 (async()=>{ renderAll(); applyMode(); wake(); await idb.open(); await preloadMedia(); renderAll(); applyMode(); purgeMedia();
   if(recReset) setTimeout(()=>toast('Recordings were cleared so English and Afrikaans stay separate. Record each word again with the board in its own language.'),800); })();
+
+// ---------- Khuluma Control: running a button ----------
+function ctlTileHTML(it){ const st=it.kind==='call'?'Call':it.kind==='button'?'Go':it.state?'On':'Off';
+  return `<button class="tile dwell ktl fk-x${it.state&&it.kind==='toggle'?' ctl-on':''}${it.kind==='call'?' ctl-call':''}" data-act="ctl" data-id="${esc(it.id)}" aria-pressed="${it.kind==='toggle'?!!it.state:'false'}"><span class="pic"><span class="sym" aria-hidden="true">${esc(it.e)}</span></span><span class="lbl">${esc(it.label)}<small class="ctl-st">${st}</small></span></button>`; }
+async function ctlSend(a,it,turnOn){ if(!a||!a.v||a.type==='say') return true;
+  try{
+    if(a.type==='shortcut'){ const back=location.href.split('#')[0];
+      location.href='shortcuts://x-callback-url/run-shortcut?name='+encodeURIComponent(a.v)+'&x-success='+encodeURIComponent(back)+'&x-error='+encodeURIComponent(back); return true; }
+    if(a.type==='webhook'){ if(!/^https:\/\//i.test(a.v)){ toast('The web link must start with https://'); return false; }
+      await fetch(a.v,{method:'POST',mode:'no-cors',headers:{'Content-Type':'text/plain'},body:JSON.stringify({from:'khuluma',button:it.label,state:it.kind==='toggle'?(turnOn?'on':'off'):'press'})}); return true; }
+    if(a.type==='link'){ const w=window.open(a.v,'_blank'); if(!w) location.href=a.v; return true; }
+  }catch(e){ toast(navigator.onLine?'Could not reach '+it.label+'. Someone nearby heard the request.':'No internet: '+it.label+' could not be switched. Someone nearby heard the request.'); return false; }
+  return true; }
+let ctlCallT=0;
+function callCarer(text){ const o=$('#ctlCallOv'); if(!o) return; o.hidden=false; $('#ctlCallTxt').textContent=(window.khulumaChildName?window.khulumaChildName+' is calling you':'Someone is calling you');
+  let n=0; clearInterval(ctlCallT); const ring=()=>{ tone([660,880,1100,880,1100],.45,.16); if(++n>=15) stopCall(); }; ring(); ctlCallT=setInterval(ring,4000); }
+function stopCall(){ clearInterval(ctlCallT); const o=$('#ctlCallOv'); if(o) o.hidden=true; }
+async function ctlRun(id,force){ const it=ctl.items.find(x=>x.id===id); if(!it) return;
+  const turnOn=force!=null?force:(it.kind==='toggle'?!it.state:true);
+  const a=(it.kind==='toggle'&&!turnOn)?it.off:it.on, say=(it.kind==='toggle'&&!turnOn)?it.sayOff:it.sayOn;
+  if(it.kind==='toggle'){ it.state=turnOn; saveCtl(); }
+  if(ctl.speak!==false&&say) sayText(say);
+  if(it.kind==='call') callCarer(say);
+  log.ctl=log.ctl||{}; log.ctl[it.label]=(log.ctl[it.label]||0)+1; saveLog();
+  if(view==='control') renderBoard();
+  await ctlSend(a,it,turnOn); }
+
+// ---------- Khuluma Control: settings (this device only) ----------
+const CTL_TYPES=[['say','Say it only'],['shortcut','Apple Shortcut'],['webhook','Web link (https)'],['link','Open a link']];
+const ctlPH={say:'',shortcut:'Exact Shortcut name, e.g. Lights on',webhook:'https://…/api/webhook/lights_on',link:'https://wa.me/27… or tel:…'};
+let ctlOpen='';
+function ctlActHTML(it,which){ const a=it[which]||{type:'say',v:''};
+  return `<div class="fld"><label>${which==='on'?(it.kind==='toggle'?'When switched on':'When chosen'):'When switched off'}</label><div class="ctl-act">
+    <select data-ctlt="${which}">${CTL_TYPES.map(([v,n])=>`<option value="${v}" ${a.type===v?'selected':''}>${n}</option>`).join('')}</select>
+    <input data-ctlv="${which}" value="${esc(a.v||'')}" placeholder="${esc(ctlPH[a.type]||'')}" ${a.type==='say'?'hidden':''} autocomplete="off" autocapitalize="off" spellcheck="false"></div></div>`; }
+function renderCtl(){ const box=$('#ctlList'); if(!box) return;
+  $('#ctlOn').checked=!!ctl.on; $('#ctlSpeak').checked=ctl.speak!==false;
+  $('#ctlAddSel').innerHTML=CTL_TPL.map(t=>`<option value="${t[0]}">${t[1]} ${esc(t[2])}</option>`).join('')+'<option value="custom">✏️ My own button</option>';
+  box.innerHTML=ctl.items.length?ctl.items.map((it,i)=>`<details class="ctl-item" data-ctl="${esc(it.id)}" ${ctlOpen===it.id?'open':''}><summary><span class="e" aria-hidden="true">${esc(it.e)}</span>${esc(it.label)}<span class="k">${it.kind==='toggle'?'On / off':it.kind==='call'?'Calls a carer':'Button'} · ${esc((CTL_TYPES.find(x=>x[0]===(it.on||{}).type)||CTL_TYPES[0])[1])}</span></summary>
+    <div class="ctl-grid">
+      <div class="fld"><label>Name on the button</label><input data-ctlf="label" value="${esc(it.label)}" maxlength="24"></div>
+      <div class="fld"><label>Picture (emoji)</label><input data-ctlf="e" value="${esc(it.e)}" maxlength="4"></div>
+      <div class="fld"><label>Kind</label><select data-ctlf="kind"><option value="toggle" ${it.kind==='toggle'?'selected':''}>On / off</option><option value="button" ${it.kind==='button'?'selected':''}>One action</option><option value="call" ${it.kind==='call'?'selected':''}>Call a carer (alarm on this device)</option></select></div>
+      <div class="fld"><label>${it.kind==='toggle'?'Said when switched on':'Said when chosen'}</label><input data-ctlf="sayOn" value="${esc(it.sayOn||'')}"></div>
+      ${it.kind==='toggle'?`<div class="fld"><label>Said when switched off</label><input data-ctlf="sayOff" value="${esc(it.sayOff||'')}"></div>`:''}
+      ${ctlActHTML(it,'on')}${it.kind==='toggle'?ctlActHTML(it,'off'):''}
+    </div>
+    <div class="btns" style="margin-top:12px"><button class="btn" data-ctltest="on">▶ Test${it.kind==='toggle'?' on':''}</button>${it.kind==='toggle'?'<button class="btn" data-ctltest="off">▶ Test off</button>':''}
+      <button class="btn" data-ctlmv="-1" ${i?'':'disabled'}>↑</button><button class="btn" data-ctlmv="1" ${i<ctl.items.length-1?'':'disabled'}>↓</button><button class="btn" data-ctlrm>Remove</button></div>
+  </details>`).join(''):'<p class="note-text">No buttons yet. Add one below.</p>';
+  $$('.ctl-item',box).forEach(d=>{ const it=ctl.items.find(x=>x.id===d.dataset.ctl); if(!it) return;
+    d.addEventListener('toggle',()=>{ if(d.open) ctlOpen=it.id; else if(ctlOpen===it.id) ctlOpen=''; });
+    $$('[data-ctlf]',d).forEach(inp=>inp.addEventListener('change',()=>{ const f=inp.dataset.ctlf; it[f]=inp.value.trim()||(f==='label'?'Button':f==='e'?'🔘':'');
+      if(f==='kind'){ it.state=false; if(it.kind!=='toggle') it.sayOff=''; } saveCtl(); renderCtl(); renderAll(); }));
+    $$('[data-ctlt]',d).forEach(sel=>sel.addEventListener('change',()=>{ const w=sel.dataset.ctlt; it[w]={type:sel.value,v:sel.value==='say'?'':((it[w]||{}).v||'')}; saveCtl(); renderCtl(); }));
+    $$('[data-ctlv]',d).forEach(inp=>inp.addEventListener('change',()=>{ const w=inp.dataset.ctlv, v=inp.value.trim();
+      if(it[w].type==='webhook'&&v&&!/^https:\/\//i.test(v)) toast('Use the https:// address. Plain http:// links are blocked by the browser.');
+      it[w].v=v; saveCtl(); }));
+    $$('[data-ctltest]',d).forEach(b=>b.onclick=()=>{ $$('[data-ctlv]',d).forEach(inp=>{ it[inp.dataset.ctlv].v=inp.value.trim(); }); saveCtl(); ctlRun(it.id,b.dataset.ctltest==='on'); if(it.kind==='call') setTimeout(stopCall,6000); });
+    $$('[data-ctlmv]',d).forEach(b=>b.onclick=()=>{ const i=ctl.items.indexOf(it), j=i+(+b.dataset.ctlmv); if(j<0||j>=ctl.items.length) return; ctl.items.splice(i,1); ctl.items.splice(j,0,it); saveCtl(); renderCtl(); renderAll(); });
+    const rm=d.querySelector('[data-ctlrm]'); rm.onclick=()=>{ if(rm.dataset.sure!=='1'){ rm.dataset.sure='1'; rm.textContent='Tap again to remove'; return; } ctl.items=ctl.items.filter(x=>x!==it); saveCtl(); renderCtl(); renderAll(); };
+  }); }
+$('#ctlOn').addEventListener('change',e=>{ ctl.on=e.target.checked; saveCtl(); renderAll(); toast(ctl.on?'Control is on the board: look for 🏠 Control':'Control is hidden on this device'); });
+$('#ctlSpeak').addEventListener('change',e=>{ ctl.speak=e.target.checked; saveCtl(); });
+$('#ctlAdd').addEventListener('click',()=>{ const v=$('#ctlAddSel').value, t=CTL_TPL.find(x=>x[0]===v)||['mine','🔘','My button','toggle','On, please.','Off, please.'];
+  const it=ctlFrom(t); ctl.items.push(it); ctlOpen=it.id; saveCtl(); renderCtl(); renderAll(); });
+$('#ctlCallStop').addEventListener('click',stopCall);
 
 // ---------- low-tech: print a board, yes/no cards, topic pages, About me passport ----------
 const PR={kind:'board'};
@@ -2102,7 +2193,7 @@ $('#openAcad').addEventListener('click',openAcad);
 $('#acClose').addEventListener('click',()=>{ $('#acadOv').hidden=true; openSettings('quick'); });
 
 // ---------- workspace frame around the settings (child header, section title, resource links) ----------
-const WS_TITLES={quick:['This child','Overview'],board:['This child','Board & language'],personal:['This child','Photos, voices & scenes'],access:['This child','Access'],vision:['This child','Vision & CVI'],training:['This child','Gaze training'],
+const WS_TITLES={quick:['This child','Overview'],control:['This child','Khuluma Control'],board:['This child','Board & language'],personal:['This child','Photos, voices & scenes'],access:['This child','Access'],vision:['This child','Vision & CVI'],training:['This child','Gaze training'],
   assess:['Clinical','Khuluma Assess'],goals:['Clinical','Goals'],insights:['Clinical','Insights'],setup:['Workspace','Setup & backup'],account:['Workspace','Account & subscription']};
 function wsHeader(name){ const t=WS_TITLES[name]||['Settings',name], nm=window.khulumaChildName||''; $('#wsCrumb').textContent=(t[0]==='Workspace'?'Workspace':(nm?nm+' · ':'')+t[0]); $('#wsTitle').textContent=t[1]; $('#settings').scrollTop=0; }
 function wsChild(){ const el=$('#wsChild'); if(!el) return; const nm=window.khulumaChildName||(settings.passport&&settings.passport.name)||'', ph=settings.passport&&settings.passport.photo;
