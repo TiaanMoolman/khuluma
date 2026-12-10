@@ -1,0 +1,67 @@
+"""Khuluma regression tests for the communication path.
+Run:  python3 src/build.py && python3 tests/regression.py
+Needs: pip install playwright && python3 -m playwright install chromium
+Tests the built app offline from a local server, with accounts switched off, so no real data is touched."""
+import asyncio, subprocess, sys, os, time, json
+from playwright.async_api import async_playwright
+
+ROOT=os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+PORT=8765
+BASE=f'http://localhost:{PORT}'
+# speech is recorded instead of spoken, so tests can check what the child "said"
+STUB="""window.__said=[]; Object.defineProperty(window,"speechSynthesis",{configurable:true,value:{speak:u=>{__said.push(u.text); setTimeout(()=>u.onend&&u.onend(),5)},cancel(){},getVoices:()=>[{name:'Test',lang:'en-ZA',localService:true,default:true}],addEventListener(){},onvoiceschanged:null,speaking:false,pending:false}});
+window.SpeechSynthesisUtterance=function(t){this.text=t};"""
+results=[]
+def check(name,ok,detail=''):
+    results.append((name,ok,detail)); print(('PASS ' if ok else 'FAIL ')+name+(' – '+detail if detail and not ok else ''))
+
+async def page(b,settings,path='/app/'):
+    ctx=await b.new_context(viewport={'width':1180,'height':820})
+    await ctx.add_init_script(STUB+f"localStorage.setItem('khuluma.v1',JSON.stringify({json.dumps(settings)})); localStorage.setItem('khuluma.recv','2'); localStorage.setItem('khuluma.cloud.local','true');")
+    pg=await ctx.new_page(); errs=[]; pg.on('pageerror',lambda e: errs.append(str(e)))
+    await pg.goto(BASE+path); await pg.wait_for_timeout(900); return ctx,pg,errs
+
+async def main():
+    srv=subprocess.Popen([sys.executable,'-m','http.server',str(PORT)],cwd=ROOT,stdout=subprocess.DEVNULL,stderr=subprocess.DEVNULL); time.sleep(1)
+    try:
+      async with async_playwright() as p:
+        b=await p.chromium.launch()
+        # 1. touch: a tile adds its word to the message and speaks it
+        ctx,pg,errs=await page(b,{'mode':'touch','layout':'core','grid':'8x6'})
+        n=await pg.locator('#grid .tile.dwell').count(); check('board shows 48 buttons',n>=48,str(n))
+        t=pg.locator('#grid .tile.dwell').nth(9); await t.click(); await pg.wait_for_timeout(300)
+        said=await pg.evaluate('__said'); msg=await pg.inner_text('#msgbar')
+        check('touch: tile speaks',len(said)>0,str(said)); check('touch: word goes to the message',len(msg.strip())>0)
+        await pg.click('[data-act="speak"]'); await pg.wait_for_timeout(200); check('Speak reads the message',len(await pg.evaluate('__said'))>len(said))
+        check('no script errors (touch)',not errs,'; '.join(errs)); await ctx.close()
+        # 2. switch scanning: Space selects rows then items
+        ctx,pg,errs=await page(b,{'mode':'scan','scan':400,'layout':'core','grid':'4x3','audScan':'items'})
+        await pg.wait_for_timeout(500); await pg.keyboard.press('Space'); await pg.wait_for_timeout(900); await pg.keyboard.press('Space'); await pg.wait_for_timeout(400)
+        said=await pg.evaluate('__said'); check('switch scanning selects a word',len(said)>0,str(said))
+        check('auditory scanning names options',len(said)>=2,str(said)); check('no script errors (scan)',not errs,'; '.join(errs)); await ctx.close()
+        # 3. dwell: resting the pointer selects
+        ctx,pg,errs=await page(b,{'mode':'dwell','dwell':500,'layout':'core','grid':'4x3'})
+        bb=await pg.locator('#grid .tile.dwell').nth(1).bounding_box(); await pg.mouse.move(bb['x']+bb['width']/2,bb['y']+bb['height']/2,steps=4); await pg.wait_for_timeout(1500)
+        check('dwell selects a word',len(await pg.evaluate('__said'))>0); check('no script errors (dwell)',not errs,'; '.join(errs)); await ctx.close()
+        # 4. motor planning: a word keeps its place when the page is reloaded
+        ctx,pg,errs=await page(b,{'mode':'touch','layout':'core','grid':'8x6'})
+        a=await pg.eval_on_selector_all('#grid .tile.dwell','els=>els.map(e=>e.dataset.id)'); await pg.reload(); await pg.wait_for_timeout(800)
+        c=await pg.eval_on_selector_all('#grid .tile.dwell','els=>els.map(e=>e.dataset.id)'); check('word positions stable across reloads',a==c); await ctx.close()
+        # 5. lapsed plan: emergency and self-advocacy words stay reachable
+        ctx,pg,errs=await page(b,{'mode':'touch','layout':'core'})
+        await pg.evaluate("window.__khulumaApp.setLock(true)"); await pg.wait_for_timeout(300)
+        words=await pg.eval_on_selector_all('#grid .tile .lbl','els=>els.map(e=>e.textContent.toLowerCase())')
+        need=['help','stop','it hurts','don’t touch me','i need a break','i don’t understand']
+        miss=[w for w in need if not any(w.replace('’',"'") in x.replace('’',"'") for x in words)]
+        check('lapsed board keeps emergency words',not miss,'missing '+', '.join(miss)); await ctx.close()
+        # 6. offline: the app opens with no internet after one visit
+        ctx,pg,errs=await page(b,{'mode':'touch','layout':'core'})
+        await pg.evaluate("navigator.serviceWorker&&navigator.serviceWorker.ready"); await pg.reload(); await pg.wait_for_timeout(1200)
+        await ctx.set_offline(True); await pg.reload(); await pg.wait_for_timeout(1500)
+        check('opens offline',await pg.locator('#grid .tile').count()>0); await ctx.close()
+        await b.close()
+    finally:
+        srv.terminate()
+    bad=[r for r in results if not r[1]]
+    print(f'\n{len(results)-len(bad)} of {len(results)} passed'); sys.exit(1 if bad else 0)
+asyncio.run(main())

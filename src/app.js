@@ -81,7 +81,7 @@ SCENES.forEach(s=>{ xfill(s.n); s.hot.forEach(h=>xfill(h.w)); });
 const GRID_IDS=GRIDS.map(g=>g[0]);
 // any grid from 1 × 1 to 10 columns × 6 rows can be chosen; the presets are just shortcuts
 const validGrid=g=>{ const m=/^(\d+)x(\d+)$/.exec(g||''); return !!m&&+m[1]>=1&&+m[1]<=10&&+m[2]>=1&&+m[2]<=6; };
-const DEF={ynPos:'',mode:'ipad',dwell:1200,scan:1500,guard:700,grid:'8x6',lang:'en',lang2:'',showL2:false,labels:true,speakEach:true,hc:false,voice:'',rate:0.9,
+const DEF={audScan:'off',ynPos:'',mode:'ipad',dwell:1200,scan:1500,guard:700,grid:'8x6',lang:'en',lang2:'',showL2:false,labels:true,speakEach:true,hc:false,voice:'',rate:0.9,
   psize:'220',restBtn:true,skipWeak:false,partner:false,simpleBody:false,mirror:true,grammar:true,hs:'124',layout:'core',
   cvi:false,cviGrid:'2x1',cviColour:'#ffd400',sil:false,motion:'gentle',spotMs:3500,field:'centre',lookSpeak:false,suggest:true,tileSize:100,tileStyle:'classic',vocab:'standard',words:'core',wordSize:100,bubble:false,bOut:8,bGap:5,bLight:false,bHide:false,cviFont:'nunito',cviText:110,gChoices:3,gTopic:'mix'};
 const CVI_FONTS={nunito:'"Nunito","Apple Color Emoji","Segoe UI Emoji","Noto Color Emoji",system-ui,sans-serif',varela:'"Varela Round","Apple Color Emoji","Segoe UI Emoji","Noto Color Emoji",system-ui,sans-serif',andika:'"Andika","Apple Color Emoji","Segoe UI Emoji","Noto Color Emoji",system-ui,sans-serif',atkinson:'"Atkinson Hyperlegible","Apple Color Emoji","Segoe UI Emoji","Noto Color Emoji",system-ui,sans-serif'};
@@ -263,8 +263,9 @@ function libraryFolders(){
 }
 // when a child's subscription has ended the board keeps a small emergency set, so the child is never without a voice
 let lockMode=false;
-const EMERG_EN=['yes','no','help','stop','I need the toilet',"I'm hungry","I'm thirsty","I'm tired",'It hurts','I feel sick','Mom','more'];
-function emergKeys(){ const seen=new Set(); return EMERG_EN.map(w=>Object.keys(ITEMS).find(k=>ITEMS[k].w[0]===w&&!seen.has(w)&&(seen.add(w),true))).filter(Boolean); }
+// always reachable, also when a plan has lapsed: needs, pain and self-advocacy (wording to be reviewed by an SLP)
+const EMERG_EN=['yes','no','help','stop','Wait','I need the toilet',"I'm hungry","I'm thirsty","I'm tired",'It hurts','I feel sick',"I'm uncomfortable","Don't touch me","I need a break","I don't understand",'Something else',"That's not what I meant",'Mom','more'];
+function emergKeys(){ const N=s=>String(s).replace(/[’‘]/g,"'").toLowerCase(), seen=new Set(); return EMERG_EN.map(w=>Object.keys(ITEMS).find(k=>N(ITEMS[k].w[0])===N(w)&&!seen.has(w)&&(seen.add(w),true))).filter(Boolean); }
 function setLock(on){ lockMode=!!on; document.documentElement.classList.toggle('locked',lockMode); if(lockMode&&view!=='pain') view='core'; renderBoard(); renderNav&&renderNav(); }
 function setBanner(html){ const b=$('#planBar'); if(!b) return; b.innerHTML=html||''; b.hidden=!html; if(!html) b.classList.remove('warn'); document.documentElement.classList.toggle('has-plan',!!html); }
 function renderBoard(){
@@ -662,7 +663,16 @@ function clearScan(){ $$('.scan-grp,.scan-hi').forEach(el=>el.classList.remove('
 function paintScan(){
   clearScan(); const g=S.groups[S.gi]; if(!g) return;
   if(S.level===0) g.forEach(el=>el.classList.add('scan-grp')); else g[S.ii].classList.add('scan-hi');
+  scanCue(g);
 }
+// auditory scanning: a quieter, slightly faster cue voice names the lit option (the chosen word is then spoken in the normal voice)
+function cueName(el){ const l=el.querySelector('.lbl,.nlbl'); return ((l&&l.textContent)||el.getAttribute('aria-label')||el.textContent||'').replace(/\p{Extended_Pictographic}|\uFE0F|\u20E3/gu,'').replace(/\s+/g,' ').trim(); }
+function scanCue(g){ const m=settings.audScan; if(!m||m==='off'||!('speechSynthesis' in window)) return; let t='';
+  if(S.level===1) t=cueName(g[S.ii]);
+  else if(g.length===1) t=cueName(g[0]);
+  else if(m==='all'){ const inGrid=g[0].closest('#grid,#scene,#kbd,#pain'); if(inGrid){ const rows=S.groups.filter(x=>x[0].closest('#grid,#scene,#kbd,#pain')); t='row '+(rows.indexOf(g)+1); }
+    else t=g[0].closest('#msgbar')?'message':g[0].closest('#next')?'next words':g[0].closest('#yesno')?'yes or no':g[0].closest('#nav')?'menu':g[0].closest('#pager')?'more pages':''; }
+  if(!t) return; try{ speechSynthesis.cancel(); const u=utter(t); u.volume=.6; u.rate=Math.min(1.6,settings.rate*1.15); speechSynthesis.speak(u); }catch(e){} }
 function stepScan(){
   if(overlayOpen()||editing) return;
   if(S.level===0) S.gi=(S.gi+1)%S.groups.length;
@@ -718,6 +728,7 @@ const BOOLS=['labels','speakEach','hc','showL2','restBtn','skipWeak','simpleBody
 fmt.spotMs=v=>(v/1000).toFixed(1)+' s';
 function syncSettings(){
   $$('#modes .mode').forEach(b=>b.setAttribute('aria-pressed',b.dataset.mode===settings.mode));
+  $('#audScan').value=settings.audScan||'off';
   ['dwell','scan','guard','rate'].forEach(k=>{ $('#'+k).value=settings[k]; $('#'+k+'Out').textContent=fmt[k](settings[k]); });
   $('#lang').value=settings.lang;
   $('#lang2').innerHTML='<option value="">None</option>'+Object.entries(LANGS).filter(([k])=>k!==settings.lang).map(([k,v])=>`<option value="${k}">${v.name}</option>`).join('');
@@ -737,6 +748,7 @@ function syncSettings(){
   fillVoiceSelect();
 }
 $$('#modes .mode').forEach(b=>b.addEventListener('click',()=>{ settings.mode=b.dataset.mode; syncSettings(); save(); }));
+$('#audScan').addEventListener('change',e=>{ settings.audScan=e.target.value; save(); if(settings.audScan!=='off'&&settings.scan<2000) toast('Tip: set the scan speed to 2 s or more so the cue can finish.'); });
 ['dwell','scan','guard'].forEach(k=>$('#'+k).addEventListener('input',e=>{ settings[k]=+e.target.value; $('#'+k+'Out').textContent=fmt[k](settings[k]); save(); }));
 $('#rate').addEventListener('input',e=>{ settings.rate=+e.target.value; $('#rateOut').textContent=fmt.rate(settings.rate); save(); });
 $('#lang').addEventListener('change',e=>{ settings.lang=e.target.value; if(settings.lang2===settings.lang) settings.lang2=''; settings.voice=''; refreshMsg(); syncSettings(); save(); renderGramDemo(); renderCoreMap(); voiceStatus(); if(noVoice()){ warnedVoice=''; voiceNote(); } });

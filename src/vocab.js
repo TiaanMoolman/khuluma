@@ -121,7 +121,13 @@ const QUICKFIRES=reg('quick',`
 👀|Look at me|Kyk na my|s
 🗣️|I want to tell you something|Ek wil jou iets vertel|v
 ❓|What’s that?|Wat is dit?|q
-🌟|Good job|Mooi so|s`);
+🌟|Good job|Mooi so|s
+🙅|Don’t touch me|Moenie aan my raak nie|x
+😕|I don’t understand|Ek verstaan nie|x
+🔄|Something else|Iets anders|v
+😣|I’m uncomfortable|Ek is ongemaklik|x
+↩️|That’s not what I meant|Dis nie wat ek bedoel het nie|x
+✋|Wait|Wag|v`);
 
 // ---------- Word lists (right-hand column) ----------
 const LISTS={

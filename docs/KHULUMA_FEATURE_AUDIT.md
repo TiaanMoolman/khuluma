@@ -21,7 +21,7 @@ Priority follows spec §28 (P0–P4). Size: S (≤1 day), M (2–5 days), L (1�
 | Speech | Browser `speechSynthesis` + recorded audio per word | No cloud voice. |
 | Symbols | Emoji (Noto Color Emoji fallback) + personal photos | No illustrated symbol library. |
 
-Technical debt worth knowing: no automated tests; no service worker; SQL is applied by hand file-by-file (no migration history); CSS is duplicated in `shell.html` and `style.css`; `app.js` is one large file; there is no error reporting from devices.
+Technical debt worth knowing: regression tests only for the communication path (`tests/regression.py`, 13 checks); no service worker; SQL is applied by hand file-by-file (no migration history); CSS is duplicated in `shell.html` and `style.css`; `app.js` is one large file; there is no error reporting from devices.
 
 ---
 
@@ -34,12 +34,12 @@ Technical debt worth knowing: no automated tests; no service worker; SQL is appl
 | Voice output (English) | COMPLETE · TEST | `tts()`, `ttsWait()` in `app.js` | Depends on the device's built-in voices; quality varies by device. | Device test matrix; clear message when no voice is installed. | S | Every tile speaks on iPad Safari, Android Chrome, Windows Chrome, Mac Safari. |
 | Voice output (af, zu, xh, st) | PARTIAL · BLOCKED | `VOICE_READY=['en']` | Silent unless the device has that voice; labelled "voice coming soon". Recordings work. | Voice-provider decision (§7) and native-speaker testing. | L | Native speaker signs off pronunciation of the core board per language. |
 | Recorded audio fallback | COMPLETE | recordings in IndexedDB | Per word only; no phrase recordings for QuickFires. | Add phrase recordings. | S | A recorded phrase plays offline. |
-| **Offline communication** | **MISSING** | no service worker | Board data is stored locally, so the board keeps working while the tab stays open. A reload or a cold start without internet shows nothing. The website FAQ already claims offline use (inaccurate). | Service worker caching the app shell, fonts and emoji font; installable web app manifest; offline test protocol. Correct the FAQ until then. | M | iPad in flight mode: open from home screen → board loads, speaks, recordings play, changes sync after reconnect. |
+| **Offline communication** | **COMPLETE · TEST** (10 Dec: `src/sw.js` → `/sw.js`, manifest, icons; tested offline in Chromium; needs iPad/Android check) — was MISSING | no service worker | Board data is stored locally, so the board keeps working while the tab stays open. A reload or a cold start without internet shows nothing. The website FAQ already claims offline use (inaccurate). | Service worker caching the app shell, fonts and emoji font; installable web app manifest; offline test protocol. Correct the FAQ until then. | M | iPad in flight mode: open from home screen → board loads, speaks, recordings play, changes sync after reconnect. |
 | Single-word communication | COMPLETE · TEST | "Say each word when chosen" (`speakEach`), First words 1–9 ladder | Sentence bar can't be fully hidden. | Option to hide the message bar. | S | With bar hidden, every selection speaks at once; nothing else changes. |
 | Functional core vocabulary | COMPLETE · CLINICAL | `vocab.js` (≈620 entries, 60-word core) | Core list not yet reviewed by an SLP against SA research. | SLP review. | — | Review recorded in the decision log. |
 | **Stable motor planning** | **PARTIAL** | `coreLayout()` in `vocab.js` | Changing the grid size (12 → 20 → 48) moves words to new positions. No board version history; no restore. | Fixed master layout with masking (hide/reveal in place); version history + restore. Needs a migration plan for existing children. | L | A word keeps the same row/column at every grid size that shows it; a therapist can restore yesterday's board. |
 | Subscription expiry keeps communication | COMPLETE · TEST | `setLock()`, `emergKeys()` | Lapsed boards keep 12 emergency words + body map; established personal vocabulary is not kept. | Decide policy (spec §24): keep the child's own board read-only? Commercial decision. | S–M | Policy written; tested with an expired licence. |
-| Emergency/self-advocacy words | PARTIAL | `EMERG_EN` | List lacks "don't touch me", "I don't understand", "something else", "wait", "break", "that's not what I meant". | Add to core and to the lapsed board; clinical review of wording. | S | Words reachable in ≤2 selections, also when lapsed. |
+| Emergency/self-advocacy words | COMPLETE · CLINICAL (10 Dec: 6 QuickFires added; lapsed board now keeps 19 words — also fixed a bug where “I’m hungry/thirsty/tired” never showed on the lapsed board) | `EMERG_EN` | List lacks "don't touch me", "I don't understand", "something else", "wait", "break", "that's not what I meant". | Add to core and to the lapsed board; clinical review of wording. | S | Words reachable in ≤2 selections, also when lapsed. |
 | Data protection (technical) | PARTIAL | RLS in `schema.sql`, `billing.sql` | No audit log; no in-app account deletion or data export; no privacy policy or terms; consent tick box only for invites. | See §23 below. | M | — |
 | iPad + Android compatibility | TEST | — | Built and tested in desktop Chromium only. No device matrix. | `KHULUMA_DEVICE_COMPATIBILITY.md` + real-device testing. | M | Matrix filled for 6 device/browser pairs. |
 
@@ -52,7 +52,7 @@ Technical debt worth knowing: no automated tests; no service worker; SQL is appl
 | Eye gaze via OS pointer (iPad Eye Tracking, Mac/Windows trackers) | COMPLETE · TEST | `ipad`/`dwell` modes, dwell time | Untested with dedicated hardware (Tobii, Skyle, Irisbond). Camera-only gaze is not offered (correct per spec). | Hardware matrix |
 | Rest my eyes, gaze training | COMPLETE | `restBtn`, Gaze training tab | — | — |
 | Switch scanning | PARTIAL | `stepScan()` | Single-switch automatic row→item scanning only. Missing: step scanning, two-switch, first-item delay, repetition count, switch mapping UI, switch test. | M |
-| **Auditory scanning** | **MISSING** | — | Spoken cue for each item while scanning (partner/cue voice). `lookSpeak` already speaks on gaze in CVI mode. | S–M |
+| **Auditory scanning** | **COMPLETE · TEST** (10 Dec: Access › “Say each option while scanning”, quiet cue voice) | — | Spoken cue for each item while scanning (partner/cue voice). `lookSpeak` already speaks on gaze in CVI mode. | S–M |
 | CVI profile | COMPLETE · CLINICAL | Vision & CVI tab | Rich (items 1–9, colour, field, motion, bubbling, silhouettes, font). Not saved as named, reusable profiles; default colours could read as "the CVI look". | S (profiles) |
 | YES/NO placement and size | COMPLETE | `ynPos` (fixed 8 Dec) | — | — |
 
@@ -174,5 +174,6 @@ Each item is small and independently testable. Items marked ⚠ need your approv
 | 2026-12-06 | Therapists free with 1 h/day; hour packs 2/5/10/20 h at R89/R149/R249/R349. |
 | 2026-12-08 | Photos: 50 per child included (fair use), once-off R349 for 200, contact for more. |
 | 2026-12-08 | YES/NO split left/right by default on CVI boards only. |
+| 2026-12-10 | Phase 1 started: offline loading, auditory scanning, self-advocacy phrases, regression tests done. Remaining Phase 1: privacy documents/deletion/export (legal), device matrix (hardware). |
 | 2026-12-10 | Khuluma Assess built; ecosystem of six modules documented in `docs/KHULUMA_ECOSYSTEM.md`. Thresholds (80% first touch, 2 of 3 scans, 1.6× median for hard areas, 30% slowing for fatigue) are starting points for clinical review. |
 | 2026-12-10 | Master spec adopted as `docs/KHULUMA_PRODUCT_SPEC.md`; build one module at a time from the backlog above. |

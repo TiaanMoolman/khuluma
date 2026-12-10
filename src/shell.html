@@ -7,6 +7,11 @@
 window.khulumaAuthReady=function(){ document.documentElement.classList.remove('auth-pending'); };
 </script>
 <style>html.auth-pending #app,html.auth-pending #planBar{visibility:hidden}</style>
+<link rel="manifest" href="/manifest.webmanifest">
+<link rel="apple-touch-icon" href="/icons/apple-touch-icon.png">
+<link rel="icon" type="image/png" href="/icons/icon-192.png">
+<script>/* offline: keep a copy of Khuluma on this device so the board opens without internet */
+if('serviceWorker' in navigator&&(location.protocol==='https:'||location.hostname==='localhost')){ addEventListener('load',function(){ navigator.serviceWorker.register('/sw.js',{scope:'/'}).catch(function(){}); }); }</script>
 <title>Khuluma AAC</title>
 <meta name="claude:viewport-fit-sides" content="cover">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -886,6 +891,7 @@ html[data-model="1"] #board{outline:6px solid #8e6ee0;outline-offset:-6px}
         <h2>Timing</h2>
         <div class="row"><label for="dwell">Dwell time<small>How long to look before a button selects</small></label><input type="range" id="dwell" min="400" max="5000" step="100"><output id="dwellOut"></output></div>
         <div class="row"><label for="scan">Scan speed<small>Time each row or button stays lit</small></label><input type="range" id="scan" min="600" max="4000" step="100"><output id="scanOut"></output></div>
+        <div class="row"><label for="audScan">Say each option while scanning<small>Auditory scanning: a quiet cue voice names each option as it lights up, for children who can’t see the options well (CVI). Give the cue time: a scan speed of 2 s or more.</small></label><select id="audScan"><option value="off">Off</option><option value="items">Say each picture</option><option value="all">Say each row and each picture</option></select><span></span></div>
         <div class="row"><label for="guard">Repeat guard<small>Ignores the same button chosen twice in quick succession</small></label><input type="range" id="guard" min="0" max="2000" step="100"><output id="guardOut"></output></div>
         <div class="row"><label for="restBtn">“Rest my eyes” button<small>Lets the child pause gaze selection and look around freely</small></label><span></span><input type="checkbox" id="restBtn"></div>
         <div class="row"><label for="skipWeak">Leave hard-to-reach spots empty on word pages<small id="skipWeakNote"></small></label><span></span><input type="checkbox" id="skipWeak"></div>

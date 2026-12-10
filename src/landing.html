@@ -3,6 +3,11 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<link rel="manifest" href="/manifest.webmanifest">
+<link rel="apple-touch-icon" href="/icons/apple-touch-icon.png">
+<link rel="icon" type="image/png" href="/icons/icon-192.png">
+<script>/* offline: keep a copy of Khuluma on this device so the board opens without internet */
+if('serviceWorker' in navigator&&(location.protocol==='https:'||location.hostname==='localhost')){ addEventListener('load',function(){ navigator.serviceWorker.register('/sw.js',{scope:'/'}).catch(function(){}); }); }</script>
 <title>Khuluma: a voice for every child</title>
 <meta name="description" content="Khuluma is an eye-gaze-first communication app (AAC) for children with cerebral palsy, autism, dyspraxia and speech difficulties. In English, Afrikaans, isiZulu, isiXhosa and Sesotho, with a full CVI mode. Works on iPad, Mac and any browser.">
 <meta name="theme-color" content="#1d6b57">
@@ -329,7 +334,7 @@ footer a{color:var(--muted)}
       <details><summary>What happens after the free trial?</summary><p>You add a card during the trial and Paystack checks it with R1, which is refunded straight away. If you don’t cancel, your plan starts when the trial ends. You can cancel any time in Settings › Account &amp; subscription, and a cancelled plan stays open until the end of the period you paid for.</p></details>
       <details><summary>How many personal photos can I add?</summary><p>Every plan includes up to <span class="ph-free">50</span> personal photos per child, on words and on scenes (fair use). Voice recordings don’t count. If you need more, you can raise it to <span class="ph-plus">200</span> photos for <span class="ph-price">R349</span> once-off in the app (Settings › Photos, voices &amp; scenes). For more than that, contact us.</p></details>
       <details><summary>Is the plan per child?</summary><p>Yes. Each child has their own board, words and recordings, and each child’s board has its own plan. Parents, therapists and teachers on the child’s team don’t pay extra.</p></details>
-      <details><summary>Does it work without internet?</summary><p>Yes. Once the board has loaded, the child can keep talking offline. Changes are saved on the device and sync to the team when the internet is back.</p></details>
+      <details><summary>Does it work without internet?</summary><p>Yes. Open Khuluma once with internet on each device (on an iPad, add it to the home screen). After that the board opens and speaks without internet, so a dropped connection or load-shedding doesn’t take away the child’s voice. Changes are saved on the device and sync to the team when the internet is back.</p></details>
       <details><summary>Who can see my child’s information?</summary><p>Only the people you or your child’s therapist invite to the child’s team. Use your child’s first name or a nickname. You can delete everything on a device at any time.</p></details>
       <details><summary>I’m a therapist. Why do I need my HPCSA number?</summary><p>Therapist accounts are free, so we check every registration before an account is opened. This keeps the therapist tools for professionals and keeps Khuluma affordable for families.</p></details>
     </div>

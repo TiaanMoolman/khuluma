@@ -14,4 +14,8 @@ os.makedirs(os.path.join(here,'..','app'),exist_ok=True)
 open(os.path.join(here,'..','app','index.html'),'w',encoding='utf-8').write(doc)
 pub=json.dumps({'url':cfg.get('supabaseUrl',''),'key':cfg.get('supabaseAnonKey','')})
 open(os.path.join(here,'..','index.html'),'w',encoding='utf-8').write(r('landing.html').replace('//@@PUBCFG@@',pub))
+# offline support: stamp the service worker with a version taken from the built pages, so a new build replaces old saved copies
+import hashlib
+ver=hashlib.sha1((doc+r('landing.html')).encode('utf-8')).hexdigest()[:10]
+open(os.path.join(here,'..','sw.js'),'w',encoding='utf-8').write(r('sw.js').replace('@@VERSION@@',ver))
 print('app/index.html and landing index.html rebuilt', 'with accounts' if cfg.get('supabaseUrl') else '(accounts not configured)')
