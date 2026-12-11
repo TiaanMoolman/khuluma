@@ -1025,6 +1025,22 @@ html[data-model="1"] #board{outline:6px solid #8e6ee0;outline-offset:-6px}
 #timerBadge[hidden]{display:none}
 #timerBadge .ring{position:absolute;inset:6px;border-radius:50%;background:conic-gradient(#d94f45 calc(var(--f,1)*360deg),#f1e9e7 0)}
 #timerBadge b{position:relative;background:#fff;border-radius:50%;width:56px;height:56px;display:grid;place-items:center;font:800 .95rem "Plus Jakarta Sans",system-ui,sans-serif;color:#25332E}
+
+/* teen look */
+#app.teen{--band:10%}
+#app.teen .tile{border-radius:10px}
+#app.teen .tile .lbl{font-weight:700;letter-spacing:0}
+#app.teen .tile.folder{background:#fbfbf9}
+
+/* language review */
+.rv-bar{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:8px}.rv-bar select,.rv-bar input{flex:1;min-width:140px}
+.rv-row{display:grid;grid-template-columns:40px minmax(120px,1fr) minmax(150px,1.3fr) auto auto;gap:10px;align-items:center;padding:8px 0;border-top:1px solid var(--k-line,#DFE5DD)}
+.rv-e{font-size:1.6rem;text-align:center}.rv-en small{display:block;color:var(--k-muted,#65766C)}
+.rv-btns{display:flex;gap:6px}.rv-btns .btn{min-width:42px;padding:8px 10px}
+.rv-note,.rv-noteedit{grid-column:2/-1}.rv-noteedit{display:flex;gap:8px}
+.pill.ok{background:#e3f1e8;color:#1f6a3d}.pill.warn{background:#fbe9e1;color:#a24a1c}
+@media (max-width:700px){.rv-row{grid-template-columns:36px minmax(0,1fr)}.rv-row input,.rv-row .pill,.rv-btns{grid-column:2}}
+.rv-row input.txt,.rv-bar .txt{padding:9px 12px;border:1.5px solid #DFE5DD;border-radius:10px;font:inherit;font-size:1rem;background:#fff}
 </style>
 
 <div id="planBar" hidden role="status"></div>
@@ -1087,6 +1103,7 @@ html[data-model="1"] #board{outline:6px solid #8e6ee0;outline-offset:-6px}
         <button class="ws-link" data-wsopen="coach"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 18h6M10 22h4M12 2a7 7 0 0 0-4 12.7c.6.5 1 1.3 1 2.3h6c0-1 .4-1.8 1-2.3A7 7 0 0 0 12 2z"/></svg>Partner coach</button>
         <p class="ws-grp">Workspace</p>
         <button class="tab" role="tab" data-tier="therapist" data-tab="setup"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/></svg>Setup &amp; backup</button>
+        <button class="tab" role="tab" data-tab="review" id="reviewTab" hidden><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 8l6 6M4 14l6-6 2-3M2 5h12M7 2h1M22 22l-5-10-5 10M14 18h6"/></svg>Language review</button>
         <button class="tab" role="tab" data-tab="account"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/></svg>Account &amp; subscription</button>
       </nav>
     </aside>
@@ -1164,6 +1181,17 @@ html[data-model="1"] #board{outline:6px solid #8e6ee0;outline-offset:-6px}
       </div>
     </div>
 
+    <div data-panel="review" class="panel" hidden>
+      <div class="card as-head"><div><p class="eyebrow">For native-speaker speech therapists</p><h2>Language review</h2>
+        <p class="note-text" style="margin:4px 0 0">Check every word the way a child in your language would say it. Correct the spelling or the word, then tap <b>✓</b>. Approved words reach every Khuluma board within a day. Use <b>?</b> when you are not sure, with a note. Most isiZulu, isiXhosa and Sesotho words are a first draft, and some new words have no translation yet.</p></div></div>
+      <div class="card">
+        <div class="rv-bar"><select id="rvLang" aria-label="Language"></select>
+          <select id="rvSet" aria-label="Which words"><option value="core">Core words</option><option value="all">All words</option><option value="new">New words (Dec 2026)</option><option value="phrases">Phrases</option><option value="names">Page names</option></select>
+          <select id="rvShow" aria-label="Show"><option value="todo">Still to approve</option><option value="missing">Missing translation</option><option value="suggested">Not sure</option><option value="approved">Approved</option><option value="all">Everything</option></select>
+          <input class="txt" id="rvQ" type="search" placeholder="Search a word" aria-label="Search"><button class="btn" id="rvCsv">⬇ CSV</button></div>
+        <p class="note-text" id="rvProg"></p><div id="rvList"></div><div class="btns"><button class="btn" id="rvMore" hidden>Show more</button></div>
+      </div>
+    </div>
     <div data-panel="schedule" class="panel" hidden>
       <div class="card as-head"><div><p class="eyebrow">Visual schedule</p><h2>My day</h2>
         <p class="note-text" style="margin:4px 0 0">Shows the child what happens now and next, which makes changes easier. On the board: 🗓️ <b>My day</b> (home page) with every step, <b>First, then</b> with two big pictures, and a <b>Timer</b> (1 to 15 minutes, a chime when time is up). Choosing a step says it. “Finished! What’s next?” moves to the next step. Set up on each device, because home and school have different days.</p></div></div>
@@ -1250,6 +1278,7 @@ html[data-model="1"] #board{outline:6px solid #8e6ee0;outline-offset:-6px}
       <div class="card">
         <h2>Display</h2>
         <div class="row"><label for="hs">Scene hotspot size</label><select id="hs"><option value="96">Medium</option><option value="124">Large</option><option value="156">Extra large</option></select><span></span></div>
+        <div class="row"><label for="teen">Teen look and words<small>A calmer, grown-up look, with Teen talk, What I think and My say first in the Library</small></label><span></span><input type="checkbox" id="teen"></div>
         <div class="row"><label for="forms">Word forms in the Next row<small>After a word, offer its forms: dogs, played, playing, bigger (English)</small></label><span></span><input type="checkbox" id="forms"></div>
         <div class="row"><label for="suggest">Show the Next row<small>Suggests likely next words and learns the child’s own word pairs</small></label><span></span><input type="checkbox" id="suggest"></div>
         <div class="row"><label for="labels">Show word labels</label><span></span><input type="checkbox" id="labels"></div>
@@ -2699,6 +2728,166 @@ Object.values(ITEMS).forEach(it=>{ if(it.g&&it.g.t==='V'&&!VERBS[it.g.v]){ const
   VERBS[k]={en:base,en3:s3,enObj:'',enModal:false,af:{v:it.w[1]},afInf:it.w[1]}; } });
 const STANDARD_COUNT=Object.keys(ITEMS).filter(k=>!ADV_TOPICS[k.split(':')[0]]).length, ADVANCED_COUNT=Object.keys(ITEMS).length;
 
+// ===== More vocabulary (Dec 2026): English and Afrikaans; isiZulu, isiXhosa and Sesotho come through Language review =====
+const MORE_TOPICS={
+ morefeel:{e:'💗',n:['More feelings','Meer gevoelens'],items:reg('morefeel',`
+🥰|loved|geliefd|d
+😬|nervous|senuweeagtig|d
+😳|embarrassed|skaam|d
+😒|jealous|jaloers|d
+😕|confused|deurmekaar|d
+🦁|brave|dapper|d
+😾|grumpy|knorrig|d
+🤯|overwhelmed|oorweldig|d
+🛡️|safe|veilig|d
+😞|disappointed|teleurgesteld|d
+😊|relaxed|ontspanne|d
+🤗|grateful|dankbaar|d
+😖|annoyed|geïrriteerd|d`)},
+ calm:{e:'🧘',n:['Calm down','Kalmeer'],items:reg('calm',`
+🌬️|Deep breath|Diep asem|v
+🔇|I need quiet|Ek het stilte nodig|v
+🎧|Headphones, please|Oorfone, asseblief|v
+🫂|I need a hug|Ek het ’n drukkie nodig|v
+🚶|I want to walk|Ek wil loop|v
+🪑|Quiet place|Stil plek|n
+🔟|Count to ten|Tel tot tien|v
+🤲|Squeeze my hands|Druk my hande|v
+🎵|Calm music|Rustige musiek|n
+💧|Drink of water|Slukkie water|n
+🧸|My comfort toy|My troosspeelding|n
+⏸️|Give me a minute|Gee my ’n minuut|v
+🙅|Too loud|Te raserig|d
+👥|Too many people|Te veel mense|d`)},
+ mysay:{e:'🙋',n:['My say','My sê'],items:reg('mysay',`
+🫵|Ask me|Vra my|v
+🗣️|Talk to me, not about me|Praat met my, nie oor my nie|v
+⏳|Give me time|Gee my tyd|v
+💪|I can do it|Ek kan dit doen|v
+🤝|Help me with that|Help my daarmee|v
+☝️|I want to choose|Ek wil kies|v
+🙅|I don’t want to|Ek wil nie|v
+🔒|That’s private|Dis privaat|s
+🙏|No, thank you|Nee, dankie|s
+❓|Why?|Hoekom?|q
+🔁|Say it again|Sê dit weer|v
+👂|Listen to me|Luister na my|v
+✋|I need a turn|Ek wil ’n beurt hê|v
+🙆|Yes, I agree|Ja, ek stem saam|s
+🚫|That’s not fair|Dis nie regverdig nie|s`)},
+ opinions:{e:'💭',n:['What I think','Wat ek dink'],items:reg('opinions',`
+🤔|I think|Ek dink|v
+👍|I agree|Ek stem saam|v
+👎|I disagree|Ek stem nie saam nie|v
+🤷|Maybe|Miskien|s
+⭐|My favourite|My gunsteling|d
+🏆|The best|Die beste|d
+🗑️|The worst|Die slegste|d
+❔|I’m not sure|Ek is nie seker nie|s
+💡|Good idea|Goeie idee|s
+🙃|Bad idea|Slegte idee|s
+😍|I love it|Ek is mal daaroor|s
+😐|It’s okay|Dis okay|s
+🤢|Yuck|Sies|s
+😋|Yum|Lekker|s
+🔄|I changed my mind|Ek het van plan verander|s`)},
+ teen:{e:'😎',n:['Teen talk','Tienerpraatjies'],items:reg('teen',`
+🤙|What’s up?|Hoe gaan dit?|q
+😂|That’s hilarious|Dis te snaaks|s
+😮|No way!|Nooit!|s
+🙄|Whatever|Wat ook al|s
+🤨|Seriously?|Regtig?|q
+😴|I’m so bored|Ek is so verveeld|s
+🚪|I want some privacy|Ek wil privaatheid hê|v
+🫂|Let’s hang out|Kom ons kuier|v
+📱|Text me|Stuur vir my ’n boodskap|v
+📞|Call me|Bel my|v
+👥|Who’s coming?|Wie kom?|q
+🕐|What time?|Hoe laat?|q
+⏰|I’m busy|Ek is besig|s
+🍀|Good luck|Sterkte|s
+🎉|Congrats|Veels geluk|s
+😅|My bad|My fout|s
+👌|Sounds good|Klink goed|s
+✌️|See you|Sien jou|s
+💯|For real|Regtig waar|s`)},
+ questions:{e:'❓',n:['Questions','Vrae'],items:reg('questions',`
+🙋|Can I?|Mag ek?|q
+📍|Where is it?|Waar is dit?|q
+👀|What is that?|Wat is dit?|q
+🚶|Where are we going?|Waarheen gaan ons?|q
+⏰|When are we going?|Wanneer gaan ons?|q
+🧍|Who is coming?|Wie kom?|q
+🔢|How many?|Hoeveel?|q
+🤝|Can you help me?|Kan jy my help?|q
+☝️|Is it my turn?|Is dit my beurt?|q
+🍽️|What’s for dinner?|Wat eet ons vanaand?|q
+🏠|When are we going home?|Wanneer gaan ons huis toe?|q
+🤔|What happened?|Wat het gebeur?|q
+🤷|Why not?|Hoekom nie?|q
+🎮|Can we play?|Kan ons speel?|q`)},
+ wild:{e:'🦏',n:['Wild animals','Wilde diere'],items:reg('wild',`
+🦏|rhino|renoster|n
+🐃|buffalo|buffel|n
+🐆|leopard|luiperd|n
+🦛|hippo|seekoei|n
+🦒|giraffe|kameelperd|n
+🦓|zebra|sebra|n
+🐘|elephant|olifant|n
+🦁|lion|leeu|n
+🐒|baboon|bobbejaan|n
+🦌|springbok|springbok|n
+🐗|warthog|vlakvark|n
+🦩|flamingo|flamink|n
+🐊|crocodile|krokodil|n
+🐍|snake|slang|n
+🦅|eagle|arend|n
+🐧|penguin|pikkewyn|n
+🦦|meerkat|meerkat|n
+🐢|tortoise|skilpad|n`)},
+ town:{e:'🏙️',n:['Around town','In die dorp'],items:reg('town',`
+🚕|taxi|taxi|n
+🏪|spaza shop|spazawinkel|n
+🛍️|mall|winkelsentrum|n
+🏥|clinic|kliniek|n
+⛪|church|kerk|n
+🕌|mosque|moskee|n
+🏞️|park|park|n
+🏖️|beach|strand|n
+🏊|swimming pool|swembad|n
+🏦|bank|bank|n
+⛽|garage|garage|n
+📮|post office|poskantoor|n
+💈|hairdresser|haarkapper|n
+📚|library|biblioteek|n
+🍔|takeaway|wegneemete|n
+👵|Gogo’s house|Ouma se huis|n
+🏟️|stadium|stadion|n
+🎡|fun fair|kermis|n`)},
+ games:{e:'🎲',n:['Games','Speletjies'],items:reg('games',`
+🧩|puzzle|legkaart|n
+🃏|cards|kaarte|n
+🙈|hide and seek|wegkruipertjie|n
+🏃|tag|aan-aan|n
+🧱|blocks|blokke|n
+🎲|board game|bordspeletjie|n
+🫧|bubbles|borrels|n
+🪀|yo-yo|jojo|n
+🎨|colouring in|inkleur|n
+🎭|pretend play|kamma-speel|n
+🏐|ball game|balspeletjie|n
+🎳|skittles|keëls|n
+🪁|kite|vlieër|n
+🛝|slide|glyplank|n
+🎠|swing|swaai|n
+🎮|video game|videospeletjie|n
+🏁|race|resies|n
+🤹|tricks|toertjies|n`)}
+};
+const MORE_ORDER=Object.keys(MORE_TOPICS);
+Object.assign(TOPICS,MORE_TOPICS); MORE_ORDER.forEach(id=>{ if(!TOPIC_ORDER.includes(id)) TOPIC_ORDER.push(id); });
+const TEEN_TOPICS=['teen','opinions','mysay','questions'];
+
 // ===== isiZulu, isiXhosa and Sesotho =====
 // These translations are a first draft: have them checked by first-language speakers (ideally a speech-language
 // therapist) before using them with a child. Each line: English | isiZulu | isiXhosa | Sesotho.
@@ -3510,7 +3699,7 @@ const GRID_IDS=GRIDS.map(g=>g[0]);
 const validGrid=g=>{ const m=/^(\d+)x(\d+)$/.exec(g||''); return !!m&&+m[1]>=1&&+m[1]<=10&&+m[2]>=1&&+m[2]<=6; };
 const DEF={grow:'fixed',finalGrid:'8x6',touchAct:'release',holdMs:0,scanMode:'auto',scanFirst:0,scanLoops:2,swMove:' ',swSel:'Enter',profiles:[],audScan:'off',ynPos:'',mode:'ipad',dwell:1200,scan:1500,guard:700,grid:'8x6',lang:'en',lang2:'',showL2:false,labels:true,speakEach:true,hc:false,voice:'',rate:0.9,
   psize:'220',restBtn:true,skipWeak:false,partner:false,simpleBody:false,mirror:true,grammar:true,hs:'124',layout:'core',
-  cvi:false,cviGrid:'2x1',cviColour:'#ffd400',sil:false,motion:'gentle',spotMs:3500,field:'centre',lookSpeak:false,suggest:true,forms:true,tileSize:100,tileStyle:'classic',vocab:'standard',words:'core',wordSize:100,bubble:false,bOut:8,bGap:5,bLight:false,bHide:false,cviFont:'nunito',cviText:110,gChoices:3,gTopic:'mix'};
+  cvi:false,cviGrid:'2x1',cviColour:'#ffd400',sil:false,motion:'gentle',spotMs:3500,field:'centre',lookSpeak:false,suggest:true,forms:true,teen:false,tileSize:100,tileStyle:'classic',vocab:'standard',words:'core',wordSize:100,bubble:false,bOut:8,bGap:5,bLight:false,bHide:false,cviFont:'nunito',cviText:110,gChoices:3,gTopic:'mix'};
 const CVI_FONTS={nunito:'"Nunito","Apple Color Emoji","Segoe UI Emoji","Noto Color Emoji",system-ui,sans-serif',varela:'"Varela Round","Apple Color Emoji","Segoe UI Emoji","Noto Color Emoji",system-ui,sans-serif',andika:'"Andika","Apple Color Emoji","Segoe UI Emoji","Noto Color Emoji",system-ui,sans-serif',atkinson:'"Atkinson Hyperlegible","Apple Color Emoji","Segoe UI Emoji","Noto Color Emoji",system-ui,sans-serif'};
 // Word bubbling: copies of the word stacked in rings. The gap ring (background colour) sits on top of the outline ring (highlight colour).
 function bubbleShadow(gap,out,col,bg){
@@ -3525,6 +3714,11 @@ const ls={get(k,d){try{const v=localStorage.getItem(k);return v?JSON.parse(v):d;
 const firstRun=!ls.get('khuluma.v1',null);
 // boards saved before "words stay in place" existed keep resizing, so no child's word positions ever change without the therapist choosing it
 function normSettings(raw){ const s=Object.assign({},DEF,raw||{}); if(raw&&Object.keys(raw).length&&!('grow' in raw)) s.grow='classic'; if(!validGrid(s.finalGrid)) s.finalGrid='8x6'; return s; }
+// approved corrections from Language review (fetched by cloud.js, kept on the device so they also work offline)
+function applyLangWords(){ Object.entries(LI).forEach(([lang,i])=>{ const m=ls.get('khuluma.lw.'+lang,null); if(!m) return;
+  Object.entries(m).forEach(([k,t])=>{ if(k.startsWith('topic:')){ const tp=TOPICS[k.slice(6)]||LISTS[k.slice(6)]; if(tp){ tp.n0=tp.n0||[...tp.n]; tp.n[i]=t; } }
+    else if(ITEMS[k]){ const it=ITEMS[k]; it.w0=it.w0||[...it.w]; it.w[i]=t; } }); }); }
+applyLangWords();
 let settings=normSettings(ls.get('khuluma.v1',null));
 if(firstRun) Object.assign(settings,{layout:'core',grid:'8x6'});
 if(settings.layout==='standard') settings.layout='core';
@@ -3707,9 +3901,10 @@ const HOME=[['core','⭐'],['yesno','👍'],['schedule','🗓️'],['news','📰
   ['personal','💛'],['scenes','🖼️'],['library','📚'],['keyboard','⌨️']];
 function viewTitle(v){ if(v.startsWith('list:')) return listOf(v.slice(5)).n[L()]; if(LIT_T[v]) return litT(v); if(SCH_T[v]) return SCH_T[v][settings.lang==='af'?1:0]; return UI[v]?ui(v):v; }
 function libraryFolders(){
-  return [folderHTML('personal','💛',ui('personal'),custom.length),folderHTML('abc','🔤',litT('abc')),
+  const tf=id=>folderHTML('list:'+id,TOPICS[id].e,TOPICS[id].n[L()],TOPICS[id].items.length);
+  return [folderHTML('personal','💛',ui('personal'),custom.length),...(settings.teen?TEEN_TOPICS.map(tf):[]),folderHTML('abc','🔤',litT('abc')),
     ...LIST_ORDER.filter(id=>id!=='personal').map(id=>folderHTML('list:'+id,LISTS[id].e,LISTS[id].n[L()],LISTS[id].items.length)),
-    ...TOPIC_ORDER.map(id=>folderHTML('list:'+id,TOPICS[id].e,TOPICS[id].n[L()],TOPICS[id].items.length)),
+    ...(settings.teen?TOPIC_ORDER.filter(id=>!TEEN_TOPICS.includes(id)):TOPIC_ORDER).map(tf),
     ...(settings.vocab==='advanced'?ADV_ORDER.map(id=>folderHTML('list:'+id,TOPICS[id].e,TOPICS[id].n[L()],TOPICS[id].items.length)):[])];
 }
 // when a child's subscription has ended the board keeps a small emergency set, so the child is never without a voice
@@ -3739,7 +3934,7 @@ function renderBoard(){
     pages=1; return;
   }
   if(v==='home'&&firstWords()){ view='core'; return renderBoard(); }
-  if(v==='home'){ const H=ctl.on?[...HOME,['control','🏠']]:HOME; return layCells(H.map(([id,e])=>folderHTML(id,e,viewTitle(id))),H.length); }
+  if(v==='home'){ let H=ctl.on?[...HOME,['control','🏠']]:HOME; if(settings.teen) H=[H[0],['list:teen','😎'],['list:opinions','💭'],...H.slice(1)]; return layCells(H.map(([id,e])=>folderHTML(id,e,viewTitle(id))),H.length); }
   if(v==='control') return layCells(ctl.items.map(ctlTileHTML),ctl.items.length);
   if(v==='history') return layCells(historyCells());
   if(v==='news') return layCells(newsCells());
@@ -3834,7 +4029,7 @@ function renderUI(){
   if(settings.lang2) $('#langCodes').textContent=`${LANGS[settings.lang].code} ⇄ ${LANGS[settings.lang2].code}`;
   app.classList.toggle('gaze',gaze()&&settings.layout!=='yesno'); app.classList.toggle('yesno-only',settings.layout==='yesno'); if(settings.ynPos==='split'&&!settings.ynSet) settings.ynPos='';   // undo yesterday's default for boards that never chose
   app.dataset.yn=settings.ynPos||(settings.cvi?'split':'right');
-  app.classList.toggle('cvi',!!settings.cvi); app.classList.toggle('ts-classic',settings.tileStyle==='classic'&&!settings.cvi); app.style.setProperty('--word-scale',(settings.wordSize||100)/100); document.body.classList.toggle('cvi-on',!!settings.cvi);
+  app.classList.toggle('cvi',!!settings.cvi); app.classList.toggle('ts-classic',settings.tileStyle==='classic'&&!settings.cvi&&!settings.teen); app.classList.toggle('teen',!!settings.teen&&!settings.cvi); app.style.setProperty('--word-scale',(settings.wordSize||100)/100); document.body.classList.toggle('cvi-on',!!settings.cvi);
   app.classList.toggle('sil',!!settings.sil); ['gentle','spotlight'].forEach(m=>app.classList.toggle('motion-'+m,settings.cvi&&settings.motion===m));
   ['left','right','lower','centre'].forEach(f=>app.classList.toggle('field-'+f,settings.cvi&&settings.field===f));
   app.style.setProperty('--cvi',settings.cviColour); applyCviText(app); app.classList.toggle('nolabels',!settings.labels); app.classList.toggle('hc',settings.hc); app.classList.toggle('editing',editing);
@@ -4199,7 +4394,7 @@ $('#gear2').addEventListener('click',()=>toast('Press and hold for 1.5 seconds t
 
 // ---------- settings ----------
 function showTab(name){ $$('.tab').forEach(t=>t.setAttribute('aria-selected',t.dataset.tab===name)); wsHeader(name); $$('[data-panel]').forEach(p=>p.hidden=p.dataset.panel!==name);
-  if(name==='quick'){ renderQuick(); renderAcadNote(); } if(name==='control') renderCtl(); if(name==='schedule') renderSchedSet(); if(name==='account') cloudChanged('account-tab'); if(name==='insights') renderInsights(); if(name==='training') renderZoneMap(); if(name==='board'){ renderGramDemo(); renderCoreMap(); } if(name==='assess') renderAssess(); if(name==='goals'){ $('#glEdit').hidden=true; renderGoals(); } if(name==='setup'){ renderVersions(); renderProfiles(); } if(name==='personal'){ renderSceneList(); renderRecList(); renderPhotoUse(); } }
+  if(name==='quick'){ renderQuick(); renderAcadNote(); } if(name==='control') renderCtl(); if(name==='review'&&window.khulumaReview) khulumaReview.render(); if(name==='schedule') renderSchedSet(); if(name==='account') cloudChanged('account-tab'); if(name==='insights') renderInsights(); if(name==='training') renderZoneMap(); if(name==='board'){ renderGramDemo(); renderCoreMap(); } if(name==='assess') renderAssess(); if(name==='goals'){ $('#glEdit').hidden=true; renderGoals(); } if(name==='setup'){ renderVersions(); renderProfiles(); } if(name==='personal'){ renderSceneList(); renderRecList(); renderPhotoUse(); } }
 $$('.tab').forEach(t=>t.addEventListener('click',()=>showTab(t.dataset.tab)));
 function openSettings(tab){ wsChild(); stopScan(); stopSpot(); startDwell(null); stopAll(); syncSettings(); $('#settings').hidden=false; cloudChanged('settings-open');
   let name=typeof tab==='string'?tab:(($$('.tab').find(t=>t.getAttribute('aria-selected')==='true')||{dataset:{tab:'quick'}}).dataset.tab);
@@ -4208,10 +4403,11 @@ function openSettings(tab){ wsChild(); stopScan(); stopSpot(); startDwell(null);
 function closeSettings(){ $('#settings').hidden=true; save(); renderAll(); applyMode(); }
 $('#closeSettings').addEventListener('click',closeSettings);
 $('#lang').innerHTML=Object.entries(LANGS).map(([k,v])=>`<option value="${k}">${v.name}${voiceSoon(k)?' (voice coming soon)':''}</option>`).join('');
-$('#vocab').innerHTML=`<option value="standard">Standard (${STANDARD_COUNT} words)</option><option value="advanced">Advanced (${ADVANCED_COUNT} words)</option>`;
+{ const std=Object.keys(ITEMS).filter(k=>!ADV_TOPICS[k.split(':')[0]]&&!/^(abc|scn):/.test(k)).length, all=Object.keys(ITEMS).filter(k=>!/^(abc|scn):/.test(k)).length;
+  $('#vocab').innerHTML=`<option value="standard">Standard (${std} words)</option><option value="advanced">Advanced (${all} words)</option>`; }
 $('#gridSize').innerHTML=GRIDS.map(([v,n])=>`<option value="${v}">${n}</option>`).join('')+'<option value="custom">Choose my own…</option>';
 const fmt={dwell:v=>(v/1000).toFixed(1)+' s',scan:v=>(v/1000).toFixed(1)+' s',guard:v=>v?(v/1000).toFixed(1)+' s':'Off',rate:v=>Number(v).toFixed(2)+'×'};
-const BOOLS=['forms','labels','speakEach','hc','showL2','restBtn','skipWeak','simpleBody','mirror','grammar','sil','lookSpeak','suggest','bubble','bLight','bHide'];
+const BOOLS=['teen','forms','labels','speakEach','hc','showL2','restBtn','skipWeak','simpleBody','mirror','grammar','sil','lookSpeak','suggest','bubble','bLight','bHide'];
 fmt.spotMs=v=>(v/1000).toFixed(1)+' s';
 function syncSettings(){
   $$('#modes .mode').forEach(b=>b.setAttribute('aria-pressed',b.dataset.mode===settings.mode));
@@ -4718,7 +4914,7 @@ $('#resetZones').addEventListener('click',()=>{ log.zones=LOGDEF().zones; saveLo
 async function wake(){ try{ await navigator.wakeLock?.request('screen'); }catch(e){} }
 document.addEventListener('visibilitychange',()=>{ if(document.visibilityState==='visible') wake(); });
 let rz=0; addEventListener('resize',()=>{ clearTimeout(rz); rz=setTimeout(()=>{ if(!practiceOpen()) renderBoard(); if(settings.mode==='scan'&&!overlayOpen()) startScan(); },200); });
-window.__khulumaApp={ photoCount,
+window.__khulumaApp={ applyLang:()=>{ applyLangWords(); renderAll(); }, photoCount,
   getData:()=>({settings,custom,ov,scenes:scenesC,log}),
   async setData(d,keepLog){
     settings=normSettings(d.settings||{}); if(!LANGS[settings.lang]) settings.lang='en'; if(!validGrid(settings.grid)) settings.grid='8x6';
@@ -5852,7 +6048,7 @@ $('#openAcad').addEventListener('click',openAcad);
 $('#acClose').addEventListener('click',()=>{ $('#acadOv').hidden=true; openSettings('quick'); });
 
 // ---------- workspace frame around the settings (child header, section title, resource links) ----------
-const WS_TITLES={quick:['This child','Overview'],control:['This child','Khuluma Control'],schedule:['This child','My day'],board:['This child','Board & language'],personal:['This child','Photos, voices & scenes'],access:['This child','Access'],vision:['This child','Vision & CVI'],training:['This child','Gaze training'],
+const WS_TITLES={quick:['This child','Overview'],review:['Workspace','Language review'],control:['This child','Khuluma Control'],schedule:['This child','My day'],board:['This child','Board & language'],personal:['This child','Photos, voices & scenes'],access:['This child','Access'],vision:['This child','Vision & CVI'],training:['This child','Gaze training'],
   assess:['Clinical','Khuluma Assess'],goals:['Clinical','Goals'],insights:['Clinical','Insights'],setup:['Workspace','Setup & backup'],account:['Workspace','Account & subscription']};
 function wsHeader(name){ const t=WS_TITLES[name]||['Settings',name], nm=window.khulumaChildName||''; $('#wsCrumb').textContent=(t[0]==='Workspace'?'Workspace':(nm?nm+' · ':'')+t[0]); $('#wsTitle').textContent=t[1]; $('#settings').scrollTop=0; }
 function wsChild(){ const el=$('#wsChild'); if(!el) return; const nm=window.khulumaChildName||(settings.passport&&settings.passport.name)||'', ph=settings.passport&&settings.passport.photo;
@@ -5918,7 +6114,7 @@ async function start(){
     if(ev==='PASSWORD_RECOVERY'){ recovering=true; showAuth('recover'); }
     if(ev==='SIGNED_OUT'){ const was=!!profile; profile=null; kids=[]; A.setRole(''); renderAccount();
       if(was&&$('#auth').hidden){ toast('This device was signed out. Sign in again to keep syncing.'); showAuth('welcome'); } } });
-  const {data}=await sb.auth.getSession(); session=data.session; ready=true; await loadPublic();
+  const {data}=await sb.auth.getSession(); session=data.session; ready=true; await loadPublic(); loadLangWords();
   window.addEventListener('online',()=>{ online=true; push().then(()=>pull()); });
   window.addEventListener('offline',()=>{ online=false; setSync('Offline: changes are kept and sync later'); });
   document.addEventListener('visibilitychange',()=>{ if(!document.hidden&&Date.now()-lastPull>30000) pull(); });
@@ -5974,6 +6170,7 @@ async function loadMe(){
   LS.set('khuluma.cloud.kids',kids);
   if(pendingPw){ const pw=pendingPw; pendingPw=''; try{ await V.setup(pw); }catch(e){} }
   await loadOrgs();
+  loadReviewer();
 }
 if(!kids.length) kids=LS.get('khuluma.cloud.kids',[]);   // offline: remember whose board this is
 // a parent sees only personal words when a therapist set up the board; a parent without a therapist sets up everything
@@ -6753,6 +6950,62 @@ async function renderAccount(){
   renderDevices(); renderPrivacy();
 }
 
+// ---------- Language review: native-speaker therapists approve or correct each word; approved words reach every board ----------
+const RV_LANGS={af:'Afrikaans',zu:'isiZulu',xh:'isiXhosa',st:'Sesotho',en:'English'};
+let rvLangs=[], rvRows={}, rvShown=40;
+async function loadLangWords(){ if(!sb) return; try{ const day=new Date().toISOString().slice(0,10); if(LS.get('khuluma.lw.day','')===day&&!rvLangs.length) return;
+  const r=await sb.rpc('lang_approved'); if(r.error) return; let changed=false;
+  Object.keys(RV_LANGS).forEach(l=>{ const m=(r.data||{})[l]||{}, old=JSON.stringify(LS.get('khuluma.lw.'+l,{})); if(old!==JSON.stringify(m)){ LS.set('khuluma.lw.'+l,m); changed=true; } });
+  LS.set('khuluma.lw.day',day); if(changed&&A.applyLang) A.applyLang(); }catch(e){} }
+async function loadReviewer(){ const tab=$('#reviewTab'); if(!tab) return; rvLangs=[];
+  if(sb&&session){ try{ const r=await sb.rpc('my_review_langs'); if(!r.error) rvLangs=(r.data||[]).filter(l=>RV_LANGS[l]); }catch(e){} }
+  tab.hidden=!rvLangs.length; }
+function rvKeys(set){ const it=k=>ITEMS[k]&&!/^(scn|abc):/.test(k);
+  if(set==='core') return Object.keys(ITEMS).filter(k=>k.startsWith('core:'));
+  if(set==='phrases') return [...QUICKFIRES,...TALK,...READTALK].filter(it);
+  if(set==='new') return [...MORE_ORDER.flatMap(id=>TOPICS[id].items),...TALK,...READTALK];
+  if(set==='names') return [...LIST_ORDER.filter(id=>LISTS[id]),...TOPIC_ORDER,...ADV_ORDER].map(id=>'topic:'+id);
+  return Object.keys(ITEMS).filter(it); }
+function rvOrig(k,lang){ const i=LI[lang]??0;
+  if(k.startsWith('topic:')){ const t=TOPICS[k.slice(6)]||LISTS[k.slice(6)]; return t?((t.n0||t.n)[i]||''):''; }
+  const x=ITEMS[k]; return x?((x.w0||x.w)[i]||''):''; }
+function rvEn(k){ if(k.startsWith('topic:')){ const t=TOPICS[k.slice(6)]||LISTS[k.slice(6)]; return t?{e:t.e,en:(t.n0||t.n)[0]}:{e:'',en:k}; } const x=ITEMS[k]; return x?{e:x.e,en:(x.w0||x.w)[0]}:{e:'',en:k}; }
+async function renderReview(){ const box=$('#rvList'); if(!box) return;
+  const ls=$('#rvLang'); if(!ls.options.length) ls.innerHTML=rvLangs.map(l=>`<option value="${l}">${RV_LANGS[l]}</option>`).join('');
+  const lang=ls.value||rvLangs[0]; if(!lang){ box.innerHTML='<p class="note-text">You are not a language reviewer yet.</p>'; return; }
+  if(!rvRows[lang]){ box.innerHTML='<p class="note-text">Loading…</p>'; const r=await sb.rpc('review_list',{lg:lang}); if(r.error){ box.innerHTML=`<p class="err">${esc(friendly(r.error))}</p>`; return; }
+    rvRows[lang]={}; (r.data||[]).forEach(x=>rvRows[lang][x.key]=x); }
+  const rows=rvRows[lang], show=$('#rvShow').value, q=$('#rvQ').value.trim().toLowerCase(), all=[...new Set(rvKeys($('#rvSet').value))];
+  const st=k=>rows[k]?rows[k].status:(rvOrig(k,lang)?'draft':'missing');
+  const list=all.filter(k=>{ const s=st(k); if(show==='todo'&&s==='approved') return false; if(show==='missing'&&s!=='missing') return false; if(show==='approved'&&s!=='approved') return false; if(show==='suggested'&&s!=='suggested') return false;
+    if(q){ const e=rvEn(k).en.toLowerCase(), t=((rows[k]&&rows[k].text)||rvOrig(k,lang)).toLowerCase(); if(!e.includes(q)&&!t.includes(q)) return false; } return true; });
+  const done=all.filter(k=>st(k)==='approved').length;
+  $('#rvProg').innerHTML=`<b>${done}</b> of ${all.length} approved in ${RV_LANGS[lang]} · ${all.filter(k=>st(k)==='missing').length} still without a translation`;
+  const pill={approved:'<span class="pill ok">✓ Approved</span>',suggested:'<span class="pill">Not sure</span>',draft:'<span class="pill">Draft</span>',missing:'<span class="pill warn">Missing</span>'};
+  box.innerHTML=list.length?list.slice(0,rvShown).map(k=>{ const x=rvEn(k), r=rows[k], s=st(k), v=(r&&r.text)||rvOrig(k,lang);
+    return `<div class="rv-row" data-k="${esc(k)}"><span class="rv-e">${esc(x.e||'')}</span><span class="rv-en"><b>${esc(x.en)}</b>${lang!=='af'&&!k.startsWith('topic:')?`<small>${esc(rvOrig(k,'af'))}</small>`:''}${r&&r.by_name?`<small>by ${esc(r.by_name)}</small>`:''}</span>
+      <input class="txt" value="${esc(v)}" placeholder="${RV_LANGS[lang]}" maxlength="80" aria-label="${esc(x.en)} in ${RV_LANGS[lang]}">${pill[s]}
+      <span class="rv-btns"><button class="btn primary" data-rvok>✓</button><button class="btn" data-rvunsure title="Not sure: save with a note">?</button>${r?'<button class="btn" data-rvundo title="Undo: back to the built-in draft">↺</button>':''}</span>
+      ${r&&r.note?`<small class="rv-note">💬 ${esc(r.note)}</small>`:''}</div>`; }).join(''):'<p class="note-text">Nothing to show with these filters. 🎉</p>';
+  $('#rvMore').hidden=list.length<=rvShown;
+  $$('.rv-row',box).forEach(row=>{ const k=row.dataset.k, inp=row.querySelector('input');
+    const save=async(status,note)=>{ const t=inp.value.trim(); if(!t) return toast('Type the word first'); const r=await sb.rpc('review_word',{k,lg:lang,txt:t,st:status,nt:note||''});
+      if(r.error) return toast(friendly(r.error)); rvRows[lang][k]={key:k,lang,text:t,status,note,by_name:(profile&&profile.full_name)||''}; LS.set('khuluma.lw.day',''); renderReview(); };
+    row.querySelector('[data-rvok]').onclick=()=>save('approved',(rows[k]||{}).note);
+    inp.onkeydown=e=>{ if(e.key==='Enter') save('approved',(rows[k]||{}).note); };
+    row.querySelector('[data-rvunsure]').onclick=()=>{ const box2=document.createElement('div'); box2.className='rv-noteedit';
+      box2.innerHTML=`<input class="txt" placeholder="What are you unsure about?" maxlength="300"><button class="btn">Save</button>`; row.appendChild(box2);
+      box2.querySelector('button').onclick=()=>save('suggested',box2.querySelector('input').value); box2.querySelector('input').focus(); };
+    const u=row.querySelector('[data-rvundo]'); if(u) u.onclick=async()=>{ const r=await sb.rpc('review_undo',{k,lg:lang}); if(r.error) return toast(friendly(r.error)); delete rvRows[lang][k]; renderReview(); }; }); }
+async function reviewCSV(){ const lang=$('#rvLang').value; if(!lang) return; const rows=rvRows[lang]||{}, q=s=>'"'+String(s||'').replace(/"/g,'""')+'"';
+  const lines=[['key','english','afrikaans',RV_LANGS[lang],'status','note'].map(q).join(',')];
+  [...new Set(rvKeys('all').concat(rvKeys('names')))].forEach(k=>{ const r=rows[k]; lines.push([k,rvEn(k).en,rvOrig(k,'af'),(r&&r.text)||rvOrig(k,lang),r?r.status:(rvOrig(k,lang)?'draft':'missing'),r&&r.note].map(q).join(',')); });
+  A.saveFile(`khuluma-${lang}-words.csv`,lines.join('\n')); }
+window.khulumaReview={ render(){ rvShown=40; renderReview(); } };
+if($('#rvLang')){ ['rvLang','rvSet','rvShow'].forEach(id=>$('#'+id).addEventListener('change',()=>{ rvShown=40; renderReview(); }));
+  let t=0; $('#rvQ').addEventListener('input',()=>{ clearTimeout(t); t=setTimeout(()=>{ rvShown=40; renderReview(); },250); });
+  $('#rvMore').addEventListener('click',()=>{ rvShown+=60; renderReview(); }); $('#rvCsv').addEventListener('click',reviewCSV); }
+
 // ---------- Privacy card: photo sharing, private notes, family code, my data, delete my account ----------
 async function renderPrivacy(){ const box=$('#privBox'); if(!box) return; const k=kid();
   const i=k?await V.info(k.id,true):null, nm=k?esc(k.name):'', parent=k&&k.role==='parent';
@@ -6840,6 +7093,15 @@ async function renderAdmin(){
       const mins=h===''?null:Math.round(parseFloat(h)*60); busy(e.currentTarget,true,'Saving…');
       const x=await sb.rpc('admin_set_free_time',{em,minutes:mins}); busy(e.currentTarget,false);
       if(x.error) return toast(friendly(x.error)); toast(mins==null?`${x.data} is back on the standard free time`:`${x.data} now has ${fmtMin(mins)} free a day`); $('#ftEmail').value=''; $('#ftHours').value=''; list(); }; }
+  sb.rpc('admin_reviewers').then(u=>{ if(!box.isConnected||u.error) return; const div=document.createElement('div'); box.appendChild(div);   // native-speaker language reviewers
+    const L4=['af','zu','xh','st'], draw=list=>{ div.innerHTML=`<h2>Language reviewers (${list.length})</h2><p class="note-text" style="margin:0 0 10px">Native-speaker speech therapists who check and correct the words. They need a Khuluma account first. Approved words reach every board.</p>
+      ${list.length?`<div class="admwrap"><table class="adm"><tr><th>Reviewer</th><th>Languages</th><th>Words approved</th></tr>${list.map(r=>`<tr><td>${esc(r.name||'')}<br><span class="note-text">${esc(r.email)}</span></td><td>${(r.langs||[]).map(l=>RV_LANGS[l]).join(', ')}</td><td>${r.approved}</td></tr>`).join('')}</table></div>`:''}
+      <div class="btns" style="flex-wrap:wrap;gap:8px;margin-top:8px"><input class="txt" id="rvAddEmail" type="email" placeholder="Reviewer's email" style="flex:2;min-width:200px">${L4.map(l=>`<label class="chk" style="margin:0"><input type="checkbox" value="${l}" class="rvAddL"><span>${RV_LANGS[l]}</span></label>`).join('')}<button class="btn primary" id="rvAddGo">Save</button></div>
+      <p class="note-text">To remove someone, save their email with no language ticked.</p>`;
+      div.querySelector('#rvAddGo').onclick=async()=>{ const mail=div.querySelector('#rvAddEmail').value.trim(); if(!mail) return toast('Type the email');
+        const ls=[...div.querySelectorAll('.rvAddL:checked')].map(x=>x.value); const r=await sb.rpc('admin_set_reviewer',{mail,ls}); if(r.error) return toast(friendly(r.error));
+        toast(ls.length?'Reviewer saved':'Reviewer removed'); const n=await sb.rpc('admin_reviewers'); if(!n.error) draw(n.data||[]); }; };
+    draw(u.data||[]); });
   sb.rpc('admin_orgs').then(u=>{ if(!box.isConnected||u.error) return; const div=document.createElement('div'); box.appendChild(div);   // schools and practices: switch the licence on by hand
     const list=u.data||[], today=new Date().toISOString().slice(0,10);
     div.innerHTML=`<h2>Schools and practices (${list.length})</h2>${list.length?`<div class="admwrap"><table class="adm"><tr><th>Organisation</th><th>Children / staff</th><th>Licence until</th><th></th></tr>${list.map(o=>`<tr><td>${esc(o.name)}<br><span class="note-text">${esc(o.kind)} · ${esc(o.admin_email||'')}</span></td><td>${o.children} / ${o.staff}</td>

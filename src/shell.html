@@ -1017,6 +1017,22 @@ html[data-model="1"] #board{outline:6px solid #8e6ee0;outline-offset:-6px}
 #timerBadge[hidden]{display:none}
 #timerBadge .ring{position:absolute;inset:6px;border-radius:50%;background:conic-gradient(#d94f45 calc(var(--f,1)*360deg),#f1e9e7 0)}
 #timerBadge b{position:relative;background:#fff;border-radius:50%;width:56px;height:56px;display:grid;place-items:center;font:800 .95rem "Plus Jakarta Sans",system-ui,sans-serif;color:#25332E}
+
+/* teen look */
+#app.teen{--band:10%}
+#app.teen .tile{border-radius:10px}
+#app.teen .tile .lbl{font-weight:700;letter-spacing:0}
+#app.teen .tile.folder{background:#fbfbf9}
+
+/* language review */
+.rv-bar{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:8px}.rv-bar select,.rv-bar input{flex:1;min-width:140px}
+.rv-row{display:grid;grid-template-columns:40px minmax(120px,1fr) minmax(150px,1.3fr) auto auto;gap:10px;align-items:center;padding:8px 0;border-top:1px solid var(--k-line,#DFE5DD)}
+.rv-e{font-size:1.6rem;text-align:center}.rv-en small{display:block;color:var(--k-muted,#65766C)}
+.rv-btns{display:flex;gap:6px}.rv-btns .btn{min-width:42px;padding:8px 10px}
+.rv-note,.rv-noteedit{grid-column:2/-1}.rv-noteedit{display:flex;gap:8px}
+.pill.ok{background:#e3f1e8;color:#1f6a3d}.pill.warn{background:#fbe9e1;color:#a24a1c}
+@media (max-width:700px){.rv-row{grid-template-columns:36px minmax(0,1fr)}.rv-row input,.rv-row .pill,.rv-btns{grid-column:2}}
+.rv-row input.txt,.rv-bar .txt{padding:9px 12px;border:1.5px solid #DFE5DD;border-radius:10px;font:inherit;font-size:1rem;background:#fff}
 </style>
 
 <div id="planBar" hidden role="status"></div>
@@ -1079,6 +1095,7 @@ html[data-model="1"] #board{outline:6px solid #8e6ee0;outline-offset:-6px}
         <button class="ws-link" data-wsopen="coach"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 18h6M10 22h4M12 2a7 7 0 0 0-4 12.7c.6.5 1 1.3 1 2.3h6c0-1 .4-1.8 1-2.3A7 7 0 0 0 12 2z"/></svg>Partner coach</button>
         <p class="ws-grp">Workspace</p>
         <button class="tab" role="tab" data-tier="therapist" data-tab="setup"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/></svg>Setup &amp; backup</button>
+        <button class="tab" role="tab" data-tab="review" id="reviewTab" hidden><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 8l6 6M4 14l6-6 2-3M2 5h12M7 2h1M22 22l-5-10-5 10M14 18h6"/></svg>Language review</button>
         <button class="tab" role="tab" data-tab="account"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/></svg>Account &amp; subscription</button>
       </nav>
     </aside>
@@ -1156,6 +1173,17 @@ html[data-model="1"] #board{outline:6px solid #8e6ee0;outline-offset:-6px}
       </div>
     </div>
 
+    <div data-panel="review" class="panel" hidden>
+      <div class="card as-head"><div><p class="eyebrow">For native-speaker speech therapists</p><h2>Language review</h2>
+        <p class="note-text" style="margin:4px 0 0">Check every word the way a child in your language would say it. Correct the spelling or the word, then tap <b>✓</b>. Approved words reach every Khuluma board within a day. Use <b>?</b> when you are not sure, with a note. Most isiZulu, isiXhosa and Sesotho words are a first draft, and some new words have no translation yet.</p></div></div>
+      <div class="card">
+        <div class="rv-bar"><select id="rvLang" aria-label="Language"></select>
+          <select id="rvSet" aria-label="Which words"><option value="core">Core words</option><option value="all">All words</option><option value="new">New words (Dec 2026)</option><option value="phrases">Phrases</option><option value="names">Page names</option></select>
+          <select id="rvShow" aria-label="Show"><option value="todo">Still to approve</option><option value="missing">Missing translation</option><option value="suggested">Not sure</option><option value="approved">Approved</option><option value="all">Everything</option></select>
+          <input class="txt" id="rvQ" type="search" placeholder="Search a word" aria-label="Search"><button class="btn" id="rvCsv">⬇ CSV</button></div>
+        <p class="note-text" id="rvProg"></p><div id="rvList"></div><div class="btns"><button class="btn" id="rvMore" hidden>Show more</button></div>
+      </div>
+    </div>
     <div data-panel="schedule" class="panel" hidden>
       <div class="card as-head"><div><p class="eyebrow">Visual schedule</p><h2>My day</h2>
         <p class="note-text" style="margin:4px 0 0">Shows the child what happens now and next, which makes changes easier. On the board: 🗓️ <b>My day</b> (home page) with every step, <b>First, then</b> with two big pictures, and a <b>Timer</b> (1 to 15 minutes, a chime when time is up). Choosing a step says it. “Finished! What’s next?” moves to the next step. Set up on each device, because home and school have different days.</p></div></div>
@@ -1242,6 +1270,7 @@ html[data-model="1"] #board{outline:6px solid #8e6ee0;outline-offset:-6px}
       <div class="card">
         <h2>Display</h2>
         <div class="row"><label for="hs">Scene hotspot size</label><select id="hs"><option value="96">Medium</option><option value="124">Large</option><option value="156">Extra large</option></select><span></span></div>
+        <div class="row"><label for="teen">Teen look and words<small>A calmer, grown-up look, with Teen talk, What I think and My say first in the Library</small></label><span></span><input type="checkbox" id="teen"></div>
         <div class="row"><label for="forms">Word forms in the Next row<small>After a word, offer its forms: dogs, played, playing, bigger (English)</small></label><span></span><input type="checkbox" id="forms"></div>
         <div class="row"><label for="suggest">Show the Next row<small>Suggests likely next words and learns the child’s own word pairs</small></label><span></span><input type="checkbox" id="suggest"></div>
         <div class="row"><label for="labels">Show word labels</label><span></span><input type="checkbox" id="labels"></div>

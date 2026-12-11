@@ -55,7 +55,7 @@ async function start(){
     if(ev==='PASSWORD_RECOVERY'){ recovering=true; showAuth('recover'); }
     if(ev==='SIGNED_OUT'){ const was=!!profile; profile=null; kids=[]; A.setRole(''); renderAccount();
       if(was&&$('#auth').hidden){ toast('This device was signed out. Sign in again to keep syncing.'); showAuth('welcome'); } } });
-  const {data}=await sb.auth.getSession(); session=data.session; ready=true; await loadPublic();
+  const {data}=await sb.auth.getSession(); session=data.session; ready=true; await loadPublic(); loadLangWords();
   window.addEventListener('online',()=>{ online=true; push().then(()=>pull()); });
   window.addEventListener('offline',()=>{ online=false; setSync('Offline: changes are kept and sync later'); });
   document.addEventListener('visibilitychange',()=>{ if(!document.hidden&&Date.now()-lastPull>30000) pull(); });
@@ -111,6 +111,7 @@ async function loadMe(){
   LS.set('khuluma.cloud.kids',kids);
   if(pendingPw){ const pw=pendingPw; pendingPw=''; try{ await V.setup(pw); }catch(e){} }
   await loadOrgs();
+  loadReviewer();
 }
 if(!kids.length) kids=LS.get('khuluma.cloud.kids',[]);   // offline: remember whose board this is
 // a parent sees only personal words when a therapist set up the board; a parent without a therapist sets up everything
@@ -890,6 +891,62 @@ async function renderAccount(){
   renderDevices(); renderPrivacy();
 }
 
+// ---------- Language review: native-speaker therapists approve or correct each word; approved words reach every board ----------
+const RV_LANGS={af:'Afrikaans',zu:'isiZulu',xh:'isiXhosa',st:'Sesotho',en:'English'};
+let rvLangs=[], rvRows={}, rvShown=40;
+async function loadLangWords(){ if(!sb) return; try{ const day=new Date().toISOString().slice(0,10); if(LS.get('khuluma.lw.day','')===day&&!rvLangs.length) return;
+  const r=await sb.rpc('lang_approved'); if(r.error) return; let changed=false;
+  Object.keys(RV_LANGS).forEach(l=>{ const m=(r.data||{})[l]||{}, old=JSON.stringify(LS.get('khuluma.lw.'+l,{})); if(old!==JSON.stringify(m)){ LS.set('khuluma.lw.'+l,m); changed=true; } });
+  LS.set('khuluma.lw.day',day); if(changed&&A.applyLang) A.applyLang(); }catch(e){} }
+async function loadReviewer(){ const tab=$('#reviewTab'); if(!tab) return; rvLangs=[];
+  if(sb&&session){ try{ const r=await sb.rpc('my_review_langs'); if(!r.error) rvLangs=(r.data||[]).filter(l=>RV_LANGS[l]); }catch(e){} }
+  tab.hidden=!rvLangs.length; }
+function rvKeys(set){ const it=k=>ITEMS[k]&&!/^(scn|abc):/.test(k);
+  if(set==='core') return Object.keys(ITEMS).filter(k=>k.startsWith('core:'));
+  if(set==='phrases') return [...QUICKFIRES,...TALK,...READTALK].filter(it);
+  if(set==='new') return [...MORE_ORDER.flatMap(id=>TOPICS[id].items),...TALK,...READTALK];
+  if(set==='names') return [...LIST_ORDER.filter(id=>LISTS[id]),...TOPIC_ORDER,...ADV_ORDER].map(id=>'topic:'+id);
+  return Object.keys(ITEMS).filter(it); }
+function rvOrig(k,lang){ const i=LI[lang]??0;
+  if(k.startsWith('topic:')){ const t=TOPICS[k.slice(6)]||LISTS[k.slice(6)]; return t?((t.n0||t.n)[i]||''):''; }
+  const x=ITEMS[k]; return x?((x.w0||x.w)[i]||''):''; }
+function rvEn(k){ if(k.startsWith('topic:')){ const t=TOPICS[k.slice(6)]||LISTS[k.slice(6)]; return t?{e:t.e,en:(t.n0||t.n)[0]}:{e:'',en:k}; } const x=ITEMS[k]; return x?{e:x.e,en:(x.w0||x.w)[0]}:{e:'',en:k}; }
+async function renderReview(){ const box=$('#rvList'); if(!box) return;
+  const ls=$('#rvLang'); if(!ls.options.length) ls.innerHTML=rvLangs.map(l=>`<option value="${l}">${RV_LANGS[l]}</option>`).join('');
+  const lang=ls.value||rvLangs[0]; if(!lang){ box.innerHTML='<p class="note-text">You are not a language reviewer yet.</p>'; return; }
+  if(!rvRows[lang]){ box.innerHTML='<p class="note-text">Loading…</p>'; const r=await sb.rpc('review_list',{lg:lang}); if(r.error){ box.innerHTML=`<p class="err">${esc(friendly(r.error))}</p>`; return; }
+    rvRows[lang]={}; (r.data||[]).forEach(x=>rvRows[lang][x.key]=x); }
+  const rows=rvRows[lang], show=$('#rvShow').value, q=$('#rvQ').value.trim().toLowerCase(), all=[...new Set(rvKeys($('#rvSet').value))];
+  const st=k=>rows[k]?rows[k].status:(rvOrig(k,lang)?'draft':'missing');
+  const list=all.filter(k=>{ const s=st(k); if(show==='todo'&&s==='approved') return false; if(show==='missing'&&s!=='missing') return false; if(show==='approved'&&s!=='approved') return false; if(show==='suggested'&&s!=='suggested') return false;
+    if(q){ const e=rvEn(k).en.toLowerCase(), t=((rows[k]&&rows[k].text)||rvOrig(k,lang)).toLowerCase(); if(!e.includes(q)&&!t.includes(q)) return false; } return true; });
+  const done=all.filter(k=>st(k)==='approved').length;
+  $('#rvProg').innerHTML=`<b>${done}</b> of ${all.length} approved in ${RV_LANGS[lang]} · ${all.filter(k=>st(k)==='missing').length} still without a translation`;
+  const pill={approved:'<span class="pill ok">✓ Approved</span>',suggested:'<span class="pill">Not sure</span>',draft:'<span class="pill">Draft</span>',missing:'<span class="pill warn">Missing</span>'};
+  box.innerHTML=list.length?list.slice(0,rvShown).map(k=>{ const x=rvEn(k), r=rows[k], s=st(k), v=(r&&r.text)||rvOrig(k,lang);
+    return `<div class="rv-row" data-k="${esc(k)}"><span class="rv-e">${esc(x.e||'')}</span><span class="rv-en"><b>${esc(x.en)}</b>${lang!=='af'&&!k.startsWith('topic:')?`<small>${esc(rvOrig(k,'af'))}</small>`:''}${r&&r.by_name?`<small>by ${esc(r.by_name)}</small>`:''}</span>
+      <input class="txt" value="${esc(v)}" placeholder="${RV_LANGS[lang]}" maxlength="80" aria-label="${esc(x.en)} in ${RV_LANGS[lang]}">${pill[s]}
+      <span class="rv-btns"><button class="btn primary" data-rvok>✓</button><button class="btn" data-rvunsure title="Not sure: save with a note">?</button>${r?'<button class="btn" data-rvundo title="Undo: back to the built-in draft">↺</button>':''}</span>
+      ${r&&r.note?`<small class="rv-note">💬 ${esc(r.note)}</small>`:''}</div>`; }).join(''):'<p class="note-text">Nothing to show with these filters. 🎉</p>';
+  $('#rvMore').hidden=list.length<=rvShown;
+  $$('.rv-row',box).forEach(row=>{ const k=row.dataset.k, inp=row.querySelector('input');
+    const save=async(status,note)=>{ const t=inp.value.trim(); if(!t) return toast('Type the word first'); const r=await sb.rpc('review_word',{k,lg:lang,txt:t,st:status,nt:note||''});
+      if(r.error) return toast(friendly(r.error)); rvRows[lang][k]={key:k,lang,text:t,status,note,by_name:(profile&&profile.full_name)||''}; LS.set('khuluma.lw.day',''); renderReview(); };
+    row.querySelector('[data-rvok]').onclick=()=>save('approved',(rows[k]||{}).note);
+    inp.onkeydown=e=>{ if(e.key==='Enter') save('approved',(rows[k]||{}).note); };
+    row.querySelector('[data-rvunsure]').onclick=()=>{ const box2=document.createElement('div'); box2.className='rv-noteedit';
+      box2.innerHTML=`<input class="txt" placeholder="What are you unsure about?" maxlength="300"><button class="btn">Save</button>`; row.appendChild(box2);
+      box2.querySelector('button').onclick=()=>save('suggested',box2.querySelector('input').value); box2.querySelector('input').focus(); };
+    const u=row.querySelector('[data-rvundo]'); if(u) u.onclick=async()=>{ const r=await sb.rpc('review_undo',{k,lg:lang}); if(r.error) return toast(friendly(r.error)); delete rvRows[lang][k]; renderReview(); }; }); }
+async function reviewCSV(){ const lang=$('#rvLang').value; if(!lang) return; const rows=rvRows[lang]||{}, q=s=>'"'+String(s||'').replace(/"/g,'""')+'"';
+  const lines=[['key','english','afrikaans',RV_LANGS[lang],'status','note'].map(q).join(',')];
+  [...new Set(rvKeys('all').concat(rvKeys('names')))].forEach(k=>{ const r=rows[k]; lines.push([k,rvEn(k).en,rvOrig(k,'af'),(r&&r.text)||rvOrig(k,lang),r?r.status:(rvOrig(k,lang)?'draft':'missing'),r&&r.note].map(q).join(',')); });
+  A.saveFile(`khuluma-${lang}-words.csv`,lines.join('\n')); }
+window.khulumaReview={ render(){ rvShown=40; renderReview(); } };
+if($('#rvLang')){ ['rvLang','rvSet','rvShow'].forEach(id=>$('#'+id).addEventListener('change',()=>{ rvShown=40; renderReview(); }));
+  let t=0; $('#rvQ').addEventListener('input',()=>{ clearTimeout(t); t=setTimeout(()=>{ rvShown=40; renderReview(); },250); });
+  $('#rvMore').addEventListener('click',()=>{ rvShown+=60; renderReview(); }); $('#rvCsv').addEventListener('click',reviewCSV); }
+
 // ---------- Privacy card: photo sharing, private notes, family code, my data, delete my account ----------
 async function renderPrivacy(){ const box=$('#privBox'); if(!box) return; const k=kid();
   const i=k?await V.info(k.id,true):null, nm=k?esc(k.name):'', parent=k&&k.role==='parent';
@@ -977,6 +1034,15 @@ async function renderAdmin(){
       const mins=h===''?null:Math.round(parseFloat(h)*60); busy(e.currentTarget,true,'Saving…');
       const x=await sb.rpc('admin_set_free_time',{em,minutes:mins}); busy(e.currentTarget,false);
       if(x.error) return toast(friendly(x.error)); toast(mins==null?`${x.data} is back on the standard free time`:`${x.data} now has ${fmtMin(mins)} free a day`); $('#ftEmail').value=''; $('#ftHours').value=''; list(); }; }
+  sb.rpc('admin_reviewers').then(u=>{ if(!box.isConnected||u.error) return; const div=document.createElement('div'); box.appendChild(div);   // native-speaker language reviewers
+    const L4=['af','zu','xh','st'], draw=list=>{ div.innerHTML=`<h2>Language reviewers (${list.length})</h2><p class="note-text" style="margin:0 0 10px">Native-speaker speech therapists who check and correct the words. They need a Khuluma account first. Approved words reach every board.</p>
+      ${list.length?`<div class="admwrap"><table class="adm"><tr><th>Reviewer</th><th>Languages</th><th>Words approved</th></tr>${list.map(r=>`<tr><td>${esc(r.name||'')}<br><span class="note-text">${esc(r.email)}</span></td><td>${(r.langs||[]).map(l=>RV_LANGS[l]).join(', ')}</td><td>${r.approved}</td></tr>`).join('')}</table></div>`:''}
+      <div class="btns" style="flex-wrap:wrap;gap:8px;margin-top:8px"><input class="txt" id="rvAddEmail" type="email" placeholder="Reviewer's email" style="flex:2;min-width:200px">${L4.map(l=>`<label class="chk" style="margin:0"><input type="checkbox" value="${l}" class="rvAddL"><span>${RV_LANGS[l]}</span></label>`).join('')}<button class="btn primary" id="rvAddGo">Save</button></div>
+      <p class="note-text">To remove someone, save their email with no language ticked.</p>`;
+      div.querySelector('#rvAddGo').onclick=async()=>{ const mail=div.querySelector('#rvAddEmail').value.trim(); if(!mail) return toast('Type the email');
+        const ls=[...div.querySelectorAll('.rvAddL:checked')].map(x=>x.value); const r=await sb.rpc('admin_set_reviewer',{mail,ls}); if(r.error) return toast(friendly(r.error));
+        toast(ls.length?'Reviewer saved':'Reviewer removed'); const n=await sb.rpc('admin_reviewers'); if(!n.error) draw(n.data||[]); }; };
+    draw(u.data||[]); });
   sb.rpc('admin_orgs').then(u=>{ if(!box.isConnected||u.error) return; const div=document.createElement('div'); box.appendChild(div);   // schools and practices: switch the licence on by hand
     const list=u.data||[], today=new Date().toISOString().slice(0,10);
     div.innerHTML=`<h2>Schools and practices (${list.length})</h2>${list.length?`<div class="admwrap"><table class="adm"><tr><th>Organisation</th><th>Children / staff</th><th>Licence until</th><th></th></tr>${list.map(o=>`<tr><td>${esc(o.name)}<br><span class="note-text">${esc(o.kind)} · ${esc(o.admin_email||'')}</span></td><td>${o.children} / ${o.staff}</td>

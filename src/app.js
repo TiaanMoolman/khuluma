@@ -83,7 +83,7 @@ const GRID_IDS=GRIDS.map(g=>g[0]);
 const validGrid=g=>{ const m=/^(\d+)x(\d+)$/.exec(g||''); return !!m&&+m[1]>=1&&+m[1]<=10&&+m[2]>=1&&+m[2]<=6; };
 const DEF={grow:'fixed',finalGrid:'8x6',touchAct:'release',holdMs:0,scanMode:'auto',scanFirst:0,scanLoops:2,swMove:' ',swSel:'Enter',profiles:[],audScan:'off',ynPos:'',mode:'ipad',dwell:1200,scan:1500,guard:700,grid:'8x6',lang:'en',lang2:'',showL2:false,labels:true,speakEach:true,hc:false,voice:'',rate:0.9,
   psize:'220',restBtn:true,skipWeak:false,partner:false,simpleBody:false,mirror:true,grammar:true,hs:'124',layout:'core',
-  cvi:false,cviGrid:'2x1',cviColour:'#ffd400',sil:false,motion:'gentle',spotMs:3500,field:'centre',lookSpeak:false,suggest:true,forms:true,tileSize:100,tileStyle:'classic',vocab:'standard',words:'core',wordSize:100,bubble:false,bOut:8,bGap:5,bLight:false,bHide:false,cviFont:'nunito',cviText:110,gChoices:3,gTopic:'mix'};
+  cvi:false,cviGrid:'2x1',cviColour:'#ffd400',sil:false,motion:'gentle',spotMs:3500,field:'centre',lookSpeak:false,suggest:true,forms:true,teen:false,tileSize:100,tileStyle:'classic',vocab:'standard',words:'core',wordSize:100,bubble:false,bOut:8,bGap:5,bLight:false,bHide:false,cviFont:'nunito',cviText:110,gChoices:3,gTopic:'mix'};
 const CVI_FONTS={nunito:'"Nunito","Apple Color Emoji","Segoe UI Emoji","Noto Color Emoji",system-ui,sans-serif',varela:'"Varela Round","Apple Color Emoji","Segoe UI Emoji","Noto Color Emoji",system-ui,sans-serif',andika:'"Andika","Apple Color Emoji","Segoe UI Emoji","Noto Color Emoji",system-ui,sans-serif',atkinson:'"Atkinson Hyperlegible","Apple Color Emoji","Segoe UI Emoji","Noto Color Emoji",system-ui,sans-serif'};
 // Word bubbling: copies of the word stacked in rings. The gap ring (background colour) sits on top of the outline ring (highlight colour).
 function bubbleShadow(gap,out,col,bg){
@@ -98,6 +98,11 @@ const ls={get(k,d){try{const v=localStorage.getItem(k);return v?JSON.parse(v):d;
 const firstRun=!ls.get('khuluma.v1',null);
 // boards saved before "words stay in place" existed keep resizing, so no child's word positions ever change without the therapist choosing it
 function normSettings(raw){ const s=Object.assign({},DEF,raw||{}); if(raw&&Object.keys(raw).length&&!('grow' in raw)) s.grow='classic'; if(!validGrid(s.finalGrid)) s.finalGrid='8x6'; return s; }
+// approved corrections from Language review (fetched by cloud.js, kept on the device so they also work offline)
+function applyLangWords(){ Object.entries(LI).forEach(([lang,i])=>{ const m=ls.get('khuluma.lw.'+lang,null); if(!m) return;
+  Object.entries(m).forEach(([k,t])=>{ if(k.startsWith('topic:')){ const tp=TOPICS[k.slice(6)]||LISTS[k.slice(6)]; if(tp){ tp.n0=tp.n0||[...tp.n]; tp.n[i]=t; } }
+    else if(ITEMS[k]){ const it=ITEMS[k]; it.w0=it.w0||[...it.w]; it.w[i]=t; } }); }); }
+applyLangWords();
 let settings=normSettings(ls.get('khuluma.v1',null));
 if(firstRun) Object.assign(settings,{layout:'core',grid:'8x6'});
 if(settings.layout==='standard') settings.layout='core';
@@ -280,9 +285,10 @@ const HOME=[['core','⭐'],['yesno','👍'],['schedule','🗓️'],['news','📰
   ['personal','💛'],['scenes','🖼️'],['library','📚'],['keyboard','⌨️']];
 function viewTitle(v){ if(v.startsWith('list:')) return listOf(v.slice(5)).n[L()]; if(LIT_T[v]) return litT(v); if(SCH_T[v]) return SCH_T[v][settings.lang==='af'?1:0]; return UI[v]?ui(v):v; }
 function libraryFolders(){
-  return [folderHTML('personal','💛',ui('personal'),custom.length),folderHTML('abc','🔤',litT('abc')),
+  const tf=id=>folderHTML('list:'+id,TOPICS[id].e,TOPICS[id].n[L()],TOPICS[id].items.length);
+  return [folderHTML('personal','💛',ui('personal'),custom.length),...(settings.teen?TEEN_TOPICS.map(tf):[]),folderHTML('abc','🔤',litT('abc')),
     ...LIST_ORDER.filter(id=>id!=='personal').map(id=>folderHTML('list:'+id,LISTS[id].e,LISTS[id].n[L()],LISTS[id].items.length)),
-    ...TOPIC_ORDER.map(id=>folderHTML('list:'+id,TOPICS[id].e,TOPICS[id].n[L()],TOPICS[id].items.length)),
+    ...(settings.teen?TOPIC_ORDER.filter(id=>!TEEN_TOPICS.includes(id)):TOPIC_ORDER).map(tf),
     ...(settings.vocab==='advanced'?ADV_ORDER.map(id=>folderHTML('list:'+id,TOPICS[id].e,TOPICS[id].n[L()],TOPICS[id].items.length)):[])];
 }
 // when a child's subscription has ended the board keeps a small emergency set, so the child is never without a voice
@@ -312,7 +318,7 @@ function renderBoard(){
     pages=1; return;
   }
   if(v==='home'&&firstWords()){ view='core'; return renderBoard(); }
-  if(v==='home'){ const H=ctl.on?[...HOME,['control','🏠']]:HOME; return layCells(H.map(([id,e])=>folderHTML(id,e,viewTitle(id))),H.length); }
+  if(v==='home'){ let H=ctl.on?[...HOME,['control','🏠']]:HOME; if(settings.teen) H=[H[0],['list:teen','😎'],['list:opinions','💭'],...H.slice(1)]; return layCells(H.map(([id,e])=>folderHTML(id,e,viewTitle(id))),H.length); }
   if(v==='control') return layCells(ctl.items.map(ctlTileHTML),ctl.items.length);
   if(v==='history') return layCells(historyCells());
   if(v==='news') return layCells(newsCells());
@@ -407,7 +413,7 @@ function renderUI(){
   if(settings.lang2) $('#langCodes').textContent=`${LANGS[settings.lang].code} ⇄ ${LANGS[settings.lang2].code}`;
   app.classList.toggle('gaze',gaze()&&settings.layout!=='yesno'); app.classList.toggle('yesno-only',settings.layout==='yesno'); if(settings.ynPos==='split'&&!settings.ynSet) settings.ynPos='';   // undo yesterday's default for boards that never chose
   app.dataset.yn=settings.ynPos||(settings.cvi?'split':'right');
-  app.classList.toggle('cvi',!!settings.cvi); app.classList.toggle('ts-classic',settings.tileStyle==='classic'&&!settings.cvi); app.style.setProperty('--word-scale',(settings.wordSize||100)/100); document.body.classList.toggle('cvi-on',!!settings.cvi);
+  app.classList.toggle('cvi',!!settings.cvi); app.classList.toggle('ts-classic',settings.tileStyle==='classic'&&!settings.cvi&&!settings.teen); app.classList.toggle('teen',!!settings.teen&&!settings.cvi); app.style.setProperty('--word-scale',(settings.wordSize||100)/100); document.body.classList.toggle('cvi-on',!!settings.cvi);
   app.classList.toggle('sil',!!settings.sil); ['gentle','spotlight'].forEach(m=>app.classList.toggle('motion-'+m,settings.cvi&&settings.motion===m));
   ['left','right','lower','centre'].forEach(f=>app.classList.toggle('field-'+f,settings.cvi&&settings.field===f));
   app.style.setProperty('--cvi',settings.cviColour); applyCviText(app); app.classList.toggle('nolabels',!settings.labels); app.classList.toggle('hc',settings.hc); app.classList.toggle('editing',editing);
@@ -772,7 +778,7 @@ $('#gear2').addEventListener('click',()=>toast('Press and hold for 1.5 seconds t
 
 // ---------- settings ----------
 function showTab(name){ $$('.tab').forEach(t=>t.setAttribute('aria-selected',t.dataset.tab===name)); wsHeader(name); $$('[data-panel]').forEach(p=>p.hidden=p.dataset.panel!==name);
-  if(name==='quick'){ renderQuick(); renderAcadNote(); } if(name==='control') renderCtl(); if(name==='schedule') renderSchedSet(); if(name==='account') cloudChanged('account-tab'); if(name==='insights') renderInsights(); if(name==='training') renderZoneMap(); if(name==='board'){ renderGramDemo(); renderCoreMap(); } if(name==='assess') renderAssess(); if(name==='goals'){ $('#glEdit').hidden=true; renderGoals(); } if(name==='setup'){ renderVersions(); renderProfiles(); } if(name==='personal'){ renderSceneList(); renderRecList(); renderPhotoUse(); } }
+  if(name==='quick'){ renderQuick(); renderAcadNote(); } if(name==='control') renderCtl(); if(name==='review'&&window.khulumaReview) khulumaReview.render(); if(name==='schedule') renderSchedSet(); if(name==='account') cloudChanged('account-tab'); if(name==='insights') renderInsights(); if(name==='training') renderZoneMap(); if(name==='board'){ renderGramDemo(); renderCoreMap(); } if(name==='assess') renderAssess(); if(name==='goals'){ $('#glEdit').hidden=true; renderGoals(); } if(name==='setup'){ renderVersions(); renderProfiles(); } if(name==='personal'){ renderSceneList(); renderRecList(); renderPhotoUse(); } }
 $$('.tab').forEach(t=>t.addEventListener('click',()=>showTab(t.dataset.tab)));
 function openSettings(tab){ wsChild(); stopScan(); stopSpot(); startDwell(null); stopAll(); syncSettings(); $('#settings').hidden=false; cloudChanged('settings-open');
   let name=typeof tab==='string'?tab:(($$('.tab').find(t=>t.getAttribute('aria-selected')==='true')||{dataset:{tab:'quick'}}).dataset.tab);
@@ -781,10 +787,11 @@ function openSettings(tab){ wsChild(); stopScan(); stopSpot(); startDwell(null);
 function closeSettings(){ $('#settings').hidden=true; save(); renderAll(); applyMode(); }
 $('#closeSettings').addEventListener('click',closeSettings);
 $('#lang').innerHTML=Object.entries(LANGS).map(([k,v])=>`<option value="${k}">${v.name}${voiceSoon(k)?' (voice coming soon)':''}</option>`).join('');
-$('#vocab').innerHTML=`<option value="standard">Standard (${STANDARD_COUNT} words)</option><option value="advanced">Advanced (${ADVANCED_COUNT} words)</option>`;
+{ const std=Object.keys(ITEMS).filter(k=>!ADV_TOPICS[k.split(':')[0]]&&!/^(abc|scn):/.test(k)).length, all=Object.keys(ITEMS).filter(k=>!/^(abc|scn):/.test(k)).length;
+  $('#vocab').innerHTML=`<option value="standard">Standard (${std} words)</option><option value="advanced">Advanced (${all} words)</option>`; }
 $('#gridSize').innerHTML=GRIDS.map(([v,n])=>`<option value="${v}">${n}</option>`).join('')+'<option value="custom">Choose my own…</option>';
 const fmt={dwell:v=>(v/1000).toFixed(1)+' s',scan:v=>(v/1000).toFixed(1)+' s',guard:v=>v?(v/1000).toFixed(1)+' s':'Off',rate:v=>Number(v).toFixed(2)+'×'};
-const BOOLS=['forms','labels','speakEach','hc','showL2','restBtn','skipWeak','simpleBody','mirror','grammar','sil','lookSpeak','suggest','bubble','bLight','bHide'];
+const BOOLS=['teen','forms','labels','speakEach','hc','showL2','restBtn','skipWeak','simpleBody','mirror','grammar','sil','lookSpeak','suggest','bubble','bLight','bHide'];
 fmt.spotMs=v=>(v/1000).toFixed(1)+' s';
 function syncSettings(){
   $$('#modes .mode').forEach(b=>b.setAttribute('aria-pressed',b.dataset.mode===settings.mode));
@@ -1291,7 +1298,7 @@ $('#resetZones').addEventListener('click',()=>{ log.zones=LOGDEF().zones; saveLo
 async function wake(){ try{ await navigator.wakeLock?.request('screen'); }catch(e){} }
 document.addEventListener('visibilitychange',()=>{ if(document.visibilityState==='visible') wake(); });
 let rz=0; addEventListener('resize',()=>{ clearTimeout(rz); rz=setTimeout(()=>{ if(!practiceOpen()) renderBoard(); if(settings.mode==='scan'&&!overlayOpen()) startScan(); },200); });
-window.__khulumaApp={ photoCount,
+window.__khulumaApp={ applyLang:()=>{ applyLangWords(); renderAll(); }, photoCount,
   getData:()=>({settings,custom,ov,scenes:scenesC,log}),
   async setData(d,keepLog){
     settings=normSettings(d.settings||{}); if(!LANGS[settings.lang]) settings.lang='en'; if(!validGrid(settings.grid)) settings.grid='8x6';
@@ -2425,7 +2432,7 @@ $('#openAcad').addEventListener('click',openAcad);
 $('#acClose').addEventListener('click',()=>{ $('#acadOv').hidden=true; openSettings('quick'); });
 
 // ---------- workspace frame around the settings (child header, section title, resource links) ----------
-const WS_TITLES={quick:['This child','Overview'],control:['This child','Khuluma Control'],schedule:['This child','My day'],board:['This child','Board & language'],personal:['This child','Photos, voices & scenes'],access:['This child','Access'],vision:['This child','Vision & CVI'],training:['This child','Gaze training'],
+const WS_TITLES={quick:['This child','Overview'],review:['Workspace','Language review'],control:['This child','Khuluma Control'],schedule:['This child','My day'],board:['This child','Board & language'],personal:['This child','Photos, voices & scenes'],access:['This child','Access'],vision:['This child','Vision & CVI'],training:['This child','Gaze training'],
   assess:['Clinical','Khuluma Assess'],goals:['Clinical','Goals'],insights:['Clinical','Insights'],setup:['Workspace','Setup & backup'],account:['Workspace','Account & subscription']};
 function wsHeader(name){ const t=WS_TITLES[name]||['Settings',name], nm=window.khulumaChildName||''; $('#wsCrumb').textContent=(t[0]==='Workspace'?'Workspace':(nm?nm+' · ':'')+t[0]); $('#wsTitle').textContent=t[1]; $('#settings').scrollTop=0; }
 function wsChild(){ const el=$('#wsChild'); if(!el) return; const nm=window.khulumaChildName||(settings.passport&&settings.passport.name)||'', ph=settings.passport&&settings.passport.photo;

@@ -172,6 +172,16 @@ async def main():
         g=await pg.locator('#langGrowth .stat b').all_inner_texts()
         check('language growth counts different words and words per message',g[0].startswith('3') and g[2].startswith('3.0'),str(g))
         check('no script errors (My day, growth)',not errs,'; '.join(errs)); await ctx.close()
+        # 21. bigger vocabulary, teen look, approved review words applied
+        ctx,pg,errs=await page(b,{'mode':'touch','layout':'core','teen':True})
+        await pg.evaluate("window.__khuluma.go('library')"); await pg.wait_for_timeout(200)
+        first=await pg.eval_on_selector_all('#grid .folder','e=>e.slice(0,4).map(x=>x.dataset.id)')
+        check('teen: Teen talk first in the Library','list:teen' in first,str(first))
+        n=await pg.evaluate("Object.keys(window.__khuluma.ITEMS).length"); check('vocabulary has over 1 000 words',n>1000,str(n))
+        await pg.evaluate("localStorage.setItem('khuluma.lw.en',JSON.stringify({'core:want':'wish'})); window.__khulumaApp.applyLang()"); await pg.wait_for_timeout(200)
+        await pg.evaluate("window.__khuluma.go('core')"); await pg.wait_for_timeout(200)
+        check('approved review words show on the board','wish' in await pg.locator('#grid [data-id="core:want"]').inner_text())
+        check('no script errors (vocabulary, teen)',not errs,'; '.join(errs)); await ctx.close()
         # 6. offline: the app opens with no internet after one visit
         ctx,pg,errs=await page(b,{'mode':'touch','layout':'core'})
         await pg.evaluate("navigator.serviceWorker&&navigator.serviceWorker.ready"); await pg.reload(); await pg.wait_for_timeout(1200)

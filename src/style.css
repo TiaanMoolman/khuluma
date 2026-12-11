@@ -984,3 +984,19 @@ html[data-model="1"] #board{outline:6px solid #8e6ee0;outline-offset:-6px}
 #timerBadge[hidden]{display:none}
 #timerBadge .ring{position:absolute;inset:6px;border-radius:50%;background:conic-gradient(#d94f45 calc(var(--f,1)*360deg),#f1e9e7 0)}
 #timerBadge b{position:relative;background:#fff;border-radius:50%;width:56px;height:56px;display:grid;place-items:center;font:800 .95rem "Plus Jakarta Sans",system-ui,sans-serif;color:#25332E}
+
+/* teen look */
+#app.teen{--band:10%}
+#app.teen .tile{border-radius:10px}
+#app.teen .tile .lbl{font-weight:700;letter-spacing:0}
+#app.teen .tile.folder{background:#fbfbf9}
+
+/* language review */
+.rv-bar{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:8px}.rv-bar select,.rv-bar input{flex:1;min-width:140px}
+.rv-row{display:grid;grid-template-columns:40px minmax(120px,1fr) minmax(150px,1.3fr) auto auto;gap:10px;align-items:center;padding:8px 0;border-top:1px solid var(--k-line,#DFE5DD)}
+.rv-e{font-size:1.6rem;text-align:center}.rv-en small{display:block;color:var(--k-muted,#65766C)}
+.rv-btns{display:flex;gap:6px}.rv-btns .btn{min-width:42px;padding:8px 10px}
+.rv-note,.rv-noteedit{grid-column:2/-1}.rv-noteedit{display:flex;gap:8px}
+.pill.ok{background:#e3f1e8;color:#1f6a3d}.pill.warn{background:#fbe9e1;color:#a24a1c}
+@media (max-width:700px){.rv-row{grid-template-columns:36px minmax(0,1fr)}.rv-row input,.rv-row .pill,.rv-btns{grid-column:2}}
+.rv-row input.txt,.rv-bar .txt{padding:9px 12px;border:1.5px solid #DFE5DD;border-radius:10px;font:inherit;font-size:1rem;background:#fff}
