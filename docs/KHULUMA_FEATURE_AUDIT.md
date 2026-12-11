@@ -118,16 +118,16 @@ AI assistance, advanced prediction, more languages, integrations: **not started 
 
 ## 3. The ten questions (spec §31)
 
-1. **Already works:** core board 1–60 with First-words ladder; touch, OS eye gaze with dwell, single-switch scanning; full CVI mode; yes/no; body map; QuickFires; keyboard; personal photos, recordings and scenes; 2nd language labels; teams (parent + therapists) with sync; trials and Paystack billing; therapist free time and hour packs; photo allowance; print boards, passport; partner coach and modelling; video guides; admin with sign-ups.
-2. **Incomplete:** motor-planning stability, switch access depth, keyboard (prediction, saved messages), non-English voices, emergency vocabulary, print options (A3, low ink, books).
+1. ✅ **Already works:** core board 1–60 with First-words ladder; touch, OS eye gaze with dwell, single-switch scanning; full CVI mode; yes/no; body map; QuickFires; keyboard; personal photos, recordings and scenes; 2nd language labels; teams (parent + therapists) with sync; trials and Paystack billing; therapist free time and hour packs; photo allowance; print boards, passport; partner coach and modelling; video guides; admin with sign-ups.
+2. ✅ **Incomplete:** motor-planning stability, switch access depth, keyboard (prediction, saved messages), non-English voices, emergency vocabulary, print options (A3, low ink, books).
 3. **Genuinely missing:** offline app loading, auditory scanning, symbol library, word forms, goals/outcomes, assessment, audit log, account deletion/export, institutions, privacy documents.
-4. **Needs clinical input:** core vocabulary review, emergency wording, African-language vocabularies, symbol concepts, CVI defaults, assessment content, outcome measure.
+4. ✅ **Needs clinical input:** core vocabulary review, emergency wording, African-language vocabularies, symbol concepts, CVI defaults, assessment content, outcome measure.
 5. **Needs external licensing:** any third-party symbol set (ARASAAC is non-commercial; Mulberry CC BY-SA; PCS/SymbolStix commercial), cloud voices, the researcher's outcome measure.
 6. **Needs hardware testing:** dedicated eye trackers, Bluetooth/USB switches, iPad Eye Tracking, low-cost Android tablets.
-7. **Needs legal/regulatory review:** privacy policy and terms (POPIA, children's and health information), clinical decision-support claims, research consent.
-8. **Should not be developed yet:** AI features, research platform, institutional billing beyond a simple school licence, native app rebuild.
-9. **Greatest risk to users:** (a) no offline loading — a child can lose their voice when the connection drops; (b) words moving when the grid size changes; (c) missing privacy documents and deletion rights; (d) no automated tests on the communication path.
-10. **Greatest competitive advantage:** natural Afrikaans/isiZulu/isiXhosa/Sesotho voices with culturally fitting symbols and vocabulary, at South African prices, with CVI and eye-gaze built in.
+7. ✅ **Needs legal/regulatory review:** privacy policy and terms (POPIA, children's and health information), clinical decision-support claims, research consent.
+8. ✅ **Should not be developed yet:** AI features, research platform, institutional billing beyond a simple school licence, native app rebuild.
+9. ✅ **Greatest risk to users:** (a) no offline loading — a child can lose their voice when the connection drops; (b) words moving when the grid size changes; (c) missing privacy documents and deletion rights; (d) no automated tests on the communication path.
+10. ✅ **Greatest competitive advantage:** natural Afrikaans/isiZulu/isiXhosa/Sesotho voices with culturally fitting symbols and vocabulary, at South African prices, with CVI and eye-gaze built in.
 
 ---
 
@@ -138,7 +138,7 @@ Each item is small and independently testable. Items marked ⚠ need your approv
 ### Phase 1 — Reliability and safety (start here)
 1. **Offline loading** — service worker + manifest; offline test on iPad and Android; correct FAQ wording. *(M)*
 2. **Auditory scanning** — speak each group/item while scanning; separate cue volume/voice; on/off. *(S–M)*
-3. **Emergency and self-advocacy words** — add the missing words to the core vocabulary and the lapsed board, wording reviewed by an SLP. *(S + clinical)*
+3. ✅ (built; SLP wording review still open) **Emergency and self-advocacy words** — add the missing words to the core vocabulary and the lapsed board, wording reviewed by an SLP. *(S + clinical)*
 4. **Regression tests** for the communication path (tile → message → speech, scanning, dwell, offline) using Playwright. *(M)*
 5. **Privacy policy, terms, consent at sign-up, delete-my-account, export-my-data** — ✅ privacy notice, consent, delete and export built (Dec 2026); terms of use and legal review still open. *(M, ⚠ legal)*
 6. **Device compatibility matrix** — real iPad, Android tablet, Windows + tracker, switch. *(M, hardware)*
@@ -148,7 +148,7 @@ Each item is small and independently testable. Items marked ⚠ need your approv
 8. **Board version history and restore.** *(M)*
 9. **Switch access depth** — step scanning, two switches, first-item delay, repetitions, switch test screen. *(M)*
 10. **Touch options** — activate on release, hold duration. *(S)*
-11. **Named CVI/access profiles** saved per child. *(S)*
+11. ✅ **Named CVI/access profiles** saved per child. *(S)*
 
 ### Phase 3 — South African language and symbols
 12. **Concept table** (ID, labels, symbol variants, licence, review status). *(M)*
@@ -157,9 +157,9 @@ Each item is small and independently testable. Items marked ⚠ need your approv
 15. ⚠ **Symbol library pilot** — 20 core concepts illustrated, SLP-reviewed, user-tested; emoji kept as an option. *(XL, illustrator)*
 
 ### Phase 4 — Clinical
-16. Goals and observations (parent/teacher/therapist), clearly separated from usage data. *(L)*
-17. Access assessment toolkit with recorded results. *(M)*
-18. Assessment module (therapist-edited recommendations). *(L + clinical)*
+16. ✅ Goals and observations (parent/teacher/therapist), clearly separated from usage data. *(L)*
+17. ✅ Access assessment toolkit with recorded results. *(M)*
+18. ✅ Assessment module (therapist-edited recommendations). *(L + clinical)*
 19. ⚠ Outcome-measure integration (only with the researcher's permission and instrument). *(BLOCKED)*
 
 ### Phase 5 — Scale
