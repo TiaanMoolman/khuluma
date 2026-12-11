@@ -954,3 +954,16 @@ html[data-model="1"] #board{outline:6px solid #8e6ee0;outline-offset:-6px}
 .nx.nx-form .e{font-size:1.1em}
 .tile.newsy .lbl{font-size:clamp(12px,min(8cqh,7cqw),24px);line-height:1.2;white-space:normal;word-spacing:normal}
 .tile.newsy .lbl .when{display:block;font-size:.72em;font-weight:700;opacity:.65;margin-bottom:2px}
+
+/* letters & reading */
+.tile.abc .abc-l{font-size:clamp(28px,min(40cqh,32cqw),120px);font-weight:800;letter-spacing:.02em;color:#173E35;font-family:"Plus Jakarta Sans",system-ui,sans-serif}
+.cvi .tile.abc .abc-l{color:#fff}
+.tile.spell-target{grid-column:span 2;display:flex!important;flex-direction:row;align-items:center;justify-content:center;gap:6%;padding:4% 6%;background:#fff;cursor:default}
+.tile.spell-target .pic{font-size:clamp(40px,30cqh,140px);padding:0;flex:none}
+.tile.spell-target .pic img{width:clamp(60px,40cqh,200px);height:auto}
+.tile.spell-target .slots{display:flex;gap:8px;flex-wrap:wrap}
+.tile.spell-target .slots i{font-style:normal;min-width:1.2em;height:1.4em;border-bottom:4px solid #173E35;font-size:clamp(24px,16cqh,72px);font-weight:800;text-align:center;line-height:1.2;color:#173E35}
+.cvi .tile.spell-target{background:#000}.cvi .tile.spell-target .slots i{color:#fff;border-color:#fff}
+.tile.nope{animation:nope .5s}
+@keyframes nope{20%,60%{transform:translateX(-6px)}40%,80%{transform:translateX(6px)}}
+.tile.read-tip .lbl{font-size:clamp(11px,min(7cqh,6cqw),18px);line-height:1.3;white-space:normal;word-spacing:normal;text-align:left;padding:6%}

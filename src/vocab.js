@@ -150,6 +150,25 @@ const TALK=reg('talk',`
 👍|Cool!|Cool!|s
 🙈|Oops!|Oeps!|s`);
 
+// ---------- Literacy: letters (their sounds can be recorded in Record our language) and reading talk ----------
+const ABC_KEYS=reg('abc','abcdefghijklmnopqrstuvwxyz'.split('').map(l=>`🔤|${l}|${l}|w`).join('\n'));
+const READTALK=reg('read',`
+📖|Read it, please|Lees dit asseblief|v
+➡️|Turn the page|Blaai om|v
+🔁|Read it again|Lees dit weer|v
+👀|Look at this|Kyk hier|s
+❓|Who is that?|Wie is dit?|q
+🤔|What happens next?|Wat gebeur volgende?|q
+❤️|I like this part|Ek hou van hierdie deel|s
+😂|Funny!|Snaaks!|s
+😱|Scary!|Grillerig!|s
+🐶|Make the sound|Maak die geluid|v
+☝️|My turn to read|My beurt om te lees|s
+✋|Wait, not yet|Wag, nog nie|v
+🔚|The end|Die einde|s
+📚|Another book|Nog ’n boek|v
+🏁|I’m finished|Ek is klaar|s`);
+
 // ---------- Word lists (right-hand column) ----------
 const LISTS={
  little:{e:'🧩',n:['Little words','Klein woordjies'],items:reg('little',`

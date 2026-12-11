@@ -147,6 +147,18 @@ async def main():
         await pg.evaluate("document.querySelector('#settings').hidden=true; window.__khuluma.go('news')"); await pg.wait_for_timeout(300)
         check('news appears on My news with talk buttons',await pg.locator('#grid .newsy').count()==1 and await pg.locator('#grid [data-id^="talk:"]').count()>=10)
         check('no script errors (forms, news)',not errs,'; '.join(errs)); await ctx.close()
+        # 19. letters & reading: letter sounds, spelling game, reading talk
+        ctx,pg,errs=await page(b,{'mode':'touch','layout':'core'})
+        await pg.evaluate("window.__khuluma.go('letters')"); await pg.wait_for_timeout(200)
+        check('26 letter buttons',await pg.locator('#grid .abc').count()==26)
+        await pg.evaluate("window.__khuluma.go('spell')"); await pg.wait_for_timeout(200)
+        w=await pg.evaluate("window.__khuluma.spellWord")
+        for ch in w:
+            await pg.locator(f'#grid .spell-opt[data-id="{ch}"]').first.click(); await pg.wait_for_timeout(120)
+        check('Spell it: the word can be spelled letter by letter',await pg.locator('.slots i.on').count()==len(w),w)
+        await pg.evaluate("window.__khuluma.go('reading')"); await pg.wait_for_timeout(200)
+        check('Read together talk buttons',await pg.locator('#grid [data-id^="read:"]').count()==15)
+        check('no script errors (literacy)',not errs,'; '.join(errs)); await ctx.close()
         # 6. offline: the app opens with no internet after one visit
         ctx,pg,errs=await page(b,{'mode':'touch','layout':'core'})
         await pg.evaluate("navigator.serviceWorker&&navigator.serviceWorker.ready"); await pg.reload(); await pg.wait_for_timeout(1200)

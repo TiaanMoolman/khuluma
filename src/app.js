@@ -275,11 +275,11 @@ let ctl=(()=>{ const d=ls.get('khuluma.control',null); if(d&&Array.isArray(d.ite
   return {on:false,speak:true,items:['lights','music','tv','fan','curtains','aircon','night','call','lamp'].map(id=>ctlFrom(CTL_TPL.find(t=>t[0]===id)))}; })();
 const saveCtl=()=>ls.set('khuluma.control',ctl);
 const visibleItems=keys=>keys.map(getItem).filter(it=>it&&(editing||!it.hidden));
-const HOME=[['core','⭐'],['yesno','👍'],['news','📰'],['history','💬'],['quick','⚡'],['pain','🩹'],['list:feel','😊'],['list:body','♿'],['list:food','🍎'],['list:drinks','🥤'],['list:toys','🧸'],
+const HOME=[['core','⭐'],['yesno','👍'],['news','📰'],['history','💬'],['abc','🔤'],['quick','⚡'],['pain','🩹'],['list:feel','😊'],['list:body','♿'],['list:food','🍎'],['list:drinks','🥤'],['list:toys','🧸'],
   ['personal','💛'],['scenes','🖼️'],['library','📚'],['keyboard','⌨️']];
-function viewTitle(v){ if(v.startsWith('list:')) return listOf(v.slice(5)).n[L()]; return UI[v]?ui(v):v; }
+function viewTitle(v){ if(v.startsWith('list:')) return listOf(v.slice(5)).n[L()]; if(LIT_T[v]) return litT(v); return UI[v]?ui(v):v; }
 function libraryFolders(){
-  return [folderHTML('personal','💛',ui('personal'),custom.length),
+  return [folderHTML('personal','💛',ui('personal'),custom.length),folderHTML('abc','🔤',litT('abc')),
     ...LIST_ORDER.filter(id=>id!=='personal').map(id=>folderHTML('list:'+id,LISTS[id].e,LISTS[id].n[L()],LISTS[id].items.length)),
     ...TOPIC_ORDER.map(id=>folderHTML('list:'+id,TOPICS[id].e,TOPICS[id].n[L()],TOPICS[id].items.length)),
     ...(settings.vocab==='advanced'?ADV_ORDER.map(id=>folderHTML('list:'+id,TOPICS[id].e,TOPICS[id].n[L()],TOPICS[id].items.length)):[])];
@@ -315,6 +315,10 @@ function renderBoard(){
   if(v==='control') return layCells(ctl.items.map(ctlTileHTML),ctl.items.length);
   if(v==='history') return layCells(historyCells());
   if(v==='news') return layCells(newsCells());
+  if(v==='abc') return layCells(abcCells(),3);
+  if(v==='letters') return layCells(ABC_KEYS.map(letterTileHTML));
+  if(v==='spell') return layCells(spellCells(),SP.opts.length+3||7);
+  if(v==='reading') return layCells(readingCells());
   if(v==='library'||v==='topics') return layCells(libraryFolders());
   if(v==='quick') return layCells(visibleItems(QUICKFIRES).map(it=>tileHTML(it)));
   if(v==='scenes'){
@@ -413,7 +417,7 @@ function renderUI(){
 function renderAll(){ renderUI(); renderNav(); renderBoard(); renderYesNo(); renderMsg(); startSpot(); }
 
 // ---------- navigation ----------
-function go(v){ if(!v||v===view) return; hist.push(view); if(hist.length>30) hist.shift(); view=v; page=0; painPart=null; typed=''; afterNav(); }
+function go(v){ if(!v||v===view) return; hist.push(view); if(hist.length>30) hist.shift(); view=v; page=0; painPart=null; typed=''; afterNav(); if(v==='reading') toast(READ_TIP()); }
 function back(){ view=hist.length?hist.pop():(gaze()&&view!=='home'&&!firstWords()?'home':homeView()); page=0; painPart=null; afterNav(); }
 function afterNav(){ renderBoard(); renderNav(); renderUI(); renderNext(); startSpot(); }
 
@@ -581,6 +585,10 @@ function activate(el){
     case 'again': { const h=msgHist[+id]; if(h){ msg=histItems(h); renderMsg(); sayItems(msg,true); log.spoken++; log.recent.unshift({t:Date.now(),s:sentence()}); log.recent=log.recent.slice(0,40); saveLog(); rememberMsg(); if(view==='history') renderBoard(); } break; }
     case 'favsave': saveFav(); break;
     case 'form': applyForm(id); break;
+    case 'letter': sayLetter(id); break;
+    case 'spellpick': spellPick(id,el); break;
+    case 'spellhear': if(SP.it) sayItems([SP.it]); break;
+    case 'spellnext': spellNew(); renderBoard(); break;
     case 'find': openFind(); break;
     case 'yn1':{ const it=getItem(id); if(!it) break; logSel(id); sayItems([it]); el.classList.remove('said'); void el.offsetWidth; el.classList.add('said'); break; }
     case 'back': back(); break;
@@ -614,7 +622,7 @@ document.addEventListener('pointerdown',e=>{
 document.addEventListener('click',e=>{
   const el=e.target.closest('.dwell'); if(!el||el.disabled) return;
   const act=el.dataset.act;
-  if(editing){ if(act==='tile'&&!el.dataset.id.startsWith('scn:')) openEditor(el.dataset.id); else if(['go','back','prev','next'].includes(act)) activate(el); return; }
+  if(editing){ if((act==='tile'||act==='letter')&&!el.dataset.id.startsWith('scn:')) openEditor(el.dataset.id); else if(['go','back','prev','next'].includes(act)) activate(el); return; }
   const prac=PRACTICE_ACTS.has(act);
   if(settings.mode==='scan' && !prac) return;
   if(settings.mode==='touch'){
@@ -1261,7 +1269,7 @@ window.__khulumaApp={ photoCount,
     await preloadMedia(); view=homeView(); hist=[]; syncSettings(); renderAll(); applyMode(); dailySnapshot(); },
   usedMedia, idb, mediaURL, toast, saveFile, setRole, setLock, setBanner, openSettings, showTab, esc, renderAll, inClaudeFrame,
   freshLocal:()=>{ ls.set('khuluma.v1',DEF); }, LOGDEF };
-window.__khuluma={compose,ITEMS,getItem,go:v=>{go(v);},suggestions,fresh,get msg(){return msg;},set msg(v){msg=v;},get ov(){return ov;},get custom(){return custom;},refreshMsg};
+window.__khuluma={compose,ITEMS,getItem,go:v=>{go(v);},suggestions,fresh,get msg(){return msg;},set msg(v){msg=v;},get ov(){return ov;},get custom(){return custom;},refreshMsg,get spellWord(){return SP.w;}};
 (async()=>{ renderAll(); applyMode(); wake(); await idb.open(); await preloadMedia(); renderAll(); applyMode(); purgeMedia();
   if(recReset) setTimeout(()=>toast('Recordings were cleared so English and Afrikaans stay separate. Record each word again with the board in its own language.'),800); })();
 
@@ -1356,6 +1364,46 @@ function newsCells(){ pruneNews();
   return [...(news.length?news:[noteHTML('📰','No news yet. Add news from home or school: hold the gear › Overview › Add news.')]),...talk]; }
 function addNews(){ openEditor(null); if(!ed) return; ed.group='news'; ed.e='📰'; $('#edEmoji').value='📰'; $('#edGroup').value='news';
   $('#edTitle').textContent='Add news · '+LANGS[settings.lang].name; const l=$('#edLabel'); l.maxLength=120; l.placeholder='e.g. I went to the beach with Gogo'; edPreview(); setTimeout(()=>l.focus(),50); }
+
+// ---------- Letters & reading: letter sounds, Spell it, Read together ----------
+// Evidence: many children who use AAC never get basic literacy; parents can teach it well with simple, structured
+// practice. TTS can't say a pure letter sound, so a letter says its name and an example word until a parent or
+// therapist records the sound itself (Record our language › Letter sounds).
+const ABC_EX={a:['🍎','apple','appel'],b:['⚽','ball','bal'],c:['🐱','cat','sitroen'],d:['🐕','dog','donkie'],e:['🥚','egg','eier'],f:['🐟','fish','fiets'],
+  g:['🍇','grapes','gogga'],h:['🎩','hat','hond'],i:['🐜','insect','ink'],j:['🧃','juice','jas'],k:['🪁','kite','koek'],l:['🦁','lion','leeu'],m:['🐒','monkey','maan'],
+  n:['👃','nose','neus'],o:['🐙','octopus','oor'],p:['🐷','pig','perd'],q:['👑','queen',''],r:['🌈','rainbow','reën'],s:['☀️','sun','son'],t:['🐢','turtle','trein'],
+  u:['☂️','umbrella','uil'],v:['🚐','van','vis'],w:['🍉','watermelon','water'],x:['🩻','x-ray','x-straal'],y:['🪀','yo-yo','ys'],z:['🦓','zebra','zoem']};
+const abcEx=l=>{ const x=ABC_EX[l]; if(!x) return ['','']; return [x[0],settings.lang==='af'?x[2]:x[1]]; };
+function letterTileHTML(k){ const l=k.slice(4), [e,w]=abcEx(l), it=getItem(k);
+  return `<button class="tile dwell abc fk-w" data-act="letter" data-id="${k}">${it&&it.audio?'<span class="vo" aria-hidden="true">🎙️</span>':''}<span class="pic"><span class="sym abc-l" aria-hidden="true">${l.toUpperCase()}${l}</span></span><span class="lbl">${w?esc(e+' '+w):'&nbsp;'}</span></button>`; }
+function sayLetter(k){ const it=getItem(k), l=k.slice(4), w=abcEx(l)[1];
+  if(it&&it.audio){ sayItems([it]); if(w) setTimeout(()=>tts(w),1100); } else tts(w?`${l}. ${w}`:l); }
+const LIT_T={abc:['Letters & reading','Letters & lees'],letters:['Letter sounds','Letterklanke'],spell:['Spell it','Spel dit'],reading:['Read together','Lees saam']};
+const litT=k=>LIT_T[k][settings.lang==='af'?1:0];
+// Spell it: a picture from the child's own board; the next letter is chosen from a few big buttons, so it works with gaze and switches
+let SP={w:'',it:null,pos:0,opts:[],last:''};
+function spellWords(){ const out=[], seen=new Set(), B=boardKeys();
+  B.keys.forEach((k,i)=>{ if(!k||!B.shown[i]) return; const it=getItem(k); if(!it||it.hidden) return; const w=String(word(it)).toLowerCase();
+    if(/^[a-zêëôûéèïî]{2,6}$/.test(w)&&!seen.has(w)){ seen.add(w); out.push(it); } });
+  return out.length>=3?out:['cat','dog','sun','cup','bed','ball'].map(w=>({key:'typed:'+w,e:{cat:'🐱',dog:'🐕',sun:'☀️',cup:'🥤',bed:'🛏️',ball:'⚽'}[w],w:[w,w],c:'n',label:w,custom:true})); }
+function spellNew(){ const ws=spellWords().filter(it=>String(word(it)).toLowerCase()!==SP.last); const it=ws[Math.floor(Math.random()*ws.length)]||spellWords()[0];
+  SP={w:String(word(it)).toLowerCase(),it,pos:0,opts:[],last:String(word(it)).toLowerCase()}; spellOpts(); }
+function spellOpts(){ const right=SP.w[SP.pos], n=settings.cvi?2:Math.min(4,+settings.spellOpts||4), pool='abcdefghijklmnopqrstuvwxyz'.split('').filter(x=>x!==right);
+  const o=[right]; while(o.length<n){ const x=pool.splice(Math.floor(Math.random()*pool.length),1)[0]; o.push(x); }
+  SP.opts=o.sort(()=>Math.random()-.5); }
+function spellCells(){ if(!SP.w) spellNew();
+  const slots=SP.w.split('').map((ch,i)=>`<i class="${i<SP.pos?'on':''}">${i<SP.pos?esc(ch):''}</i>`).join('');
+  return [`<div class="tile spell-target" aria-live="polite"><span class="pic">${picHTML(SP.it)}</span><span class="slots">${slots}</span></div>`,
+    `<button class="tile dwell fk-v" data-act="spellhear"><span class="pic"><span class="sym" aria-hidden="true">🔊</span></span><span class="lbl">${settings.lang==='af'?'Luister':'Hear it'}</span></button>`,
+    ...SP.opts.map(l=>`<button class="tile dwell abc spell-opt fk-w" data-act="spellpick" data-id="${l}"><span class="pic"><span class="sym abc-l">${l}</span></span></button>`),
+    `<button class="tile dwell fk-x" data-act="spellnext"><span class="pic"><span class="sym" aria-hidden="true">⏭️</span></span><span class="lbl">${settings.lang==='af'?'Nog ’n woord':'Another word'}</span></button>`]; }
+function spellPick(l,el){ if(!SP.w) return;
+  if(l===SP.w[SP.pos]){ SP.pos++; if(SP.pos>=SP.w.length){ renderBoard(); tone([523,659,784,1047],.2,.12); sayItems([SP.it]); setTimeout(()=>{ if(view==='spell'){ spellNew(); renderBoard(); startSpot&&startSpot(); } },2200); return; }
+    tts(l); spellOpts(); renderBoard(); startSpot&&startSpot(); }
+  else { tone([330,262],.12,.14); if(el){ el.classList.add('nope'); setTimeout(()=>el.classList.remove('nope'),600); } } }
+function abcCells(){ return [folderHTML('letters','🔤',litT('letters')),folderHTML('spell','✏️',litT('spell')),folderHTML('reading','📖',litT('reading'))]; }
+function readingCells(){ return visibleItems(READTALK).map(it=>tileHTML(it)); }
+const READ_TIP=()=>settings.lang==='af'?'Lees stadig, wys na die prente, wag vir die kind, en wys self woorde op die bord.':'Read slowly, point to the pictures, pause and wait for the child, and point to words on the board yourself.';
 
 // ---------- Khuluma Control: running a button ----------
 function ctlTileHTML(it){ const st=it.kind==='call'?'Call':it.kind==='button'?'Go':it.state?'On':'Off';
@@ -1984,6 +2032,7 @@ function rlWords(set){ const out=[], seen=new Set(), add=k=>{ if(k&&!seen.has(k)
   if(set==='board'||set==='all'){ const B=boardKeys(); B.keys.forEach((k,i)=>{ if(B.shown[i]) add(k); }); ['core:yes','core:no'].forEach(add); }
   if(set==='quick'||set==='all'){ emergKeys().forEach(add); visibleItems(QUICKFIRES).forEach(it=>add(it.key)); }
   if(set==='mine'||set==='all') custom.forEach(c=>add('mine:'+c.id));
+  if(set==='abc') ABC_KEYS.forEach(add);
   return out; }
 function rlBuild(){ const all=rlWords($('#rlSet').value), todo=$('#rlTodo').checked;
   RL.all=all; RL.list=todo?all.filter(k=>!rlRecKey(k,RL.lang)):all; RL.i=Math.min(RL.i,Math.max(0,RL.list.length-1)); rlRender(); }
@@ -1993,7 +2042,7 @@ function rlRender(){ rlProgress(); const box=$('#rlCard'), k=RL.list[RL.i];
   const it=ownItem(k,RL.lang)||baseItem(k), en=word(baseItem(k),'en'), cur=rlRecKey(k,RL.lang), mine=k.startsWith('mine:');
   box.innerHTML=`<div class="rl-nav"><button class="linkbtn" id="rlPrev" ${RL.i?'':'disabled'}>‹ Back</button><span class="note-text">${RL.i+1} of ${RL.list.length}</span><button class="linkbtn" id="rlSkip">Skip ›</button></div>
     <div class="pic">${picHTML(it)}</div>${RL.lang!=='en'?`<div class="en">English: ${esc(en)}</div>`:''}
-    ${mine?`<div class="say">${esc(word(it,RL.lang))}</div>`:`<input class="txt say" id="rlWord" value="${esc(word(it,RL.lang))}" aria-label="How we say it" maxlength="60"><small class="note-text" style="margin-top:-8px">How we say it — change the spelling if it’s wrong</small>`}
+    ${k.startsWith('abc:')?`<div class="say">${esc(k.slice(4).toUpperCase()+k.slice(4))}</div><small class="note-text" style="margin-top:-8px">Say the sound this letter makes, as in “${esc(abcEx(k.slice(4))[1]||k.slice(4))}”. Not the letter’s name.</small>`:mine?`<div class="say">${esc(word(it,RL.lang))}</div>`:`<input class="txt say" id="rlWord" value="${esc(word(it,RL.lang))}" aria-label="How we say it" maxlength="60"><small class="note-text" style="margin-top:-8px">How we say it — change the spelling if it’s wrong</small>`}
     <div class="rl-state ${cur||RL.pending?'ok':''}" id="rlState">${RL.pending?'New recording: listen, then keep it':cur?'✓ Recorded':'Not recorded yet'}</div>
     <div class="acts">${RL.pending?'':'<button class="btn primary rl-rec" id="rlRec">🎙️ Record</button>'}${cur||RL.pending?'<button class="btn" id="rlPlay">▶ Listen</button>':''}</div>
     ${RL.pending?'<div class="acts"><button class="btn primary" id="rlKeep">✓ Keep and next</button><button class="btn" id="rlAgain">↻ Record again</button></div>':''}`;
@@ -2005,7 +2054,7 @@ function rlRender(){ rlProgress(); const box=$('#rlCard'), k=RL.list[RL.i];
   if($('#rlKeep')) $('#rlKeep').onclick=rlKeep;
   if($('#rlAgain')) $('#rlAgain').onclick=()=>{ rlDiscard(); rlStart(); }; }
 // spelling fixes are kept even without a recording
-function rlSaveWord(){ const k=RL.list[RL.i], inp=$('#rlWord'); if(!k||!inp||k.startsWith('mine:')) return false;
+function rlSaveWord(){ const k=RL.list[RL.i], inp=$('#rlWord'); if(!k||!inp||k.startsWith('mine:')||k.startsWith('abc:')) return false;
   const v=inp.value.trim(), b=baseItem(k), def=word(Object.assign({},b,{label:''}),RL.lang); const o=Object.assign({},ov[k]||{}), ll=Object.assign({},o.labelL||{});
   if(v&&v!==def) ll[RL.lang]=v; else delete ll[RL.lang]; if((ll[RL.lang]||'')===((ov[k]||{}).labelL||{})[RL.lang]) return false;
   if(Object.keys(ll).length) o.labelL=ll; else delete o.labelL; if(Object.keys(o).length) ov[k]=o; else delete ov[k]; save(); recByWord=null; return true; }
