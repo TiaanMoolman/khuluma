@@ -1000,6 +1000,23 @@ html[data-model="1"] #board{outline:6px solid #8e6ee0;outline-offset:-6px}
 .tile.nope{animation:nope .5s}
 @keyframes nope{20%,60%{transform:translateX(-6px)}40%,80%{transform:translateX(6px)}}
 .tile.read-tip .lbl{font-size:clamp(11px,min(7cqh,6cqw),18px);line-height:1.3;white-space:normal;word-spacing:normal;text-align:left;padding:6%}
+
+.stat b small.up{color:#2f7a4f;font-size:.55em;font-weight:700}.stat b small.down{color:#b4541b;font-size:.55em;font-weight:700}
+
+/* My day */
+.tile.sch.sch-done{opacity:.45}
+.tile.sch.sch-now{outline:5px solid #e9be14;outline-offset:-5px}
+.tile.sch .lbl .when,.tile.ft .lbl .when{display:block;font-size:.7em;font-weight:800;color:#7a5d00;letter-spacing:.04em;text-transform:uppercase}
+.cvi .tile.sch .lbl .when,.cvi .tile.ft .lbl .when{color:var(--cvi,#ffd400)}
+.tile.ft .lbl{font-size:clamp(18px,min(12cqh,10cqw),56px)}
+.sch-row{display:grid;grid-template-columns:40px minmax(0,1fr) auto auto auto auto;gap:8px;align-items:center;padding:6px 0;border-top:1px solid var(--k-line,#DFE5DD)}
+.sch-row.on{background:#fff8e1;border-radius:10px}
+.sch-row .e{font-size:1.6rem;text-align:center}
+.sch-row input{width:100%}
+#timerBadge{position:fixed;right:max(14px,env(safe-area-inset-right,0px));top:max(14px,env(safe-area-inset-top,0px));z-index:40;width:86px;height:86px;border-radius:50%;border:0;background:#fff;box-shadow:0 8px 24px rgba(0,0,0,.2);display:grid;place-items:center;cursor:pointer;padding:0}
+#timerBadge[hidden]{display:none}
+#timerBadge .ring{position:absolute;inset:6px;border-radius:50%;background:conic-gradient(#d94f45 calc(var(--f,1)*360deg),#f1e9e7 0)}
+#timerBadge b{position:relative;background:#fff;border-radius:50%;width:56px;height:56px;display:grid;place-items:center;font:800 .95rem "Plus Jakarta Sans",system-ui,sans-serif;color:#25332E}
 </style>
 
 <div id="planBar" hidden role="status"></div>
@@ -1051,6 +1068,7 @@ html[data-model="1"] #board{outline:6px solid #8e6ee0;outline-offset:-6px}
         <button class="tab" role="tab" data-tier="therapist" data-tab="vision"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg>Vision &amp; CVI</button>
         <button class="tab" role="tab" data-tier="therapist" data-tab="training"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10"/><circle cx="12" cy="12" r="6"/><circle cx="12" cy="12" r="2"/></svg>Gaze training</button>
         <button class="tab" role="tab" data-tab="control"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 10.5 12 3l9 7.5"/><path d="M5 9.5V21h14V9.5"/><path d="M10 21v-6h4v6"/></svg>Control</button>
+        <button class="tab" role="tab" data-tab="schedule"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18M8 14h3M8 18h6"/></svg>My day</button>
         <p class="ws-grp">Clinical</p>
         <button class="tab" role="tab" data-tier="therapist" data-tab="assess"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><rect x="8" y="2" width="8" height="4" rx="1"/><path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2M12 11h4M12 16h4M8 11h.01M8 16h.01"/></svg>Assess</button>
         <button class="tab" role="tab" data-tab="goals"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 15s1-1 4-1 5 2 8 2 4-1 4-1V3s-1 1-4 1-5-2-8-2-4 1-4 1zM4 22v-7"/></svg>Goals</button>
@@ -1138,6 +1156,12 @@ html[data-model="1"] #board{outline:6px solid #8e6ee0;outline-offset:-6px}
       </div>
     </div>
 
+    <div data-panel="schedule" class="panel" hidden>
+      <div class="card as-head"><div><p class="eyebrow">Visual schedule</p><h2>My day</h2>
+        <p class="note-text" style="margin:4px 0 0">Shows the child what happens now and next, which makes changes easier. On the board: 🗓️ <b>My day</b> (home page) with every step, <b>First, then</b> with two big pictures, and a <b>Timer</b> (1 to 15 minutes, a chime when time is up). Choosing a step says it. “Finished! What’s next?” moves to the next step. Set up on each device, because home and school have different days.</p></div></div>
+      <div class="card"><h2>Steps</h2><div id="schList"></div>
+        <div class="row" style="grid-template-columns:minmax(0,1fr) auto auto;border:0"><select id="schAddSel" aria-label="Step to add"></select><button class="btn" id="schAdd">＋ Add step</button><button class="btn" id="schReset">↺ Start of the day</button></div></div>
+    </div>
     <div data-panel="control" class="panel" hidden>
       <div class="card as-head"><div><p class="eyebrow">Khuluma Control</p><h2>My environment. My independence.</h2>
         <p class="note-text" style="margin:4px 0 0">The child switches things on and off from the board, with eye gaze, a switch or touch: lights, music, the TV, or calling a carer. Each button says the request out loud, so it already works without any smart devices. Connect real devices below when you are ready.</p></div></div>
@@ -1315,6 +1339,7 @@ html[data-model="1"] #board{outline:6px solid #8e6ee0;outline-offset:-6px}
     </div>
 
     <div data-panel="insights" class="panel" hidden>
+      <div class="card"><h2>Language growth</h2><div id="langGrowth"></div></div>
       <div class="card"><h2>Overview</h2><div id="statGrid" class="stats"></div><p class="note-text" id="accNote"></p></div>
       <div class="card"><h2>Most-used words</h2><div id="topWords"></div></div>
       <div class="card"><h2>Recent sentences</h2><div id="recent"></div></div>
@@ -1532,6 +1557,10 @@ html[data-model="1"] #board{outline:6px solid #8e6ee0;outline-offset:-6px}
   <div class="find-top"><h2 style="margin:0">Find a word</h2><button class="btn" id="findClose">Close</button></div>
   <input id="findQ" type="search" placeholder="Type a word…" autocomplete="off" autocapitalize="off" spellcheck="false" aria-label="Word to find">
   <div id="findRes" aria-live="polite"></div></div></section>
+<section id="timerOv" class="overlay ws find-ov" hidden aria-label="Timer"><div class="sheet find-sheet"><div class="find-top"><h2 style="margin:0">⏳ Timer</h2><button class="btn" id="timerCancel">Close</button></div>
+  <p class="note-text">How long? A ring counts down in the corner and a chime plays at the end. Tap the ring to stop it.</p>
+  <div class="btns"><button class="btn primary" data-min="1">1 min</button><button class="btn primary" data-min="2">2 min</button><button class="btn primary" data-min="5">5 min</button><button class="btn primary" data-min="10">10 min</button><button class="btn primary" data-min="15">15 min</button></div></div></section>
+<button id="timerBadge" hidden aria-label="Timer, tap to stop"><span class="ring"></span><b>5 min</b></button>
 <section id="ctlCallOv" class="ctl-call-ov" hidden role="alertdialog" aria-label="Call caregiver"><div class="ctl-call-box"><div class="ctl-bell" aria-hidden="true">🔔</div><p id="ctlCallTxt">Someone is calling you</p><button class="btn primary" id="ctlCallStop">I’m coming</button></div></section>
 <section id="auth" class="overlay" hidden aria-label="Sign in"><div class="sheet auth-sheet" id="authBody"></div></section>
 

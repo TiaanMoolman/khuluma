@@ -133,6 +133,7 @@ const LOGDEF=()=>({next:{},sel:{},spoken:0,selections:0,undo:0,pain:[],zones:Arr
 let log=Object.assign(LOGDEF(),ls.get('khuluma.log',{}));
 if(!Array.isArray(log.zones)||log.zones.length!==9) log.zones=LOGDEF().zones;
 if(!Array.isArray(log.recent)) log.recent=[];
+if(!log.first){ log.first={}; Object.keys(log.sel||{}).forEach(k=>log.first[k]=0); }
 if(!log.next||typeof log.next!=='object') log.next={};
 const cloudChanged=k=>{ try{ window.khulumaCloud&&window.khulumaCloud.changed(k); }catch(e){} };
 function save(quiet){ls.set('khuluma.v1',settings);ls.set('khuluma.custom',custom);ls.set('khuluma.ov',ov);ls.set('khuluma.scenes',scenesC); if(!quiet) cloudChanged('board');}
@@ -275,9 +276,9 @@ let ctl=(()=>{ const d=ls.get('khuluma.control',null); if(d&&Array.isArray(d.ite
   return {on:false,speak:true,items:['lights','music','tv','fan','curtains','aircon','night','call','lamp'].map(id=>ctlFrom(CTL_TPL.find(t=>t[0]===id)))}; })();
 const saveCtl=()=>ls.set('khuluma.control',ctl);
 const visibleItems=keys=>keys.map(getItem).filter(it=>it&&(editing||!it.hidden));
-const HOME=[['core','⭐'],['yesno','👍'],['news','📰'],['history','💬'],['abc','🔤'],['quick','⚡'],['pain','🩹'],['list:feel','😊'],['list:body','♿'],['list:food','🍎'],['list:drinks','🥤'],['list:toys','🧸'],
+const HOME=[['core','⭐'],['yesno','👍'],['schedule','🗓️'],['news','📰'],['history','💬'],['abc','🔤'],['quick','⚡'],['pain','🩹'],['list:feel','😊'],['list:body','♿'],['list:food','🍎'],['list:drinks','🥤'],['list:toys','🧸'],
   ['personal','💛'],['scenes','🖼️'],['library','📚'],['keyboard','⌨️']];
-function viewTitle(v){ if(v.startsWith('list:')) return listOf(v.slice(5)).n[L()]; if(LIT_T[v]) return litT(v); return UI[v]?ui(v):v; }
+function viewTitle(v){ if(v.startsWith('list:')) return listOf(v.slice(5)).n[L()]; if(LIT_T[v]) return litT(v); if(SCH_T[v]) return SCH_T[v][settings.lang==='af'?1:0]; return UI[v]?ui(v):v; }
 function libraryFolders(){
   return [folderHTML('personal','💛',ui('personal'),custom.length),folderHTML('abc','🔤',litT('abc')),
     ...LIST_ORDER.filter(id=>id!=='personal').map(id=>folderHTML('list:'+id,LISTS[id].e,LISTS[id].n[L()],LISTS[id].items.length)),
@@ -316,6 +317,8 @@ function renderBoard(){
   if(v==='history') return layCells(historyCells());
   if(v==='news') return layCells(newsCells());
   if(v==='abc') return layCells(abcCells(),3);
+  if(v==='schedule') return layCells(scheduleCells());
+  if(v==='firstthen') return layCells(firstThenCells(),3);
   if(v==='letters') return layCells(ABC_KEYS.map(letterTileHTML));
   if(v==='spell') return layCells(spellCells(),SP.opts.length+3||7);
   if(v==='reading') return layCells(readingCells());
@@ -559,7 +562,7 @@ function tone(freqs,gain=.18,step=.13){ try{ actx=actx||new (window.AudioContext
 
 // ---------- logging ----------
 function today(){ const d=new Date(); return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0'); }
-function logSel(key){ log.selections++; log.sel[key]=(log.sel[key]||0)+1; const t=today(); log.days[t]=(log.days[t]||0)+1; saveLog(); }
+function logSel(key){ log.selections++; log.sel[key]=(log.sel[key]||0)+1; noteWordUse(key); const t=today(); log.days[t]=(log.days[t]||0)+1; saveLog(); }
 
 // ---------- activation ----------
 let last={key:'',t:0}; let modelling=false;
@@ -582,17 +585,20 @@ function activate(el){
     case 'pause': paused=!paused; renderUI(); renderNav(); startDwell(null); break;
     case 'go': go(id); break;
     case 'ctl': ctlRun(id); break;
-    case 'again': { const h=msgHist[+id]; if(h){ msg=histItems(h); renderMsg(); sayItems(msg,true); log.spoken++; log.recent.unshift({t:Date.now(),s:sentence()}); log.recent=log.recent.slice(0,40); saveLog(); rememberMsg(); if(view==='history') renderBoard(); } break; }
+    case 'again': { const h=msgHist[+id]; if(h){ msg=histItems(h); renderMsg(); noteMessage(); sayItems(msg,true); log.spoken++; log.recent.unshift({t:Date.now(),s:sentence()}); log.recent=log.recent.slice(0,40); saveLog(); rememberMsg(); if(view==='history') renderBoard(); } break; }
     case 'favsave': saveFav(); break;
     case 'form': applyForm(id); break;
     case 'letter': sayLetter(id); break;
+    case 'schsay': schedSay(id); break;
+    case 'schnext': schedNext(); break;
+    case 'timer': timerPick(); break;
     case 'spellpick': spellPick(id,el); break;
     case 'spellhear': if(SP.it) sayItems([SP.it]); break;
     case 'spellnext': spellNew(); renderBoard(); break;
     case 'find': openFind(); break;
     case 'yn1':{ const it=getItem(id); if(!it) break; logSel(id); sayItems([it]); el.classList.remove('said'); void el.offsetWidth; el.classList.add('said'); break; }
     case 'back': back(); break;
-    case 'speak': if(typed) commitTyped(); if(msg.length){ rememberMsg(); sayItems(msg,true); log.spoken++; log.recent.unshift({t:Date.now(),s:sentence()}); log.recent=log.recent.slice(0,40); saveLog(); } break;
+    case 'speak': if(typed) commitTyped(); if(msg.length){ rememberMsg(); noteMessage(); sayItems(msg,true); log.spoken++; log.recent.unshift({t:Date.now(),s:sentence()}); log.recent=log.recent.slice(0,40); saveLog(); } break;
     case 'del': if(view==='keyboard'&&typed){ typed=typed.slice(0,-1); renderKeyboard(); break; } msg.pop(); if(Date.now()-lastAdd<3000){ log.undo++; saveLog(); lastAdd=0; } renderMsg(); break;
     case 'clear': msg=[]; typed=''; renderMsg(); if(view==='keyboard') renderKeyboard(); break;
     case 'share':{ const s=sentence(); if(!s) break; (navigator.clipboard?navigator.clipboard.writeText(s):Promise.reject()).then(()=>toast('Message copied'),()=>toast(s)); break; }
@@ -609,7 +615,7 @@ function activate(el){
   }
   if(settings.mode==='scan') setTimeout(startScan,30);
 }
-const settingsOpen=()=>!$('#findOv').hidden||!$('#acadOv').hidden||!$('#recOv').hidden||!$('#assessOv').hidden||!$('#coachOv').hidden||!$('#settings').hidden||!$('#editor').hidden||!$('#sceneEd').hidden||!$('#watchOv').hidden||!$('#printOv').hidden||!$('#passOv').hidden;
+const settingsOpen=()=>!$('#timerOv').hidden||!$('#findOv').hidden||!$('#acadOv').hidden||!$('#recOv').hidden||!$('#assessOv').hidden||!$('#coachOv').hidden||!$('#settings').hidden||!$('#editor').hidden||!$('#sceneEd').hidden||!$('#watchOv').hidden||!$('#printOv').hidden||!$('#passOv').hidden;
 const practiceOpen=()=>!$('#practice').hidden;
 const overlayOpen=()=>settingsOpen()||practiceOpen()||!$('#auth').hidden;
 
@@ -766,7 +772,7 @@ $('#gear2').addEventListener('click',()=>toast('Press and hold for 1.5 seconds t
 
 // ---------- settings ----------
 function showTab(name){ $$('.tab').forEach(t=>t.setAttribute('aria-selected',t.dataset.tab===name)); wsHeader(name); $$('[data-panel]').forEach(p=>p.hidden=p.dataset.panel!==name);
-  if(name==='quick'){ renderQuick(); renderAcadNote(); } if(name==='control') renderCtl(); if(name==='account') cloudChanged('account-tab'); if(name==='insights') renderInsights(); if(name==='training') renderZoneMap(); if(name==='board'){ renderGramDemo(); renderCoreMap(); } if(name==='assess') renderAssess(); if(name==='goals'){ $('#glEdit').hidden=true; renderGoals(); } if(name==='setup'){ renderVersions(); renderProfiles(); } if(name==='personal'){ renderSceneList(); renderRecList(); renderPhotoUse(); } }
+  if(name==='quick'){ renderQuick(); renderAcadNote(); } if(name==='control') renderCtl(); if(name==='schedule') renderSchedSet(); if(name==='account') cloudChanged('account-tab'); if(name==='insights') renderInsights(); if(name==='training') renderZoneMap(); if(name==='board'){ renderGramDemo(); renderCoreMap(); } if(name==='assess') renderAssess(); if(name==='goals'){ $('#glEdit').hidden=true; renderGoals(); } if(name==='setup'){ renderVersions(); renderProfiles(); } if(name==='personal'){ renderSceneList(); renderRecList(); renderPhotoUse(); } }
 $$('.tab').forEach(t=>t.addEventListener('click',()=>showTab(t.dataset.tab)));
 function openSettings(tab){ wsChild(); stopScan(); stopSpot(); startDwell(null); stopAll(); syncSettings(); $('#settings').hidden=false; cloudChanged('settings-open');
   let name=typeof tab==='string'?tab:(($$('.tab').find(t=>t.getAttribute('aria-selected')==='true')||{dataset:{tab:'quick'}}).dataset.tab);
@@ -1100,6 +1106,31 @@ $('#seDelete').addEventListener('click',()=>{ const b=$('#seDelete'); if(b.datas
 const fmtDate=t=>{ const d=new Date(t); return d.toLocaleDateString('en-ZA',{day:'numeric',month:'short'})+' '+d.toLocaleTimeString('en-ZA',{hour:'2-digit',minute:'2-digit'}); };
 function keyLabel(k){ if(k==='attn') return 'Come here (attention)'; const it=getItem(k); return it?word(it,'en'):(k.startsWith('typed:')?k.slice(6):'(removed word)'); }
 const painLabel=p=>partName({part:p.part,side:p.side},'en');
+// ---------- Language growth: the numbers clinicians report (per month) ----------
+// Different words, messages, words per message, word combinations, new words, kinds of words.
+// Counts and word keys only: no extra personal information is stored.
+const monthKey=(t=Date.now())=>new Date(t).toISOString().slice(0,7);
+function monthRec(k=monthKey()){ log.month=log.month||{}; return log.month[k]=log.month[k]||{msgs:0,words:0,multi:0,max:0,types:{}}; }
+function noteWordUse(key){ if(!key||key==='pain'||key.startsWith('typed:')) return; monthRec().types[key]=1;
+  if(!log.first){ log.first={}; Object.keys(log.sel||{}).forEach(k=>{ if(k!==key) log.first[k]=0; }); } if(log.first[key]==null) log.first[key]=Date.now(); }
+function noteMessage(){ const n=sentence().split(/\s+/).filter(Boolean).length; if(!n) return; const m=monthRec(); m.msgs++; m.words+=n; if(n>=2) m.multi++; if(n>m.max) m.max=n;
+  const ks=Object.keys(log.month); if(ks.length>24) delete log.month[ks.sort()[0]]; }
+function langStats(k){ const m=(log.month||{})[k]||{msgs:0,words:0,multi:0,max:0,types:{}}, types=Object.keys(m.types);
+  const kinds={}; types.forEach(t=>{ const it=getItem(t); const c=it?it.c:'n'; kinds[c]=(kinds[c]||0)+1; });
+  const fresh=Object.entries(log.first||{}).filter(([,t])=>t&&monthKey(t)===k).map(([key])=>key);
+  return {ndw:types.length,msgs:m.msgs,mlu:m.msgs?m.words/m.msgs:0,comb:m.msgs?Math.round(m.multi/m.msgs*100):0,max:m.max,kinds,fresh}; }
+const KIND_N={v:'actions (verbs)',n:'things (nouns)',d:'describing words',p:'people words',q:'questions',s:'social words and phrases',w:'little words',x:'self-advocacy',t:'time words'};
+function prevMonth(){ const d=new Date(); d.setDate(1); d.setMonth(d.getMonth()-1); return monthKey(d.getTime()); }
+function renderLangGrowth(){ const box=$('#langGrowth'); if(!box) return; const now=langStats(monthKey()), was=langStats(prevMonth());
+  const arrow=(a,b,dec)=>b?(a>b?` <small class="up">▲ ${dec?(a-b).toFixed(1):a-b}</small>`:a<b?` <small class="down">▼ ${dec?(b-a).toFixed(1):b-a}</small>`:''):'';
+  const cell=(v,l,p,dec)=>`<div class="stat"><b>${dec?v.toFixed(1):v}${arrow(v,p,dec)}</b><span>${l}</span></div>`;
+  const month=new Date().toLocaleDateString('en-ZA',{month:'long'});
+  box.innerHTML=`<div class="stats">${cell(now.ndw,'different words used',was.ndw)}${cell(now.msgs,'messages spoken',was.msgs)}${cell(now.mlu,'words per message (average)',was.mlu,true)}${cell(now.comb,'% messages with 2+ words',was.comb)}${cell(now.max,'longest message (words)',was.max)}${cell(now.fresh.length,'new words this month',was.fresh.length)}</div>
+    <p class="note-text" style="margin:10px 0 4px"><b>${esc(month)}</b>, compared with last month (▲▼). New words: ${now.fresh.length?now.fresh.slice(0,25).map(k=>esc(keyLabel(k))).join(', '):'none yet this month'}.</p>
+    ${Object.keys(now.kinds).length?`<p class="note-text" style="margin:0">Kinds of words: ${Object.entries(now.kinds).sort((a,b)=>b[1]-a[1]).map(([c,n])=>`${n} ${KIND_N[c]||c}`).join(' · ')}.</p>`:''}
+    <p class="note-text" style="margin:8px 0 0">These numbers show how the child uses the board, not everything they can communicate. Use them alongside observations in Goals.</p>`; }
+function langReport(){ const n=langStats(monthKey()), p=langStats(prevMonth());
+  return [`Language this month (last month): different words ${n.ndw} (${p.ndw}); messages ${n.msgs} (${p.msgs}); words per message ${n.mlu.toFixed(1)} (${p.mlu.toFixed(1)}); messages with 2+ words ${n.comb}% (${p.comb}%); longest message ${n.max} (${p.max}) words; new words ${n.fresh.length}${n.fresh.length?': '+n.fresh.slice(0,25).map(keyLabel).join(', '):''}`]; }
 function renderInsights(){
   const days=Object.keys(log.days).length, tot=Object.values(log.sel).reduce((a,b)=>a+b,0), acc=tot?Math.round(log.undo/tot*100):0;
   $('#statGrid').innerHTML=[[log.selections,'selections'],[log.spoken,'messages spoken'],[days,'days used'],[log.pain.length,'pain reports'],[acc+'%','deleted within 3 s']]
@@ -1114,7 +1145,7 @@ function renderInsights(){
   $('#diary').innerHTML= log.pain.length ? `<table class="diary"><thead><tr><th>When</th><th>Where</th><th>How much</th></tr></thead><tbody>${log.pain.slice(0,30).map(p=>
     `<tr><td>${fmtDate(p.t)}</td><td>${esc(painLabel(p))}</td><td><span class="dot" style="background:var(${LEVELS[p.level].col})"></span>${esc(LEVELS[p.level].lbl[0])}</td></tr>`).join('')}</tbody></table>` :
     '<div class="empty-state">When the child uses “Where it hurts”, each report is listed here with the date, body area and pain level.</div>';
-  $('#reportText').value=reportText();
+  $('#reportText').value=reportText(); renderLangGrowth();
 }
 function reportText(){
   const words=log.recent.map(r=>r.s.split(/\s+/).length), mlu=words.length?(words.reduce((a,b)=>a+b,0)/words.length).toFixed(1):'–';
@@ -1122,6 +1153,7 @@ function reportText(){
     `Access: ${({ipad:'Eye gaze (iPad Eye Tracking)',dwell:'Eye gaze (app dwell)',scan:'Switch scanning',touch:'Touch'})[settings.mode]}; dwell ${fmt.dwell(settings.dwell)}; layout ${settings.layout==='gaze'?'eye gaze':'core board'}; ${dims()[0]*dims()[1]} core words`,
     `Languages: ${LANGS[settings.lang].name}${settings.lang2?' + '+LANGS[settings.lang2].name:''}`,
     `Selections ${log.selections}; messages spoken ${log.spoken}; partner modelling ${log.model||0} words on ${Object.keys(log.modelDays||{}).length} days; average words per message ${mlu}; days used ${Object.keys(log.days).length}; deleted within 3 s ${log.undo}`,'',
+    ...langReport(),'',
     'Most-used words:',...Object.entries(log.sel).sort((a,b)=>b[1]-a[1]).slice(0,10).map(([k,n])=>`  ${keyLabel(k)}: ${n}`),'',
     'Recent messages:',...(log.recent.length?log.recent.slice(0,10).map(r=>`  ${fmtDate(r.t)} · ${r.s}`):['  none']),'',
     'Pain diary (latest 15):',...(log.pain.length?log.pain.slice(0,15).map(p=>`  ${fmtDate(p.t)} · ${painLabel(p)} · ${LEVELS[p.level].lbl[0]}`):['  none']),''];
@@ -1404,6 +1436,55 @@ function spellPick(l,el){ if(!SP.w) return;
 function abcCells(){ return [folderHTML('letters','🔤',litT('letters')),folderHTML('spell','✏️',litT('spell')),folderHTML('reading','📖',litT('reading'))]; }
 function readingCells(){ return visibleItems(READTALK).map(it=>tileHTML(it)); }
 const READ_TIP=()=>settings.lang==='af'?'Lees stadig, wys na die prente, wag vir die kind, en wys self woorde op die bord.':'Read slowly, point to the pictures, pause and wait for the child, and point to words on the board yourself.';
+
+// ---------- My day: visual schedule, First / Then, and a visual timer ----------
+// Set up on each device (home and school have different days); kept on this device.
+const SCH_TPL=[['🌅','Wake up','Opstaan'],['🚽','Toilet','Toilet'],['🥣','Breakfast','Ontbyt'],['🪥','Brush teeth','Tande borsel'],['👕','Get dressed','Aantrek'],
+  ['🚗','Car','Kar'],['🚌','Bus','Bus'],['🏫','School','Skool'],['🤸','Therapy','Terapie'],['🍎','Snack','Peuselhappie'],['🥪','Lunch','Middagete'],['🧸','Play','Speel'],
+  ['🌳','Outside','Buite'],['🎵','Music','Musiek'],['🎨','Art','Kuns'],['🏊','Swimming','Swem'],['🛒','Shop','Winkel'],['👵','Visit Gogo','Kuier by Ouma'],['📺','TV','TV'],
+  ['😌','Rest','Rus'],['🛁','Bath','Bad'],['🍽️','Dinner','Aandete'],['📖','Story','Storie'],['🛏️','Bed','Bed'],['💊','Medicine','Medisyne'],['🩺','Doctor','Dokter']];
+let sched=(()=>{ const d=ls.get('khuluma.schedule',null); if(d&&Array.isArray(d.steps)) return d;
+  return {now:0,steps:[0,2,3,4,7,10,11,20,21,22,23].map(i=>({id:uid('s'),e:SCH_TPL[i][0],l:[SCH_TPL[i][1],SCH_TPL[i][2]]}))}; })();
+const saveSched=()=>ls.set('khuluma.schedule',sched);
+const schL=st=>st.l[settings.lang==='af'?1:0]||st.l[0];
+const SCH_T={schedule:['My day','My dag'],firstthen:['First, then','Eers, dan']};
+const SW={first:['First','Eers'],then:['Then','Dan'],now:['Now','Nou'],done:['Finished','Klaar'],next:['Finished! What’s next?','Klaar! Wat’s volgende?'],timer:['Timer','Tydhouer']};
+const sw=k=>SW[k][settings.lang==='af'?1:0];
+function schedTile(st,i){ const cls=i<sched.now?' sch-done':i===sched.now?' sch-now':'';
+  return `<button class="tile dwell sch fk-p${cls}" data-act="schsay" data-id="${i}">${i<sched.now?'<span class="vo" aria-hidden="true">✅</span>':''}<span class="pic"><span class="sym" aria-hidden="true">${esc(st.e)}</span></span><span class="lbl">${i===sched.now?`<small class="when">${sw('now')}</small>`:''}${esc(schL(st))}</span></button>`; }
+function scheduleCells(){ if(!sched.steps.length) return [noteHTML('🗓️','Add the steps of the day: hold the gear › My day')];
+  return [...sched.steps.map(schedTile),
+    `<button class="tile dwell fk-v sch-next" data-act="schnext"><span class="pic"><span class="sym" aria-hidden="true">✅</span></span><span class="lbl">${sw('next')}</span></button>`,
+    folderHTML('firstthen','👉',SCH_T.firstthen[settings.lang==='af'?1:0]),
+    `<button class="tile dwell fk-x" data-act="timer"><span class="pic"><span class="sym" aria-hidden="true">⏳</span></span><span class="lbl">${sw('timer')}</span></button>`]; }
+function firstThenCells(){ const a=sched.steps[sched.now], b=sched.steps[sched.now+1]; if(!a) return [noteHTML('🎉',settings.lang==='af'?'Die dag is klaar':'The day is done')];
+  const big=(st,w,act)=>`<button class="tile dwell ft fk-p" data-act="${act}" data-id="${act==='schsay'?sched.steps.indexOf(st):''}"><span class="lbl"><small class="when">${w}</small>${esc(schL(st))}</span><span class="pic"><span class="sym" aria-hidden="true">${esc(st.e)}</span></span></button>`;
+  return [big(a,sw('first'),'schsay'),...(b?[big(b,sw('then'),'schsay')]:[]),`<button class="tile dwell fk-v sch-next" data-act="schnext"><span class="pic"><span class="sym" aria-hidden="true">✅</span></span><span class="lbl">${sw('done')}</span></button>`]; }
+function schedSay(i){ const st=sched.steps[+i]; if(!st) return; const w=+i===sched.now?sw('now'):+i===sched.now+1?sw('then'):'';
+  tts((w?w+', ':'')+schL(st)); }
+function schedNext(){ if(sched.now<sched.steps.length) sched.now++; saveSched(); const st=sched.steps[sched.now];
+  tone([523,659,784],.15,.1); tts(st?`${sw('done')}! ${sw('now')}, ${schL(st)}.`:(settings.lang==='af'?'Klaar! Die dag is klaar.':'Finished! The day is done.')); renderBoard(); }
+// visual timer: a shrinking ring in the corner, a chime at the end; tap it to stop
+let timerT=0, timerEnd=0, timerLen=0;
+function timerPick(){ const o=$('#timerOv'); o.hidden=false; }
+function timerStart(min){ $('#timerOv').hidden=true; timerLen=min*60000; timerEnd=Date.now()+timerLen; clearInterval(timerT); timerT=setInterval(timerTick,500); timerTick(); $('#timerBadge').hidden=false; }
+function timerStop(){ clearInterval(timerT); $('#timerBadge').hidden=true; timerEnd=0; }
+function timerTick(){ const left=Math.max(0,timerEnd-Date.now()), f=timerLen?left/timerLen:0, b=$('#timerBadge');
+  b.style.setProperty('--f',f); b.querySelector('b').textContent=left>=60000?Math.ceil(left/60000)+' min':Math.ceil(left/1000)+' s';
+  if(left<=0){ timerStop(); tone([784,988,1175,988,784],.3,.18); const st=sched.steps[sched.now+1]; tts((settings.lang==='af'?'Die tyd is verby.':'Time is up.')+(st?` ${sw('then')}, ${schL(st)}.`:'')); } }
+// settings: My day
+function renderSchedSet(){ const box=$('#schList'); if(!box) return;
+  box.innerHTML=sched.steps.length?sched.steps.map((st,i)=>`<div class="sch-row${i===sched.now?' on':''}"><span class="e">${esc(st.e)}</span><input value="${esc(schL(st))}" data-schl="${i}" maxlength="30" aria-label="Step ${i+1}"><button class="btn" data-schnow="${i}" title="Start here">${i===sched.now?'● Now':'Now'}</button><button class="btn" data-schmv="${i}:-1" ${i?'':'disabled'}>↑</button><button class="btn" data-schmv="${i}:1" ${i<sched.steps.length-1?'':'disabled'}>↓</button><button class="btn" data-schrm="${i}">✕</button></div>`).join(''):'<p class="note-text">No steps yet.</p>';
+  $('#schAddSel').innerHTML=SCH_TPL.map((t,i)=>`<option value="${i}">${t[0]} ${settings.lang==='af'?t[2]:t[1]}</option>`).join('')+'<option value="-1">✏️ My own step</option>';
+  $$('[data-schl]',box).forEach(inp=>inp.onchange=()=>{ const st=sched.steps[+inp.dataset.schl]; st.l[settings.lang==='af'?1:0]=inp.value.trim()||schL(st); saveSched(); renderBoard(); });
+  $$('[data-schnow]',box).forEach(b=>b.onclick=()=>{ sched.now=+b.dataset.schnow; saveSched(); renderSchedSet(); renderBoard(); });
+  $$('[data-schmv]',box).forEach(b=>b.onclick=()=>{ const [i,d]=b.dataset.schmv.split(':').map(Number), j=i+d; const x=sched.steps.splice(i,1)[0]; sched.steps.splice(j,0,x); if(sched.now===i) sched.now=j; else if(sched.now===j) sched.now=i; saveSched(); renderSchedSet(); renderBoard(); });
+  $$('[data-schrm]',box).forEach(b=>b.onclick=()=>{ const i=+b.dataset.schrm; sched.steps.splice(i,1); if(sched.now>i) sched.now--; sched.now=Math.min(sched.now,sched.steps.length); saveSched(); renderSchedSet(); renderBoard(); }); }
+$('#schAdd').addEventListener('click',()=>{ const i=+$('#schAddSel').value, t=i>=0?SCH_TPL[i]:['⭐','New step','Nuwe stap']; sched.steps.push({id:uid('s'),e:t[0],l:[t[1],t[2]]}); saveSched(); renderSchedSet(); renderBoard(); });
+$('#schReset').addEventListener('click',()=>{ sched.now=0; saveSched(); renderSchedSet(); renderBoard(); toast('Back to the first step'); });
+$$('#timerOv [data-min]').forEach(b=>b.addEventListener('click',()=>timerStart(+b.dataset.min)));
+$('#timerCancel').addEventListener('click',()=>{ $('#timerOv').hidden=true; });
+$('#timerBadge').addEventListener('click',()=>{ timerStop(); toast('Timer stopped'); });
 
 // ---------- Khuluma Control: running a button ----------
 function ctlTileHTML(it){ const st=it.kind==='call'?'Call':it.kind==='button'?'Go':it.state?'On':'Off';
@@ -2344,7 +2425,7 @@ $('#openAcad').addEventListener('click',openAcad);
 $('#acClose').addEventListener('click',()=>{ $('#acadOv').hidden=true; openSettings('quick'); });
 
 // ---------- workspace frame around the settings (child header, section title, resource links) ----------
-const WS_TITLES={quick:['This child','Overview'],control:['This child','Khuluma Control'],board:['This child','Board & language'],personal:['This child','Photos, voices & scenes'],access:['This child','Access'],vision:['This child','Vision & CVI'],training:['This child','Gaze training'],
+const WS_TITLES={quick:['This child','Overview'],control:['This child','Khuluma Control'],schedule:['This child','My day'],board:['This child','Board & language'],personal:['This child','Photos, voices & scenes'],access:['This child','Access'],vision:['This child','Vision & CVI'],training:['This child','Gaze training'],
   assess:['Clinical','Khuluma Assess'],goals:['Clinical','Goals'],insights:['Clinical','Insights'],setup:['Workspace','Setup & backup'],account:['Workspace','Account & subscription']};
 function wsHeader(name){ const t=WS_TITLES[name]||['Settings',name], nm=window.khulumaChildName||''; $('#wsCrumb').textContent=(t[0]==='Workspace'?'Workspace':(nm?nm+' · ':'')+t[0]); $('#wsTitle').textContent=t[1]; $('#settings').scrollTop=0; }
 function wsChild(){ const el=$('#wsChild'); if(!el) return; const nm=window.khulumaChildName||(settings.passport&&settings.passport.name)||'', ph=settings.passport&&settings.passport.photo;
