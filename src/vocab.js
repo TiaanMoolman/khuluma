@@ -692,7 +692,7 @@ const TOPIC_ORDER=['actions','food','drinks','people','animals','bodyparts','clo
 const PERSONAL=[
  ['family','👪',['Family names','Familiename']],['friends','🧑‍🤝‍🧑',['Friends','Vriende']],['foods','🍽️',['Favourite foods','Gunsteling kos']],
  ['places','📍',['Favourite places','Gunsteling plekke']],['tv','📺',['Movies & TV','Flieks & TV']],['school','🏫',['My school','My skool']],
- ['leisure','🎨',['My leisure','My stokperdjies']],['stores','🛍️',['Favourite shops','Gunsteling winkels']]];
+ ['leisure','🎨',['My leisure','My stokperdjies']],['stores','🛍️',['Favourite shops','Gunsteling winkels']],['saved','⭐',['My sentences','My sinne']]];
 
 // ---------- Verbs for the sentence builder ----------
 // en: base (third person and particles are worked out below). af: v = finite verb; end = word that moves to the end

@@ -963,6 +963,24 @@ html[data-model="1"] #board{outline:6px solid #8e6ee0;outline-offset:-6px}
 .ctl-grid .fld{margin:0}.ctl-grid input,.ctl-grid select{width:100%}
 .ctl-act{display:grid;grid-template-columns:minmax(0,150px) minmax(0,1fr);gap:8px}
 .ctl-help ul{margin:0;padding-left:1.2em}.ctl-help li{margin:6px 0;font-size:.93rem}
+
+/* find a word + my messages */
+.find-ov{display:grid;place-items:start center;padding-top:max(4vh,env(safe-area-inset-top,0px))}
+.find-ov[hidden]{display:none}
+.find-sheet{width:min(720px,94vw);max-height:88vh;overflow:auto;border-radius:20px;padding:20px 22px}
+.find-top{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:12px}
+#findQ{width:100%;font-size:1.25rem;padding:14px 16px;border-radius:14px;border:2px solid var(--k-line,#DFE5DD);margin-bottom:10px}
+#findQ:focus{border-color:var(--k-forest,#173E35);outline:0}
+.find-row{display:grid;grid-template-columns:52px minmax(0,1fr) auto auto;gap:10px;align-items:center;padding:10px 0;border-top:1px solid var(--k-line,#DFE5DD)}
+.find-pic{width:52px;height:52px;display:grid;place-items:center;font-size:2rem;border-radius:12px;background:#F6F7F3;overflow:hidden}
+.find-pic img{width:100%;height:100%;object-fit:cover}
+.find-w b{display:block;font-size:1.1rem}.find-w small{color:var(--k-muted,#65766C)}
+@media (max-width:560px){.find-row{grid-template-columns:44px minmax(0,1fr)}.find-row .btn{grid-column:span 1}}
+.tile.found,.hot.found{animation:foundPulse .9s ease-in-out 6;outline:5px solid #e9be14;outline-offset:2px;z-index:2}
+@keyframes foundPulse{50%{transform:scale(1.06);box-shadow:0 0 0 10px rgba(233,190,20,.35)}}
+@media (prefers-reduced-motion:reduce){.tile.found,.hot.found{animation:none}}
+.tile.hist .lbl,.tile.hist-save .lbl{font-size:clamp(12px,min(9cqh,7.5cqw),26px);line-height:1.2;white-space:normal;word-spacing:normal}
+.tile.hist-save{border-style:dashed}
 </style>
 
 <div id="planBar" hidden role="status"></div>
@@ -977,6 +995,8 @@ html[data-model="1"] #board{outline:6px solid #8e6ee0;outline-offset:-6px}
     <button class="ctl dwell" data-act="del" data-repeat="1"><span class="i" aria-hidden="true">⌫</span><span data-ui="del">Delete</span></button>
     <button class="ctl dwell" data-act="clear"><span class="i" aria-hidden="true">✕</span><span data-ui="clear">Clear</span></button>
     <button id="langBtn" class="ctl minor dwell" data-act="lang" hidden><span class="i" id="langCodes">EN ⇄ AF</span><span data-ui="language">Language</span></button>
+    <button class="ctl minor dwell" data-act="go" data-id="history"><span class="i" aria-hidden="true">💬</span><span data-ui="history">My messages</span></button>
+    <button class="ctl minor dwell" data-act="find"><span class="i" aria-hidden="true">🔍</span><span data-ui="find">Find a word</span></button>
     <button class="ctl minor dwell" data-act="share"><span class="i" aria-hidden="true">📋</span><span data-ui="share">Copy</span></button>
   </div>
   <div id="next" aria-label="Suggested next words"><div class="nlabel">Next<b>learns as you go</b></div><div class="nrow"></div></div>
@@ -1483,6 +1503,10 @@ html[data-model="1"] #board{outline:6px solid #8e6ee0;outline-offset:-6px}
   <div class="stage" id="stage"></div>
 </section>
 
+<section id="findOv" class="overlay ws find-ov" hidden aria-label="Find a word"><div class="sheet find-sheet">
+  <div class="find-top"><h2 style="margin:0">Find a word</h2><button class="btn" id="findClose">Close</button></div>
+  <input id="findQ" type="search" placeholder="Type a word…" autocomplete="off" autocapitalize="off" spellcheck="false" aria-label="Word to find">
+  <div id="findRes" aria-live="polite"></div></div></section>
 <section id="ctlCallOv" class="ctl-call-ov" hidden role="alertdialog" aria-label="Call caregiver"><div class="ctl-call-box"><div class="ctl-bell" aria-hidden="true">🔔</div><p id="ctlCallTxt">Someone is calling you</p><button class="btn primary" id="ctlCallStop">I’m coming</button></div></section>
 <section id="auth" class="overlay" hidden aria-label="Sign in"><div class="sheet auth-sheet" id="authBody"></div></section>
 

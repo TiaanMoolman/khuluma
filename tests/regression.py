@@ -123,6 +123,21 @@ async def main():
         st=await pg.evaluate("JSON.parse(localStorage.getItem('khuluma.v1')).academy")
         check('Academy: recommended and done saved with the board',st and 'model' in st['assigned'] and any(d['id']=='model' for d in st['done']),str(st))
         check('no script errors (Academy)',not errs,'; '.join(errs)); await ctx.close()
+        # 16. find a word: shows where it lives and highlights it
+        ctx,pg,errs=await page(b,{'mode':'touch','layout':'core'})
+        await pg.click('[data-act="find"]'); await pg.fill('#findQ','juice'); await pg.wait_for_timeout(200)
+        check('find a word lists juice with its path','Drinks' in await pg.locator('#findRes').inner_text())
+        await pg.locator('[data-fgo]').first.click(); await pg.wait_for_timeout(400)
+        check('find a word highlights the button',await pg.evaluate("(document.querySelector('.found')||{}).dataset?.id")=='drinks:juice')
+        # 17. My messages: say again and save as a favourite
+        await pg.evaluate("window.__khuluma.go('core')"); await pg.wait_for_timeout(200)
+        for k in ['core:i','core:want','core:more']: await pg.locator(f'#grid [data-id="{k}"]').first.click()
+        await pg.locator('#msgbar .ctl.speak').click(); await pg.locator('#msgbar [data-act="clear"]').click()
+        await pg.click('[data-act="go"][data-id="history"]'); await pg.wait_for_timeout(200); await pg.locator('#grid .hist').first.click(); await pg.wait_for_timeout(200)
+        check('recent message can be said again','want' in await pg.locator('#msg').inner_text())
+        await pg.locator('#grid .hist-save').click(); await pg.wait_for_timeout(200)
+        fav=await pg.evaluate("JSON.parse(localStorage.getItem('khuluma.custom')).filter(c=>c.group==='saved').length")
+        check('favourite saved as a personal sentence',fav==1,str(fav)); check('no script errors (find, messages)',not errs,'; '.join(errs)); await ctx.close()
         # 6. offline: the app opens with no internet after one visit
         ctx,pg,errs=await page(b,{'mode':'touch','layout':'core'})
         await pg.evaluate("navigator.serviceWorker&&navigator.serviceWorker.ready"); await pg.reload(); await pg.wait_for_timeout(1200)

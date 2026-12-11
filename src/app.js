@@ -4,7 +4,7 @@ const UI={speak:['Speak','Praat'],del:['Delete','Vee uit'],clear:['Clear','Maak 
   rest:['Rest my eyes','Rus my oë'],resume:['Start again','Begin weer'],attn:['Come here','Kom hier'],goback:['Back','Terug'],
   core:['Core words','Kernwoorde'],quick:['QuickFires','Vinnig'],topics:['Topics','Onderwerpe'],keyboard:['Keyboard','Sleutelbord'],
   pain:['Where it hurts','Waar dit seer is'],yesno:['Yes / No','Ja / Nee'],scenes:['Scenes','Tonele'],personal:['Personal','Persoonlik'],hold:['Hold for settings','Hou vir instellings'],
-  library:['Library','Biblioteek'],control:['Control','Beheer'],back:['My back','My rug'],pick:['Look at where it hurts','Kyk waar dit seer is'],space:['space','spasie'],addword:['Add word','Voeg by']};
+  library:['Library','Biblioteek'],control:['Control','Beheer'],history:['My messages','My boodskappe'],find:['Find a word','Soek ’n woord'],back:['My back','My rug'],pick:['Look at where it hurts','Kyk waar dit seer is'],space:['space','spasie'],addword:['Add word','Voeg by']};
 const ATTN=['Come here, please.','Kom asseblief hier.'];
 const SAMPLE=['Hello. I want water, please.','Hallo. Ek wil asseblief water hê.'];
 
@@ -275,7 +275,7 @@ let ctl=(()=>{ const d=ls.get('khuluma.control',null); if(d&&Array.isArray(d.ite
   return {on:false,speak:true,items:['lights','music','tv','fan','curtains','aircon','night','call','lamp'].map(id=>ctlFrom(CTL_TPL.find(t=>t[0]===id)))}; })();
 const saveCtl=()=>ls.set('khuluma.control',ctl);
 const visibleItems=keys=>keys.map(getItem).filter(it=>it&&(editing||!it.hidden));
-const HOME=[['core','⭐'],['yesno','👍'],['quick','⚡'],['pain','🩹'],['list:feel','😊'],['list:body','♿'],['list:food','🍎'],['list:drinks','🥤'],['list:toys','🧸'],
+const HOME=[['core','⭐'],['yesno','👍'],['history','💬'],['quick','⚡'],['pain','🩹'],['list:feel','😊'],['list:body','♿'],['list:food','🍎'],['list:drinks','🥤'],['list:toys','🧸'],
   ['personal','💛'],['scenes','🖼️'],['library','📚'],['keyboard','⌨️']];
 function viewTitle(v){ if(v.startsWith('list:')) return listOf(v.slice(5)).n[L()]; return UI[v]?ui(v):v; }
 function libraryFolders(){
@@ -313,6 +313,7 @@ function renderBoard(){
   if(v==='home'&&firstWords()){ view='core'; return renderBoard(); }
   if(v==='home'){ const H=ctl.on?[...HOME,['control','🏠']]:HOME; return layCells(H.map(([id,e])=>folderHTML(id,e,viewTitle(id))),H.length); }
   if(v==='control') return layCells(ctl.items.map(ctlTileHTML),ctl.items.length);
+  if(v==='history') return layCells(historyCells());
   if(v==='library'||v==='topics') return layCells(libraryFolders());
   if(v==='quick') return layCells(visibleItems(QUICKFIRES).map(it=>tileHTML(it)));
   if(v==='scenes'){
@@ -573,9 +574,12 @@ function activate(el){
     case 'pause': paused=!paused; renderUI(); renderNav(); startDwell(null); break;
     case 'go': go(id); break;
     case 'ctl': ctlRun(id); break;
+    case 'again': { const h=msgHist[+id]; if(h){ msg=histItems(h); renderMsg(); sayItems(msg,true); log.spoken++; log.recent.unshift({t:Date.now(),s:sentence()}); log.recent=log.recent.slice(0,40); saveLog(); rememberMsg(); if(view==='history') renderBoard(); } break; }
+    case 'favsave': saveFav(); break;
+    case 'find': openFind(); break;
     case 'yn1':{ const it=getItem(id); if(!it) break; logSel(id); sayItems([it]); el.classList.remove('said'); void el.offsetWidth; el.classList.add('said'); break; }
     case 'back': back(); break;
-    case 'speak': if(typed) commitTyped(); if(msg.length){ sayItems(msg,true); log.spoken++; log.recent.unshift({t:Date.now(),s:sentence()}); log.recent=log.recent.slice(0,40); saveLog(); } break;
+    case 'speak': if(typed) commitTyped(); if(msg.length){ rememberMsg(); sayItems(msg,true); log.spoken++; log.recent.unshift({t:Date.now(),s:sentence()}); log.recent=log.recent.slice(0,40); saveLog(); } break;
     case 'del': if(view==='keyboard'&&typed){ typed=typed.slice(0,-1); renderKeyboard(); break; } msg.pop(); if(Date.now()-lastAdd<3000){ log.undo++; saveLog(); lastAdd=0; } renderMsg(); break;
     case 'clear': msg=[]; typed=''; renderMsg(); if(view==='keyboard') renderKeyboard(); break;
     case 'share':{ const s=sentence(); if(!s) break; (navigator.clipboard?navigator.clipboard.writeText(s):Promise.reject()).then(()=>toast('Message copied'),()=>toast(s)); break; }
@@ -592,7 +596,7 @@ function activate(el){
   }
   if(settings.mode==='scan') setTimeout(startScan,30);
 }
-const settingsOpen=()=>!$('#acadOv').hidden||!$('#recOv').hidden||!$('#assessOv').hidden||!$('#coachOv').hidden||!$('#settings').hidden||!$('#editor').hidden||!$('#sceneEd').hidden||!$('#watchOv').hidden||!$('#printOv').hidden||!$('#passOv').hidden;
+const settingsOpen=()=>!$('#findOv').hidden||!$('#acadOv').hidden||!$('#recOv').hidden||!$('#assessOv').hidden||!$('#coachOv').hidden||!$('#settings').hidden||!$('#editor').hidden||!$('#sceneEd').hidden||!$('#watchOv').hidden||!$('#printOv').hidden||!$('#passOv').hidden;
 const practiceOpen=()=>!$('#practice').hidden;
 const overlayOpen=()=>settingsOpen()||practiceOpen()||!$('#auth').hidden;
 
@@ -1254,6 +1258,56 @@ window.__khulumaApp={ photoCount,
 window.__khuluma={compose,ITEMS,getItem,go:v=>{go(v);},suggestions,fresh,get msg(){return msg;},set msg(v){msg=v;},get ov(){return ov;},get custom(){return custom;},refreshMsg};
 (async()=>{ renderAll(); applyMode(); wake(); await idb.open(); await preloadMedia(); renderAll(); applyMode(); purgeMedia();
   if(recReset) setTimeout(()=>toast('Recordings were cleared so English and Afrikaans stay separate. Record each word again with the board in its own language.'),800); })();
+
+// ---------- Find a word: shows where a word lives on the board, so partners can model it and children learn the path ----------
+const normF=s=>String(s||'').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[’‘]/g,"'").trim();
+function findIndex(){ const out=[], seen=new Set();
+  const add=(key,v,path,it)=>{ it=it||getItem(key); if(!it||it.hidden||seen.has(key)) return; seen.add(key); out.push({key,v,path,it}); };
+  if(settings.layout!=='yesno'){ const B=boardKeys(); B.keys.forEach((k,i)=>{ if(k&&B.shown[i]) add(k,'core',[ui('core')]); }); }
+  QUICKFIRES.forEach(k=>add(k,'quick',[ui('quick')]));
+  [...LIST_ORDER.filter(id=>id!=='personal'),...TOPIC_ORDER,...(settings.vocab==='advanced'?ADV_ORDER:[])].forEach(id=>{ const l=listOf(id); if(l) l.items.forEach(k=>add(k,'list:'+id,[ui('library'),l.n[L()]])); });
+  custom.forEach(c=>{ const g=PERSONAL.find(p=>p[0]===c.group); add('mine:'+c.id,'pgroup:'+c.group,[ui('library'),ui('personal'),g?g[2][L()]:'']); });
+  SCENES.forEach(s=>s.hot.forEach((h,i)=>add(`scn:${s.id}:${i}`,'scene:'+s.id,[ui('scenes'),s.n[L()]])));
+  scenesC.forEach(s=>(s.hot||[]).forEach((h,i)=>add(`scn:${s.id}:${i}`,'scene:'+s.id,[ui('scenes'),s.title])));
+  return out; }
+function findWords(q){ q=normF(q); if(!q) return [];
+  const score=e=>{ const ws=[word(e.it),e.it.w&&e.it.w[0],settings.lang2&&e.it.w&&e.it.w[L(settings.lang2)],e.it.label].filter(Boolean).map(normF);
+    if(ws.some(w=>w===q)) return 0; if(ws.some(w=>w.startsWith(q))) return 1; if(ws.some(w=>w.split(/[\s-]+/).some(p=>p.startsWith(q)))) return 2; if(q.length>2&&ws.some(w=>w.includes(q))) return 3; return 9; };
+  return findIndex().map(e=>({...e,s:score(e)})).filter(e=>e.s<9).sort((a,b)=>a.s-b.s||(a.v==='core'?-1:b.v==='core'?1:0)).slice(0,30); }
+function openFind(){ const o=$('#findOv'); o.hidden=false; const q=$('#findQ'); q.value=''; renderFind(); setTimeout(()=>q.focus(),50); }
+function renderFind(){ const r=findWords($('#findQ').value), box=$('#findRes');
+  box.innerHTML=!$('#findQ').value.trim()?'<p class="note-text">Type a word, for example <b>more</b>, <b>juice</b> or <b>sad</b>. Khuluma shows where it is, so you can show the child the way to it.</p>'
+    :r.length?r.map((e,i)=>`<div class="find-row"><span class="find-pic">${picHTML(e.it)}</span><span class="find-w"><b>${esc(word(e.it))}</b><small>${e.path.filter(Boolean).map(esc).join(' › ')}</small></span><button class="btn" data-fsay="${i}">🔊 Say</button><button class="btn primary" data-fgo="${i}">Show me</button></div>`).join('')
+    :`<p class="note-text">“${esc($('#findQ').value)}” is not on this board yet. Add it as a personal word: hold the gear › Photos, voices &amp; scenes.</p>`;
+  $$('[data-fsay]',box).forEach(b=>b.onclick=()=>sayItems([r[+b.dataset.fsay].it]));
+  $$('[data-fgo]',box).forEach(b=>b.onclick=()=>{ $('#findOv').hidden=true; showWord(r[+b.dataset.fgo]); }); }
+// go to the page the word is on and make the button pulse, so the partner can press it (modelling)
+function showWord(e){ if(view!==e.v) go(e.v);
+  renderBoard(); const sel=`[data-id="${CSS.escape(e.key)}"]`; let el=document.querySelector('#grid '+sel+',#scene '+sel), n=0;
+  while(!el&&page<pages-1&&n++<50){ page++; renderBoard(); el=document.querySelector('#grid '+sel); }
+  renderNav();
+  if(!el){ toast(e.path.filter(Boolean).join(' › ')); return; }
+  el.classList.add('found'); el.scrollIntoView({block:'nearest'}); setTimeout(()=>el.classList.remove('found'),6000);
+  toast(e.path.filter(Boolean).join(' › ')+' › '+word(e.it)); }
+$('#findQ').addEventListener('input',renderFind);
+$('#findClose').addEventListener('click',()=>{ $('#findOv').hidden=true; });
+
+// ---------- My messages: say a recent message again, and keep favourites ----------
+// Recent messages stay on this device. Favourites are saved as personal words (Personal › My sentences), so they
+// sync to the team and are also reachable from the board with eye gaze and switches.
+let msgHist=ls.get('khuluma.history',[]);
+function rememberMsg(){ if(!msg.length) return; const items=msg.map(it=>it.key&&!it.key.startsWith('typed:')&&getItem(it.key)?{k:it.key}:{o:{key:it.key,e:it.e,w:it.w,c:it.c,custom:true,label:it.label||word(it)}});
+  const s=sentence(); msgHist=[{t:Date.now(),s,items},...msgHist.filter(h=>h.s!==s)].slice(0,30); ls.set('khuluma.history',msgHist); }
+const histItems=h=>h.items.map(x=>x.k?getItem(x.k):x.o).filter(Boolean);
+function histTileHTML(h,i){ return `<button class="tile dwell hist fk-x" data-act="again" data-id="${i}"><span class="pic"><span class="sym" aria-hidden="true">💬</span></span><span class="lbl">${esc(h.s)}</span></button>`; }
+function saveFav(){ const s=sentence(); if(!msg.length||!s) return;
+  if(custom.some(c=>c.group==='saved'&&normF(c.label)===normF(s))){ toast('Already in My sentences'); return; }
+  custom.push({id:uid('w'),label:s.slice(0,120),e:'⭐',group:'saved'}); save(); toast('Saved in Personal › My sentences ⭐'); renderBoard(); }
+function historyCells(){ const favs=visibleItems(custom.filter(c=>c.group==='saved').map(c=>'mine:'+c.id)).map(it=>tileHTML(it));
+  const saved=msg.length&&custom.some(c=>c.group==='saved'&&normF(c.label)===normF(sentence()));
+  const save=msg.length&&!saved?[`<button class="tile dwell hist-save fk-x" data-act="favsave"><span class="pic"><span class="sym" aria-hidden="true">⭐</span></span><span class="lbl">${settings.lang==='af'?'Bewaar hierdie sin':'Save this message'}</span></button>`]:[];
+  const rec=msgHist.map(histTileHTML);
+  return [...save,...favs,...rec].length?[...save,...favs,...rec]:[noteHTML('💬','Messages that are spoken appear here, so they can be said again with one choice.')]; }
 
 // ---------- Khuluma Control: running a button ----------
 function ctlTileHTML(it){ const st=it.kind==='call'?'Call':it.kind==='button'?'Go':it.state?'On':'Off';
