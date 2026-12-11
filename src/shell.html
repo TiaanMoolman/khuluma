@@ -981,6 +981,12 @@ html[data-model="1"] #board{outline:6px solid #8e6ee0;outline-offset:-6px}
 @media (prefers-reduced-motion:reduce){.tile.found,.hot.found{animation:none}}
 .tile.hist .lbl,.tile.hist-save .lbl{font-size:clamp(12px,min(9cqh,7.5cqw),26px);line-height:1.2;white-space:normal;word-spacing:normal}
 .tile.hist-save{border-style:dashed}
+
+/* word forms + news */
+.nx.nx-form{border-style:dashed;border-width:2px}
+.nx.nx-form .e{font-size:1.1em}
+.tile.newsy .lbl{font-size:clamp(12px,min(8cqh,7cqw),24px);line-height:1.2;white-space:normal;word-spacing:normal}
+.tile.newsy .lbl .when{display:block;font-size:.72em;font-weight:700;opacity:.65;margin-bottom:2px}
 </style>
 
 <div id="planBar" hidden role="status"></div>
@@ -1067,6 +1073,11 @@ html[data-model="1"] #board{outline:6px solid #8e6ee0;outline-offset:-6px}
         <p class="note-text" style="margin:0 0 12px">Children talk most about the people and things they love. Tap one to add a photo and record your own voice saying it.</p>
         <div class="pchips" id="personalChips"></div>
         <div class="btns" style="margin-top:14px"><button class="btn" id="qsAdd">＋ Another word</button><button class="btn" data-tier="therapist" id="qsEdit">✏️ Change or hide buttons on the board</button></div>
+      </div>
+      <div class="card qs">
+        <h2>📰 Today’s news</h2>
+        <p class="note-text" style="margin:0 0 12px">Help the child tell what happened: at school, at home, on the weekend. Add a photo, one short sentence the child would say (“I went to the beach with Gogo”) and record it in your voice. It appears on the child’s <b>My news</b> page, together with buttons to tell it and chat about it. News is removed after 14 days. Photos reach other devices only when photo sharing is on.</p>
+        <div class="btns"><button class="btn primary" id="newsAdd">＋ Add news</button></div>
       </div>
       <div class="card qs coach-card">
         <h2>Partner coach</h2>
@@ -1194,6 +1205,7 @@ html[data-model="1"] #board{outline:6px solid #8e6ee0;outline-offset:-6px}
       <div class="card">
         <h2>Display</h2>
         <div class="row"><label for="hs">Scene hotspot size</label><select id="hs"><option value="96">Medium</option><option value="124">Large</option><option value="156">Extra large</option></select><span></span></div>
+        <div class="row"><label for="forms">Word forms in the Next row<small>After a word, offer its forms: dogs, played, playing, bigger (English)</small></label><span></span><input type="checkbox" id="forms"></div>
         <div class="row"><label for="suggest">Show the Next row<small>Suggests likely next words and learns the child’s own word pairs</small></label><span></span><input type="checkbox" id="suggest"></div>
         <div class="row"><label for="labels">Show word labels</label><span></span><input type="checkbox" id="labels"></div>
         <div class="row"><label for="speakEach">Say each word when chosen</label><span></span><input type="checkbox" id="speakEach"></div>

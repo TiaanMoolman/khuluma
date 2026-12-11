@@ -948,3 +948,9 @@ html[data-model="1"] #board{outline:6px solid #8e6ee0;outline-offset:-6px}
 @media (prefers-reduced-motion:reduce){.tile.found,.hot.found{animation:none}}
 .tile.hist .lbl,.tile.hist-save .lbl{font-size:clamp(12px,min(9cqh,7.5cqw),26px);line-height:1.2;white-space:normal;word-spacing:normal}
 .tile.hist-save{border-style:dashed}
+
+/* word forms + news */
+.nx.nx-form{border-style:dashed;border-width:2px}
+.nx.nx-form .e{font-size:1.1em}
+.tile.newsy .lbl{font-size:clamp(12px,min(8cqh,7cqw),24px);line-height:1.2;white-space:normal;word-spacing:normal}
+.tile.newsy .lbl .when{display:block;font-size:.72em;font-weight:700;opacity:.65;margin-bottom:2px}

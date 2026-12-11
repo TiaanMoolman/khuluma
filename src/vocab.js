@@ -129,6 +129,27 @@ const QUICKFIRES=reg('quick',`
 ↩️|That’s not what I meant|Dis nie wat ek bedoel het nie|x
 ✋|Wait|Wag|v`);
 
+// ---------- Talking about my day: news starters and comments (the My news page) ----------
+const TALK=reg('talk',`
+📣|Guess what!|Raai wat!|s
+🗞️|I have news|Ek het nuus|s
+🏫|At school|By die skool|s
+🏠|At home|By die huis|s
+🌅|This morning|Vanoggend|s
+📅|Yesterday|Gister|s
+🎉|It was fun|Dit was lekker|s
+😞|It was sad|Dit was hartseer|s
+😠|It was not nice|Dit was nie lekker nie|s
+😲|Wow!|Sjoe!|s
+🙋|Me too|Ek ook|s
+👉|What about you?|En jy?|q
+🤔|Tell me more|Vertel my meer|s
+❓|What did you do?|Wat het jy gedoen?|q
+😮|Really?|Regtig?|q
+👀|Look!|Kyk!|s
+👍|Cool!|Cool!|s
+🙈|Oops!|Oeps!|s`);
+
 // ---------- Word lists (right-hand column) ----------
 const LISTS={
  little:{e:'🧩',n:['Little words','Klein woordjies'],items:reg('little',`
@@ -692,7 +713,7 @@ const TOPIC_ORDER=['actions','food','drinks','people','animals','bodyparts','clo
 const PERSONAL=[
  ['family','👪',['Family names','Familiename']],['friends','🧑‍🤝‍🧑',['Friends','Vriende']],['foods','🍽️',['Favourite foods','Gunsteling kos']],
  ['places','📍',['Favourite places','Gunsteling plekke']],['tv','📺',['Movies & TV','Flieks & TV']],['school','🏫',['My school','My skool']],
- ['leisure','🎨',['My leisure','My stokperdjies']],['stores','🛍️',['Favourite shops','Gunsteling winkels']],['saved','⭐',['My sentences','My sinne']]];
+ ['leisure','🎨',['My leisure','My stokperdjies']],['stores','🛍️',['Favourite shops','Gunsteling winkels']],['saved','⭐',['My sentences','My sinne']],['news','📰',['My news','My nuus']]];
 
 // ---------- Verbs for the sentence builder ----------
 // en: base (third person and particles are worked out below). af: v = finite verb; end = word that moves to the end

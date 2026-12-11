@@ -4,7 +4,7 @@ const UI={speak:['Speak','Praat'],del:['Delete','Vee uit'],clear:['Clear','Maak 
   rest:['Rest my eyes','Rus my oë'],resume:['Start again','Begin weer'],attn:['Come here','Kom hier'],goback:['Back','Terug'],
   core:['Core words','Kernwoorde'],quick:['QuickFires','Vinnig'],topics:['Topics','Onderwerpe'],keyboard:['Keyboard','Sleutelbord'],
   pain:['Where it hurts','Waar dit seer is'],yesno:['Yes / No','Ja / Nee'],scenes:['Scenes','Tonele'],personal:['Personal','Persoonlik'],hold:['Hold for settings','Hou vir instellings'],
-  library:['Library','Biblioteek'],control:['Control','Beheer'],history:['My messages','My boodskappe'],find:['Find a word','Soek ’n woord'],back:['My back','My rug'],pick:['Look at where it hurts','Kyk waar dit seer is'],space:['space','spasie'],addword:['Add word','Voeg by']};
+  library:['Library','Biblioteek'],control:['Control','Beheer'],history:['My messages','My boodskappe'],news:['My news','My nuus'],find:['Find a word','Soek ’n woord'],back:['My back','My rug'],pick:['Look at where it hurts','Kyk waar dit seer is'],space:['space','spasie'],addword:['Add word','Voeg by']};
 const ATTN=['Come here, please.','Kom asseblief hier.'];
 const SAMPLE=['Hello. I want water, please.','Hallo. Ek wil asseblief water hê.'];
 
@@ -83,7 +83,7 @@ const GRID_IDS=GRIDS.map(g=>g[0]);
 const validGrid=g=>{ const m=/^(\d+)x(\d+)$/.exec(g||''); return !!m&&+m[1]>=1&&+m[1]<=10&&+m[2]>=1&&+m[2]<=6; };
 const DEF={grow:'fixed',finalGrid:'8x6',touchAct:'release',holdMs:0,scanMode:'auto',scanFirst:0,scanLoops:2,swMove:' ',swSel:'Enter',profiles:[],audScan:'off',ynPos:'',mode:'ipad',dwell:1200,scan:1500,guard:700,grid:'8x6',lang:'en',lang2:'',showL2:false,labels:true,speakEach:true,hc:false,voice:'',rate:0.9,
   psize:'220',restBtn:true,skipWeak:false,partner:false,simpleBody:false,mirror:true,grammar:true,hs:'124',layout:'core',
-  cvi:false,cviGrid:'2x1',cviColour:'#ffd400',sil:false,motion:'gentle',spotMs:3500,field:'centre',lookSpeak:false,suggest:true,tileSize:100,tileStyle:'classic',vocab:'standard',words:'core',wordSize:100,bubble:false,bOut:8,bGap:5,bLight:false,bHide:false,cviFont:'nunito',cviText:110,gChoices:3,gTopic:'mix'};
+  cvi:false,cviGrid:'2x1',cviColour:'#ffd400',sil:false,motion:'gentle',spotMs:3500,field:'centre',lookSpeak:false,suggest:true,forms:true,tileSize:100,tileStyle:'classic',vocab:'standard',words:'core',wordSize:100,bubble:false,bOut:8,bGap:5,bLight:false,bHide:false,cviFont:'nunito',cviText:110,gChoices:3,gTopic:'mix'};
 const CVI_FONTS={nunito:'"Nunito","Apple Color Emoji","Segoe UI Emoji","Noto Color Emoji",system-ui,sans-serif',varela:'"Varela Round","Apple Color Emoji","Segoe UI Emoji","Noto Color Emoji",system-ui,sans-serif',andika:'"Andika","Apple Color Emoji","Segoe UI Emoji","Noto Color Emoji",system-ui,sans-serif',atkinson:'"Atkinson Hyperlegible","Apple Color Emoji","Segoe UI Emoji","Noto Color Emoji",system-ui,sans-serif'};
 // Word bubbling: copies of the word stacked in rings. The gap ring (background colour) sits on top of the outline ring (highlight colour).
 function bubbleShadow(gap,out,col,bg){
@@ -104,7 +104,7 @@ if(settings.layout==='standard') settings.layout='core';
 if(!LANGS[settings.lang]) settings.lang='en';
 if(settings.lang2&&(!LANGS[settings.lang2]||settings.lang2===settings.lang)) settings.lang2='';
 if(!validGrid(settings.grid)) settings.grid=settings.layout==='gaze'?'3x3':'8x6';
-let custom=ls.get('khuluma.custom',[]).map((c,i)=>({id:c.id||('c'+i+Date.now().toString(36)),label:c.label||c.w||'',e:c.e||'💛',img:c.img||'',audio:'',audioL:c.audioL||{},group:c.group||'family'}));
+let custom=ls.get('khuluma.custom',[]).map((c,i)=>({id:c.id||('c'+i+Date.now().toString(36)),label:c.label||c.w||'',e:c.e||'💛',img:c.img||'',audio:'',audioL:c.audioL||{},group:c.group||'family',t:c.t||0}));
 let ov=ls.get('khuluma.ov',{});
 // Recordings and renamed labels belong to one language. Older versions mixed them, so the first time this
 // version runs (and when an older backup is restored) every recording is cleared and labels are split per language.
@@ -275,7 +275,7 @@ let ctl=(()=>{ const d=ls.get('khuluma.control',null); if(d&&Array.isArray(d.ite
   return {on:false,speak:true,items:['lights','music','tv','fan','curtains','aircon','night','call','lamp'].map(id=>ctlFrom(CTL_TPL.find(t=>t[0]===id)))}; })();
 const saveCtl=()=>ls.set('khuluma.control',ctl);
 const visibleItems=keys=>keys.map(getItem).filter(it=>it&&(editing||!it.hidden));
-const HOME=[['core','⭐'],['yesno','👍'],['history','💬'],['quick','⚡'],['pain','🩹'],['list:feel','😊'],['list:body','♿'],['list:food','🍎'],['list:drinks','🥤'],['list:toys','🧸'],
+const HOME=[['core','⭐'],['yesno','👍'],['news','📰'],['history','💬'],['quick','⚡'],['pain','🩹'],['list:feel','😊'],['list:body','♿'],['list:food','🍎'],['list:drinks','🥤'],['list:toys','🧸'],
   ['personal','💛'],['scenes','🖼️'],['library','📚'],['keyboard','⌨️']];
 function viewTitle(v){ if(v.startsWith('list:')) return listOf(v.slice(5)).n[L()]; return UI[v]?ui(v):v; }
 function libraryFolders(){
@@ -314,6 +314,7 @@ function renderBoard(){
   if(v==='home'){ const H=ctl.on?[...HOME,['control','🏠']]:HOME; return layCells(H.map(([id,e])=>folderHTML(id,e,viewTitle(id))),H.length); }
   if(v==='control') return layCells(ctl.items.map(ctlTileHTML),ctl.items.length);
   if(v==='history') return layCells(historyCells());
+  if(v==='news') return layCells(newsCells());
   if(v==='library'||v==='topics') return layCells(libraryFolders());
   if(v==='quick') return layCells(visibleItems(QUICKFIRES).map(it=>tileHTML(it)));
   if(v==='scenes'){
@@ -329,7 +330,7 @@ function renderBoard(){
   if(v.startsWith('list:')){ const l=listOf(v.slice(5)); return layCells(l?visibleItems(l.items).map(it=>tileHTML(it,it.hidden?'is-hidden':'')):[]); }
 }
 function renderNav(){
-  const nav=[['back','↩︎','goback'],['core','⭐','core'],['yesno','👍','yesno'],['library','📚','library'],['quick','⚡','quick'],['keyboard','⌨️','keyboard'],['pain','🩹','pain'],['scenes','🖼️','scenes']];
+  const nav=[['back','↩︎','goback'],['core','⭐','core'],['yesno','👍','yesno'],['library','📚','library'],['news','📰','news'],['quick','⚡','quick'],['keyboard','⌨️','keyboard'],['pain','🩹','pain'],['scenes','🖼️','scenes']];
   if(ctl.on) nav.push(['control','🏠','control']);
   const sec=section();
   let h=`<button class="nv hold" id="gearNav" aria-label="Carer settings, press and hold"><span class="i" aria-hidden="true">⚙︎</span><span>${esc(ui('hold'))}</span></button>`;
@@ -373,8 +374,11 @@ function suggestions(){
 }
 function renderNext(){
   const nx=$('#next'); nx.hidden=!settings.suggest||settings.cvi||view==='keyboard'; if(nx.hidden) return;
+  const last=msg[msg.length-1], fit=last&&last.form?last.baseItem:last;
+  const forms=(last&&last.form?[word(fit),...wordForms(fit)]:wordForms(last)).filter(f=>!last||!last.form||f!==last.label).slice(0,3);
+  const fx=forms.map(f=>`<button class="nx dwell nx-form fk-${fit.c}" data-act="form" data-id="${esc(f)}"><span class="e" aria-hidden="true">✨</span><span class="w">${esc(f)}</span></button>`);
   const s=suggestions();
-  nx.querySelector('.nrow').innerHTML=Array.from({length:6},(_,i)=>{ const it=s[i]; if(!it) return '<div class="nx blank" aria-hidden="true"></div>';
+  nx.querySelector('.nrow').innerHTML=fx.join('')+Array.from({length:6-fx.length},(_,i)=>{ const it=s[i]; if(!it) return '<div class="nx blank" aria-hidden="true"></div>';
     const u=it.img&&urls.get(it.img);
     return `<button class="nx dwell fk-${it.c}" data-act="tile" data-id="${esc(it.key)}"><span class="e" aria-hidden="true">${u?`<img src="${u}" alt="" style="width:1.6em;height:1.6em;object-fit:cover;border-radius:50%">`:esc(it.e)}</span><span class="w">${esc(word(it))}</span></button>`; }).join('');
 }
@@ -576,6 +580,7 @@ function activate(el){
     case 'ctl': ctlRun(id); break;
     case 'again': { const h=msgHist[+id]; if(h){ msg=histItems(h); renderMsg(); sayItems(msg,true); log.spoken++; log.recent.unshift({t:Date.now(),s:sentence()}); log.recent=log.recent.slice(0,40); saveLog(); rememberMsg(); if(view==='history') renderBoard(); } break; }
     case 'favsave': saveFav(); break;
+    case 'form': applyForm(id); break;
     case 'find': openFind(); break;
     case 'yn1':{ const it=getItem(id); if(!it) break; logSel(id); sayItems([it]); el.classList.remove('said'); void el.offsetWidth; el.classList.add('said'); break; }
     case 'back': back(); break;
@@ -765,7 +770,7 @@ $('#lang').innerHTML=Object.entries(LANGS).map(([k,v])=>`<option value="${k}">${
 $('#vocab').innerHTML=`<option value="standard">Standard (${STANDARD_COUNT} words)</option><option value="advanced">Advanced (${ADVANCED_COUNT} words)</option>`;
 $('#gridSize').innerHTML=GRIDS.map(([v,n])=>`<option value="${v}">${n}</option>`).join('')+'<option value="custom">Choose my own…</option>';
 const fmt={dwell:v=>(v/1000).toFixed(1)+' s',scan:v=>(v/1000).toFixed(1)+' s',guard:v=>v?(v/1000).toFixed(1)+' s':'Off',rate:v=>Number(v).toFixed(2)+'×'};
-const BOOLS=['labels','speakEach','hc','showL2','restBtn','skipWeak','simpleBody','mirror','grammar','sil','lookSpeak','suggest','bubble','bLight','bHide'];
+const BOOLS=['forms','labels','speakEach','hc','showL2','restBtn','skipWeak','simpleBody','mirror','grammar','sil','lookSpeak','suggest','bubble','bLight','bHide'];
 fmt.spotMs=v=>(v/1000).toFixed(1)+' s';
 function syncSettings(){
   $$('#modes .mode').forEach(b=>b.setAttribute('aria-pressed',b.dataset.mode===settings.mode));
@@ -939,6 +944,7 @@ $('#edGroup').innerHTML=PERSONAL.map(([g,e,n])=>`<option value="${g}">${e} ${n[0
 let role='';
 function setRole(r){ role=r||''; document.documentElement.classList.toggle('role-parent',role==='parent'); }
 function openEditor(key){
+  $('#edLabel').maxLength=40;
   if(role==='parent'&&key&&!key.startsWith('mine:')){ toast('The therapist sets up this button. You can add and change personal words.'); return; }
   if(key&&key.startsWith('typed:')) return;
   const isNew=!key, it=isNew?{key:null,e:'💛',w:['',''],c:'n',custom:true}:getItem(key); if(!it) return;
@@ -1010,7 +1016,7 @@ $('#edSave').addEventListener('click',()=>{
   if(ed.custom){
     if(!ed.label.trim()){ $('#edLabel').focus(); toast('Type the word or phrase first.'); return; }
     const setA=c=>{ c.audioL=Object.assign({},c.audioL||{}); if(ed.audio) c.audioL[ed.lang]=ed.audio; else delete c.audioL[ed.lang]; c.audio=''; return c; };
-    if(ed.isNew) custom.push(setA({id:uid('w'),label:ed.label.trim(),e:ed.e||'💛',img:ed.img,group:ed.group}));
+    if(ed.isNew) custom.push(setA({id:uid('w'),label:ed.label.trim(),e:ed.e||'💛',img:ed.img,group:ed.group,t:Date.now()}));
     else { const c=custom.find(z=>'mine:'+z.id===ed.key); setA(Object.assign(c,{label:ed.label.trim(),e:ed.e||'💛',img:ed.img,group:ed.group})); }
   } else {
     const prev=ov[ed.key]||{}; const o={}; const ll=Object.assign({},prev.labelL||{}); if(ed.label.trim()) ll[ed.lang]=ed.label.trim(); else delete ll[ed.lang]; if(Object.keys(ll).length) o.labelL=ll; if(ed.e&&ed.e!==baseItem(ed.key).e) o.e=ed.e; if(ed.img) o.img=ed.img; if(ed.hidden) o.hidden=true;
@@ -1290,6 +1296,7 @@ function showWord(e){ if(view!==e.v) go(e.v);
   el.classList.add('found'); el.scrollIntoView({block:'nearest'}); setTimeout(()=>el.classList.remove('found'),6000);
   toast(e.path.filter(Boolean).join(' › ')+' › '+word(e.it)); }
 $('#findQ').addEventListener('input',renderFind);
+$('#newsAdd').addEventListener('click',addNews);
 $('#findClose').addEventListener('click',()=>{ $('#findOv').hidden=true; });
 
 // ---------- My messages: say a recent message again, and keep favourites ----------
@@ -1308,6 +1315,47 @@ function historyCells(){ const favs=visibleItems(custom.filter(c=>c.group==='sav
   const save=msg.length&&!saved?[`<button class="tile dwell hist-save fk-x" data-act="favsave"><span class="pic"><span class="sym" aria-hidden="true">⭐</span></span><span class="lbl">${settings.lang==='af'?'Bewaar hierdie sin':'Save this message'}</span></button>`]:[];
   const rec=msgHist.map(histTileHTML);
   return [...save,...favs,...rec].length?[...save,...favs,...rec]:[noteHTML('💬','Messages that are spoken appear here, so they can be said again with one choice.')]; }
+
+// ---------- Word forms (English): dogs, played, playing, plays, bigger ----------
+// Shown first in the Next row after a verb, noun or describing word. Choosing a form replaces the last word,
+// so the child keeps one motor plan for "play" and learns the endings (aided grammar).
+const IRR_PAST={be:'was',am:'was',is:'was',are:'were',go:'went',eat:'ate',see:'saw',have:'had',do:'did',make:'made',come:'came',get:'got',give:'gave',take:'took',drink:'drank',sleep:'slept',sit:'sat',run:'ran',swim:'swam',read:'read',write:'wrote',say:'said',tell:'told',feel:'felt',buy:'bought',bring:'brought',think:'thought',find:'found',sing:'sang',ride:'rode',draw:'drew',throw:'threw',catch:'caught',fall:'fell',hurt:'hurt',put:'put',cut:'cut',win:'won',lose:'lost',wake:'woke',wear:'wore',build:'built',break:'broke',know:'knew',hear:'heard',stand:'stood',fly:'flew',begin:'began',hide:'hid',bite:'bit',blow:'blew',can:'could',will:'would',leave:'left',meet:'met',pay:'paid',send:'sent',spend:'spent',teach:'taught',understand:'understood',hold:'held',keep:'kept',let:'let',shut:'shut',hit:'hit',dig:'dug',feed:'fed',forget:'forgot',grow:'grew',lie:'lay',light:'lit',shake:'shook',shoot:'shot',sweep:'swept',swing:'swung',tear:'tore'};
+const IRR_PL={child:'children',man:'men',woman:'women',foot:'feet',tooth:'teeth',mouse:'mice',sheep:'sheep',fish:'fish',person:'people',goose:'geese',deer:'deer',ox:'oxen',leaf:'leaves',knife:'knives',wolf:'wolves',shelf:'shelves',loaf:'loaves',half:'halves',potato:'potatoes',tomato:'tomatoes',hero:'heroes',bus:'buses',scarf:'scarves',calf:'calves',life:'lives',wife:'wives'};
+const NO_PL=new Set(['water','milk','juice','tea','coffee','rice','bread','pap','money','music','hair','food','sand','snow','rain','help','homework','furniture','sugar','salt','butter','cheese','meat','soup','porridge','mud','grass','air','tv','television','news','information']);
+const COMP={big:['bigger','biggest'],small:['smaller','smallest'],hot:['hotter','hottest'],cold:['colder','coldest'],fast:['faster','fastest'],slow:['slower','slowest'],happy:['happier','happiest'],sad:['sadder','saddest'],tall:['taller','tallest'],short:['shorter','shortest'],long:['longer','longest'],nice:['nicer','nicest'],good:['better','best'],bad:['worse','worst'],loud:['louder','loudest'],quiet:['quieter','quietest'],soft:['softer','softest'],hard:['harder','hardest'],old:['older','oldest'],new:['newer','newest'],young:['younger','youngest'],funny:['funnier','funniest'],dirty:['dirtier','dirtiest'],clean:['cleaner','cleanest'],wet:['wetter','wettest'],dry:['drier','driest'],easy:['easier','easiest'],high:['higher','highest'],low:['lower','lowest'],strong:['stronger','strongest'],heavy:['heavier','heaviest'],light:['lighter','lightest'],dark:['darker','darkest'],sweet:['sweeter','sweetest'],yummy:['yummier','yummiest'],scary:['scarier','scariest'],silly:['sillier','silliest'],busy:['busier','busiest'],tired:['more tired','most tired'],full:['fuller','fullest'],near:['nearer','nearest'],far:['further','furthest'],cute:['cuter','cutest'],pretty:['prettier','prettiest'],ugly:['uglier','ugliest'],angry:['angrier','angriest'],hungry:['hungrier','hungriest'],thirsty:['thirstier','thirstiest'],sick:['sicker','sickest'],warm:['warmer','warmest'],cool:['cooler','coolest'],great:['greater','greatest'],thin:['thinner','thinnest'],fat:['fatter','fattest']};
+const NO_VF=new Set(['can','will','must','should','could','would','may','might','shall','be','am','is','are','was','were','let','please','stop']);
+const CVC=w=>/[^aeiou][aeiou][bdgklmnprt]$/.test(w)&&!/(w|x|y)$/.test(w)&&w.length<=5&&!/^(open|visit|listen|happen|enter|answer|travel|cover|order|offer|water|color|colour)$/.test(w);
+function enIng(w){ if(w==='be') return 'being'; if(/ie$/.test(w)) return w.slice(0,-2)+'ying'; if(/[^aeiou]e$/.test(w)&&!/(ee|ye|oe)$/.test(w)) return w.slice(0,-1)+'ing'; if(CVC(w)) return w+w.slice(-1)+'ing'; return w+'ing'; }
+function enPast(w){ if(IRR_PAST[w]) return IRR_PAST[w]; if(/e$/.test(w)) return w+'d'; if(/[^aeiou]y$/.test(w)) return w.slice(0,-1)+'ied'; if(CVC(w)) return w+w.slice(-1)+'ed'; return w+'ed'; }
+function enThird(w){ if(w==='have') return 'has'; if(w==='be') return 'is'; if(/(s|x|z|ch|sh|o)$/.test(w)) return w+'es'; if(/[^aeiou]y$/.test(w)) return w.slice(0,-1)+'ies'; return w+'s'; }
+function enPlural(w){ if(IRR_PL[w]) return IRR_PL[w]; if(NO_PL.has(w)) return ''; if(/(s|x|z|ch|sh)$/.test(w)) return w+'es'; if(/[^aeiou]y$/.test(w)) return w.slice(0,-1)+'ies'; return w+'s'; }
+function wordForms(it){ if(settings.forms===false||settings.lang!=='en'||!it||!it.w||it.form) return [];
+  const base=String(it.custom?'':it.w[0]).trim(), w=base.toLowerCase(); if(!w||/[\s’'?!.]/.test(w)) return [];
+  let f=[]; if(it.c==='v'&&!NO_VF.has(w)) f=[enPast(w),enIng(w),enThird(w)];
+  else if(it.c==='n') f=[enPlural(w)];
+  else if(it.c==='d'&&COMP[w]) f=COMP[w];
+  const keepCap=s=>base[0]===base[0].toUpperCase()&&base[0]!==base[0].toLowerCase()?s[0].toUpperCase()+s.slice(1):s;
+  return [...new Set(f.filter(x=>x&&x!==w))].map(keepCap); }
+function applyForm(text){ const last=msg[msg.length-1]; if(!last) return;
+  const base=last.form?last.baseItem:last;
+  if(last.form&&text===word(base)){ msg[msg.length-1]=base; lastAdd=Date.now(); renderMsg(); return; }
+  msg[msg.length-1]={key:'typed:'+text.toLowerCase(),e:base.e,img:base.img||'',w:[text,text],c:base.c,custom:true,label:text,form:true,baseItem:base};
+  lastAdd=Date.now(); renderMsg(); if(settings.speakEach) sayItems([msg[msg.length-1]]); }
+
+// ---------- My news: telling what happened, not only asking for things ----------
+// News is added by parents and teachers as personal words in the "news" group (photo, sentence, own voice), so it
+// travels between home and school. It is removed after 14 days. The talk buttons help to tell it and to chat.
+const NEWS_DAYS=14;
+function pruneNews(){ const cut=Date.now()-NEWS_DAYS*864e5, n=custom.length; custom=custom.filter(c=>c.group!=='news'||!c.t||c.t>cut); if(custom.length!==n) save(); }
+function newsWhen(t){ if(!t) return ''; const d=Math.floor((new Date().setHours(0,0,0,0)-new Date(t).setHours(0,0,0,0))/864e5);
+  const af=settings.lang==='af'; return d<=0?(af?'Vandag':'Today'):d===1?(af?'Gister':'Yesterday'):new Date(t).toLocaleDateString(af?'af-ZA':'en-ZA',{weekday:'long'}); }
+function newsCells(){ pruneNews();
+  const news=custom.filter(c=>c.group==='news').sort((a,b)=>(b.t||0)-(a.t||0)).map(c=>getItem('mine:'+c.id)).filter(it=>it&&!it.hidden)
+    .map(it=>{ const c=custom.find(z=>'mine:'+z.id===it.key); return tileHTML(it,'newsy').replace('<span class="lbl">',`<span class="lbl"><small class="when">${esc(newsWhen(c&&c.t))}</small>`); });
+  const talk=visibleItems(TALK).map(it=>tileHTML(it));
+  return [...(news.length?news:[noteHTML('📰','No news yet. Add news from home or school: hold the gear › Overview › Add news.')]),...talk]; }
+function addNews(){ openEditor(null); if(!ed) return; ed.group='news'; ed.e='📰'; $('#edEmoji').value='📰'; $('#edGroup').value='news';
+  $('#edTitle').textContent='Add news · '+LANGS[settings.lang].name; const l=$('#edLabel'); l.maxLength=120; l.placeholder='e.g. I went to the beach with Gogo'; edPreview(); setTimeout(()=>l.focus(),50); }
 
 // ---------- Khuluma Control: running a button ----------
 function ctlTileHTML(it){ const st=it.kind==='call'?'Call':it.kind==='button'?'Go':it.state?'On':'Off';

@@ -138,6 +138,15 @@ async def main():
         await pg.locator('#grid .hist-save').click(); await pg.wait_for_timeout(200)
         fav=await pg.evaluate("JSON.parse(localStorage.getItem('khuluma.custom')).filter(c=>c.group==='saved').length")
         check('favourite saved as a personal sentence',fav==1,str(fav)); check('no script errors (find, messages)',not errs,'; '.join(errs)); await ctx.close()
+        # 18. word forms and My news
+        ctx,pg,errs=await page(b,{'mode':'touch','layout':'core'})
+        await pg.evaluate("window.__khuluma.go('list:actions')"); await pg.wait_for_timeout(200); await pg.locator('#grid [data-id="actions:run"]').first.click(); await pg.wait_for_timeout(150)
+        f=await pg.eval_on_selector_all('#next .nx-form','e=>e.map(x=>x.dataset.id)'); check('word forms offered after a verb',f==['ran','running','runs'],str(f))
+        await pg.locator('#next [data-id="ran"]').click(); await pg.wait_for_timeout(150); check('choosing a form replaces the word','ran' in await pg.locator('#msg').inner_text())
+        await pg.evaluate("window.__khulumaApp.openSettings('quick')"); await pg.wait_for_timeout(200); await pg.click('#newsAdd'); await pg.fill('#edLabel','We baked a cake'); await pg.click('#edSave'); await pg.wait_for_timeout(200)
+        await pg.evaluate("document.querySelector('#settings').hidden=true; window.__khuluma.go('news')"); await pg.wait_for_timeout(300)
+        check('news appears on My news with talk buttons',await pg.locator('#grid .newsy').count()==1 and await pg.locator('#grid [data-id^="talk:"]').count()>=10)
+        check('no script errors (forms, news)',not errs,'; '.join(errs)); await ctx.close()
         # 6. offline: the app opens with no internet after one visit
         ctx,pg,errs=await page(b,{'mode':'touch','layout':'core'})
         await pg.evaluate("navigator.serviceWorker&&navigator.serviceWorker.ready"); await pg.reload(); await pg.wait_for_timeout(1200)
