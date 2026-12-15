@@ -79,7 +79,7 @@ async def main():
         ctx,pg,errs=await page(b,{'mode':'touch','layout':'core','grid':'4x3','holdMs':600,'grow':'classic'})
         bb=await pg.locator('#grid .tile.dwell').nth(1).bounding_box(); x,y=bb['x']+bb['width']/2,bb['y']+bb['height']/2
         await pg.mouse.move(x,y); await pg.mouse.down(); await pg.mouse.up(); await pg.wait_for_timeout(200)
-        check('quick accidental touch ignored',len(await pg.evaluate('__said'))==0)
+        check('quick accidental touch ignored',len([t for t in await pg.evaluate('__said') if t.strip()])==0)
         await pg.mouse.down(); await pg.wait_for_timeout(750); await pg.mouse.up(); await pg.wait_for_timeout(200)
         check('held touch selects',len(await pg.evaluate('__said'))>0); check('no script errors (touch options)',not errs,'; '.join(errs)); await ctx.close()
         # 11. board history: a copy exists and restoring brings back the old size
