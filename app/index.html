@@ -4642,12 +4642,21 @@ function pickVoice(){
 // Some voices read a lone capital "I" as "capital I". Say the word "eye" instead (same sound) when "I" is spoken on its own.
 function speakable(text){ const t=String(text); if(settings.lang!=='en') return t; return /^\s*I\s*[.!?]?\s*$/.test(t)?'eye':t.replace(/(^|[\s.,!?])I(?=[.,!?]?\s*$)/,'$1eye'); }
 function utter(text,plain){ const u=new SpeechSynthesisUtterance(speakable(text)); const v=plain?null:pickVoice(); if(v){ try{ u.voice=v; }catch(e){} u.lang=v.lang; u._voice=v.voiceURI; } else u.lang=LANGS[settings.lang].bcp; u.rate=+settings.rate>0?+settings.rate:1; u.volume=1; return u; }
+// Browsers (Chrome, Safari) only allow speech after the person has clicked, tapped or pressed a key on the page.
+// Eye gaze and dwell never click, so the first click or key press anywhere switches the voice on with a silent word.
+let speechOn=false, warnedBlocked=false;
+function unlockSpeech(){ if(speechOn||!('speechSynthesis' in window)) return; speechOn=true;
+  try{ const u=new SpeechSynthesisUtterance(' '); u.volume=0; speechSynthesis.speak(u); }catch(e){} }
+['pointerdown','keydown','touchend'].forEach(ev=>document.addEventListener(ev,unlockSpeech,{capture:true,passive:true}));
+function speechBlocked(){ speechOn=false; if(warnedBlocked) return; warnedBlocked=true;
+  toast('The browser has blocked the voice until someone clicks or taps on the page once. Click anywhere on the board, then try again.'); }
+if(ls.get('khuluma.badVoicesV',0)<2){ badVoices=new Set(); ls.set('khuluma.badVoices',[]); ls.set('khuluma.badVoicesV',2); }   // forget voices marked by mistake
 // Speak, and if nothing starts within 2 seconds, try again with the device's default voice and remember the silent voice.
 function speakU(text,onend){ let started=false, done=false; const fin=()=>{ if(!done){ done=true; onend&&onend(); } };
-  const go=(plain)=>{ const u=utter(text,plain); u.onstart=()=>{ started=true; }; u.onend=fin; u.onerror=e=>{ if(!plain&&!started&&u._voice&&e&&e.error!=='interrupted'&&e.error!=='canceled') retry(u); else fin(); };
+  const go=(plain)=>{ const u=utter(text,plain); u.onstart=()=>{ started=true; }; u.onend=fin; u.onerror=e=>{ const er=e&&e.error; if(er==='not-allowed'){ speechBlocked(); fin(); return; } if(!plain&&!started&&u._voice&&er!=='interrupted'&&er!=='canceled') retry(u); else fin(); };
     try{ if(speechSynthesis.paused) speechSynthesis.resume(); speechSynthesis.speak(u); }catch(e){ fin(); } return u; };
   const retry=u=>{ if(started||done) return; badVoices.add(u._voice); ls.set('khuluma.badVoices',[...badVoices]); try{ speechSynthesis.cancel(); }catch(e){} setTimeout(()=>go(true),60); };
-  const u=go(false); if(u._voice) setTimeout(()=>{ if(!started&&!done&&!speechSynthesis.speaking) retry(u); },2000); }
+  const u=go(false); if(u._voice) setTimeout(()=>{ if(!started&&!done&&!speechSynthesis.speaking&&speechOn) retry(u); },2500); }
 let curAudio=null, speakTok=0;
 function stopAll(){ speakTok++; try{speechSynthesis.cancel();}catch(e){} if(curAudio){ try{curAudio.pause();}catch(e){} curAudio=null; } if(curSrc){ try{curSrc.stop();}catch(e){} curSrc=null; } }
 let curSrc=null;
