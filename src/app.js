@@ -520,14 +520,23 @@ const noVoice=()=>voiceSoon()&&!langVoices(settings.lang).length;   // a real vo
 let warnedVoice='';
 function voiceNote(){ if(warnedVoice===settings.lang) return; warnedVoice=settings.lang;
   toast(`The ${LANGS[settings.lang].name} voice is coming soon. Until then, record your own voice for each word: hold the gear › Photos, voices & scenes.`); }
+// Voices that stayed silent on this device (e.g. an iPad voice that is listed but not downloaded) are skipped next time.
+let badVoices=new Set(ls.get('khuluma.badVoices',[]));
 function pickVoice(){
-  if(settings.voice){ const v=voices.find(v=>v.voiceURI===settings.voice); if(v&&v.lang.toLowerCase().startsWith(settings.lang)) return v; }
-  const lv=langVoices(settings.lang); if(lv.length) return lv.find(v=>/ZA/i.test(v.lang))||lv[0];
-  const en=langVoices('en'); return en.find(v=>/ZA/i.test(v.lang))||en.find(v=>/GB/i.test(v.lang))||en[0]||null;
+  const ok=v=>!badVoices.has(v.voiceURI);
+  if(settings.voice){ const v=voices.find(v=>v.voiceURI===settings.voice); if(v&&ok(v)&&v.lang.toLowerCase().startsWith(settings.lang)) return v; }
+  const lv=langVoices(settings.lang).filter(ok); if(lv.length) return lv.find(v=>v.localService&&/ZA/i.test(v.lang))||lv.find(v=>/ZA/i.test(v.lang))||lv.find(v=>v.localService)||lv[0];
+  const en=langVoices('en').filter(ok); return en.find(v=>v.localService&&/ZA/i.test(v.lang))||en.find(v=>v.localService&&/GB/i.test(v.lang))||en.find(v=>v.localService)||en[0]||null;
 }
 // Some voices read a lone capital "I" as "capital I". Say the word "eye" instead (same sound) when "I" is spoken on its own.
 function speakable(text){ const t=String(text); if(settings.lang!=='en') return t; return /^\s*I\s*[.!?]?\s*$/.test(t)?'eye':t.replace(/(^|[\s.,!?])I(?=[.,!?]?\s*$)/,'$1eye'); }
-function utter(text){ const u=new SpeechSynthesisUtterance(speakable(text)); const v=pickVoice(); if(v){u.voice=v;u.lang=v.lang;} else u.lang=LANGS[settings.lang].bcp; u.rate=settings.rate; return u; }
+function utter(text,plain){ const u=new SpeechSynthesisUtterance(speakable(text)); const v=plain?null:pickVoice(); if(v){ try{ u.voice=v; }catch(e){} u.lang=v.lang; u._voice=v.voiceURI; } else u.lang=LANGS[settings.lang].bcp; u.rate=+settings.rate>0?+settings.rate:1; u.volume=1; return u; }
+// Speak, and if nothing starts within 2 seconds, try again with the device's default voice and remember the silent voice.
+function speakU(text,onend){ let started=false, done=false; const fin=()=>{ if(!done){ done=true; onend&&onend(); } };
+  const go=(plain)=>{ const u=utter(text,plain); u.onstart=()=>{ started=true; }; u.onend=fin; u.onerror=e=>{ if(!plain&&!started&&u._voice&&e&&e.error!=='interrupted'&&e.error!=='canceled') retry(u); else fin(); };
+    try{ if(speechSynthesis.paused) speechSynthesis.resume(); speechSynthesis.speak(u); }catch(e){ fin(); } return u; };
+  const retry=u=>{ if(started||done) return; badVoices.add(u._voice); ls.set('khuluma.badVoices',[...badVoices]); try{ speechSynthesis.cancel(); }catch(e){} setTimeout(()=>go(true),60); };
+  const u=go(false); if(u._voice) setTimeout(()=>{ if(!started&&!done&&!speechSynthesis.speaking) retry(u); },2000); }
 let curAudio=null, speakTok=0;
 function stopAll(){ speakTok++; try{speechSynthesis.cancel();}catch(e){} if(curAudio){ try{curAudio.pause();}catch(e){} curAudio=null; } if(curSrc){ try{curSrc.stop();}catch(e){} curSrc=null; } }
 let curSrc=null;
@@ -543,9 +552,9 @@ async function playKey(k){ if(!k) return 'missing'; let has=false;
   try{ const buf=await bufferFor(k); if(buf){ has=true; if(await playBuffer(buf)) return 'ok'; } }catch(e){ has=has||!!(await idb.get(k)); }
   const u=urls.get(k)||await mediaURL(k); if(!u) return has?'failed':'missing';
   return (await playURL(u))?'ok':'failed'; }
-function tts(text){ if(!text||!('speechSynthesis' in window)) return; if(noVoice()) return voiceNote(); try{ speechSynthesis.speak(utter(text)); }catch(e){} }
+function tts(text){ if(!text||!('speechSynthesis' in window)) return; if(noVoice()) return voiceNote(); try{ speakU(text); }catch(e){} }
 function ttsWait(text){ return new Promise(res=>{ if(!('speechSynthesis' in window)) return res(); if(noVoice()){ voiceNote(); return res(); } let done=false; const fin=()=>{if(!done){done=true;res();}};
-  try{ const u=utter(text); u.onend=fin; u.onerror=fin; speechSynthesis.speak(u);}catch(e){fin();} setTimeout(fin,900+text.length*110); }); }
+  try{ speakU(text,fin); }catch(e){fin();} setTimeout(fin,2900+text.length*110); }); }
 // resolves true when the recording played, false when the browser refused it
 function playURL(u){ return new Promise(res=>{ let done=false; const fin=ok=>{ if(!done){ done=true; res(ok); } };
   try{ curAudio=new Audio(u); curAudio.onended=()=>fin(true); curAudio.onerror=()=>fin(false); curAudio.play().catch(()=>fin(false)); setTimeout(()=>fin(true),20000);}catch(e){fin(false);} }); }
