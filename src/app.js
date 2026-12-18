@@ -555,7 +555,7 @@ async function bufferFor(k){ if(bufs.has(k)) return bufs.get(k); const b=await i
   const ab=await b.arrayBuffer(); const buf=await new Promise((res,rej)=>{ try{ const p=audioCtx().decodeAudioData(ab,res,rej); if(p&&p.catch) p.catch(rej); }catch(e){ rej(e); } });
   bufs.set(k,buf); return buf; }
 function playBuffer(buf){ return new Promise(res=>{ try{ const ctx=audioCtx(); const src=ctx.createBufferSource(); src.buffer=buf; src.connect(ctx.destination);
-  src.onended=()=>res(true); curSrc=src; src.start(); setTimeout(()=>res(true),(buf.duration+1)*1000); }catch(e){ res(false); } }); }
+  src.onended=()=>{ if(curSrc===src) curSrc=null; res(true); }; curSrc=src; src.start(); setTimeout(()=>res(true),(buf.duration+1)*1000); }catch(e){ res(false); } }); }
 // 'ok' | 'missing' (file not stored on this device) | 'failed' (stored but would not play)
 async function playKey(k){ if(!k) return 'missing'; let has=false;
   try{ const buf=await bufferFor(k); if(buf){ has=true; if(await playBuffer(buf)) return 'ok'; } }catch(e){ has=has||!!(await idb.get(k)); }
@@ -578,6 +578,9 @@ function sayItems(list,whole){
   (async()=>{ for(const it of list){ if(tok!==speakTok) return; if(!(await playItemAudio(it))) await ttsWait(plainW(it,settings.lang,false)); } })();
 }
 const sayText=t=>{ stopAll(); tts(t); };
+// is a message still being spoken (voice or recording)?
+const isSpeaking=()=>{ try{ if('speechSynthesis' in window&&speechSynthesis.speaking) return true; }catch(e){} return !!curSrc||!!(curAudio&&!curAudio.paused&&!curAudio.ended); };
+let lastSpoken='';
 if('speechSynthesis' in window){ loadVoices(); try{speechSynthesis.addEventListener('voiceschanged',loadVoices);}catch(e){} }
 let actx=null;
 function tone(freqs,gain=.18,step=.13){ try{ actx=actx||new (window.AudioContext||window.webkitAudioContext)(); const t0=actx.currentTime;
@@ -609,7 +612,7 @@ function activate(el){
     case 'pause': paused=!paused; renderUI(); renderNav(); startDwell(null); break;
     case 'go': go(id); break;
     case 'ctl': ctlRun(id); break;
-    case 'again': { const h=msgHist[+id]; if(h){ msg=histItems(h); renderMsg(); noteMessage(); sayItems(msg,true); log.spoken++; log.recent.unshift({t:Date.now(),s:sentence()}); log.recent=log.recent.slice(0,40); saveLog(); rememberMsg(); if(view==='history') renderBoard(); } break; }
+    case 'again': { const h=msgHist[+id]; if(h){ if(settings.guard>0&&isSpeaking()&&lastSpoken===h.s) break; lastSpoken=h.s; msg=histItems(h); renderMsg(); noteMessage(); sayItems(msg,true); log.spoken++; log.recent.unshift({t:Date.now(),s:sentence()}); log.recent=log.recent.slice(0,40); saveLog(); rememberMsg(); if(view==='history') renderBoard(); } break; }
     case 'favsave': saveFav(); break;
     case 'form': applyForm(id); break;
     case 'letter': sayLetter(id); break;
@@ -622,7 +625,8 @@ function activate(el){
     case 'find': openFind(); break;
     case 'yn1':{ const it=getItem(id); if(!it) break; logSel(id); sayItems([it]); el.classList.remove('said'); void el.offsetWidth; el.classList.add('said'); break; }
     case 'back': back(); break;
-    case 'speak': if(typed) commitTyped(); if(msg.length){ rememberMsg(); noteMessage(); sayItems(msg,true); log.spoken++; log.recent.unshift({t:Date.now(),s:sentence()}); log.recent=log.recent.slice(0,40); saveLog(); } break;
+    case 'speak': if(typed) commitTyped(); if(msg.length){ if(settings.guard>0&&isSpeaking()&&lastSpoken===sentence()) break;   // no repeat: don't restart the same message while it is still playing
+      lastSpoken=sentence(); rememberMsg(); noteMessage(); sayItems(msg,true); log.spoken++; log.recent.unshift({t:Date.now(),s:sentence()}); log.recent=log.recent.slice(0,40); saveLog(); } break;
     case 'del': if(view==='keyboard'&&typed){ typed=typed.slice(0,-1); renderKeyboard(); break; } msg.pop(); if(Date.now()-lastAdd<3000){ log.undo++; saveLog(); lastAdd=0; } renderMsg(); break;
     case 'clear': msg=[]; typed=''; renderMsg(); if(view==='keyboard') renderKeyboard(); break;
     case 'share':{ const s=sentence(); if(!s) break; (navigator.clipboard?navigator.clipboard.writeText(s):Promise.reject()).then(()=>toast('Message copied'),()=>toast(s)); break; }
@@ -808,7 +812,7 @@ $('#lang').innerHTML=Object.entries(LANGS).map(([k,v])=>`<option value="${k}">${
 { const std=Object.keys(ITEMS).filter(k=>!ADV_TOPICS[k.split(':')[0]]&&!/^(abc|scn):/.test(k)).length, all=Object.keys(ITEMS).filter(k=>!/^(abc|scn):/.test(k)).length;
   $('#vocab').innerHTML=`<option value="standard">Standard (${std} words)</option><option value="advanced">Advanced (${all} words)</option>`; }
 $('#gridSize').innerHTML=GRIDS.map(([v,n])=>`<option value="${v}">${n}</option>`).join('')+'<option value="custom">Choose my own…</option>';
-const fmt={dwell:v=>(v/1000).toFixed(1)+' s',scan:v=>(v/1000).toFixed(1)+' s',guard:v=>v?(v/1000).toFixed(1)+' s':'Off',rate:v=>Number(v).toFixed(2)+'×'};
+const fmt={dwell:v=>(v/1000).toFixed(1)+' s',scan:v=>(v/1000).toFixed(1)+' s',guard:v=>v?(v/1000).toFixed(v%1000?1:0)+' s':'Off',rate:v=>Number(v).toFixed(2)+'×'};
 const BOOLS=['teen','forms','labels','speakEach','hc','showL2','restBtn','skipWeak','simpleBody','mirror','grammar','sil','lookSpeak','suggest','bubble','bLight','bHide'];
 fmt.spotMs=v=>(v/1000).toFixed(1)+' s';
 function syncSettings(){
@@ -2067,7 +2071,7 @@ const latest=dom=>asRecs.find(r=>r.domain===dom);
 function asRecommend(){
   const out=[], t=latest('touch'), g=latest('gaze'), s=latest('switch'), v=latest('vision'), m=latest('motor');
   if(t&&t.data.grid&&!settings.cvi&&t.data.grid[1]!==settings.grid) out.push({id:'grid',label:`Board size ${t.data.grid[0]} buttons (${t.data.grid[1]})`,why:`Touch: reliable down to ${t.data.best} px targets on this screen.`,apply:()=>{ settings.grid=t.data.grid[1]; settings.words=t.data.grid[0]<=9?'first':'core'; }});
-  if(t&&t.data.repeats>=2&&settings.guard<1000) out.push({id:'guard',label:'Repeat guard 1 s',why:`Touch: ${t.data.repeats} accidental repeat touches.`,apply:()=>{ settings.guard=1000; }});
+  if(t&&t.data.repeats>=2&&settings.guard<1000) out.push({id:'guard',label:'No repeat 1 s',why:`Touch: ${t.data.repeats} accidental repeat touches.`,apply:()=>{ settings.guard=1000; }});
   if(g&&!g.data.partial){ const dw=g.data.errs>=2?g.data.dwell+300:g.data.dwell; if(dw!==settings.dwell) out.push({id:'dwell',label:`Dwell time ${sec(dw)}`,why:g.data.errs>=2?`Eye gaze: ${g.data.errs} wrong selections at ${sec(g.data.dwell)}.`:`Eye gaze: ${sec(g.data.dwell)} worked.`,apply:()=>{ settings.dwell=dw; }});
     if(g.data.side&&settings.field!==g.data.side) out.push({id:'field',label:`Place pictures on the ${({left:'left side',right:'right side',lower:'lower half'})[g.data.side]} (CVI field)`,why:'Eye gaze: other areas were harder to reach.',apply:()=>{ settings.field=g.data.side; }});
     if(g.data.fatigue>.3&&!settings.restBtn) out.push({id:'rest',label:'Show the “Rest my eyes” button',why:'Eye gaze: slowed down in the second round.',apply:()=>{ settings.restBtn=true; }}); }

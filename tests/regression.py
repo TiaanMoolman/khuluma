@@ -182,6 +182,18 @@ async def main():
         await pg.evaluate("window.__khuluma.go('core')"); await pg.wait_for_timeout(200)
         check('approved review words show on the board','wish' in await pg.locator('#grid [data-id="core:want"]').inner_text())
         check('no script errors (vocabulary, teen)',not errs,'; '.join(errs)); await ctx.close()
+        # 22. no repeat: same button ignored within the set time; Speak doesn't restart a message that is still playing
+        ctx,pg,errs=await page(b,{'mode':'touch','layout':'core','guard':3000,'speakEach':True})
+        await pg.evaluate("window.__khuluma.go('core')"); await pg.wait_for_timeout(200)
+        t=pg.locator('#grid [data-id="core:more"]').first; await t.click(); await pg.wait_for_timeout(100); await t.click(); await pg.wait_for_timeout(100)
+        check('no repeat: the same button twice adds it once',(await pg.locator('#msg').inner_text()).count('more')==1)
+        await pg.evaluate("speechSynthesis.speaking=true")
+        await pg.click('[data-act="speak"]'); await pg.wait_for_timeout(3200); n1=len(await pg.evaluate('__said'))
+        await pg.click('[data-act="speak"]'); await pg.wait_for_timeout(150)
+        check('no repeat: Speak does not restart a message still playing',len(await pg.evaluate('__said'))==n1)
+        await pg.evaluate("speechSynthesis.speaking=false"); await pg.wait_for_timeout(3200); await pg.click('[data-act="speak"]'); await pg.wait_for_timeout(150)
+        check('Speak works again once the message has finished',len(await pg.evaluate('__said'))>n1)
+        check('no script errors (no repeat)',not errs,'; '.join(errs)); await ctx.close()
         # 6. offline: the app opens with no internet after one visit
         ctx,pg,errs=await page(b,{'mode':'touch','layout':'core'})
         await pg.evaluate("navigator.serviceWorker&&navigator.serviceWorker.ready"); await pg.reload(); await pg.wait_for_timeout(1200)
