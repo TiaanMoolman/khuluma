@@ -228,8 +228,8 @@ const app=$('#app'), grid=$('#grid'), msgEl=$('#msg'), painEl=$('#pain'), sceneE
 // ---------- symbols: the same drawn pictures on every device (Fluent Flat by default, Twemoji optional, or the device's own emoji) ----------
 const SYM={}; for(const k in SYM_MAN) SYM[k]=new Set(SYM_MAN[k].split(' '));
 const symKey=e=>[...String(e||'')].filter(c=>c!=='\ufe0f').map(c=>c.codePointAt(0).toString(16)).join('-');
-function symSrc(e){
-  const m=settings.symbols||'fluent'; if(m==='device'||settings.cvi||!e) return '';
+function symSrc(e,any){
+  const m=settings.symbols||'fluent'; if(m==='device'||(settings.cvi&&!any)||!e) return '';
   const k=symKey(e); let set=m==='twemoji'?'tw':'fl';
   if(set==='fl'&&!SYM.fl.has(k)) set='tw';            // the few Fluent doesn't draw (number keys, flag) come from Twemoji
   if(!SYM[set].has(k)) return '';
@@ -1647,9 +1647,11 @@ const PR={kind:'board'};
 const PCOL={p:'#e9be14',v:'#35a24a',d:'#3a7fd0',n:'#ec7f22',s:'#e0599a',q:'#8b5bd0',x:'#999'};
 const ROWCOL=['#3a7fd0','#35a24a','#ec7f22','#8b5bd0','#e0599a','#e9be14'];
 function childName(){ return (settings.passport&&settings.passport.name)||window.khulumaChildName||''; }
+// a picture for print: the bundled set on white pages, the emoji on CVI (black) pages
+function pic(e,o){ if(!e) return ''; if(o&&o.cvi) return esc(e); const s=symSrc(e,true); return s?`<img class="se" src="${s}" alt="">`:esc(e); }
 function pcellHTML(it,o){ if(!it) return '<div class="pcell empty"></div>';
   const u=it.img&&urls.get(it.img), l2=o.l2&&settings.lang2&&!it.custom&&!it.label?`<small>${esc(it.w[L(settings.lang2)])}</small>`:'';
-  return `<div class="pcell fk-${it.c||'x'}${o.cut?' cut':''}">${''}<div class="pw">${esc(word(it))}${l2}</div><div class="pp">${u?`<img src="${u}" alt="">`:`<span>${esc(it.e||'')}</span>`}</div></div>`; }
+  return `<div class="pcell fk-${it.c||'x'}${o.cut?' cut':''}">${''}<div class="pw">${esc(word(it))}${l2}</div><div class="pp">${u?`<img src="${u}" alt="">`:`<span>${pic(it.e,o)}</span>`}</div></div>`; }
 function pageHTML(o,title,body,cls=''){
   const nm=childName();
   return `<div class="ppage ${o.orient}${o.cvi?' cvi':''} ${cls}" style="--pcvi:${settings.cviColour}"><div class="ph"><span>${esc(title)}${nm?' · '+esc(nm):''}</span><small>Khuluma · getkhuluma.com</small></div>${body}<div class="pf">Point to, look at or touch a picture to talk. Wait, and give time to answer.</div></div>`; }
@@ -1667,7 +1669,7 @@ function buildPrint(){
     if(g===dims().join('x')){ const B=boardKeys(); cc=B.c; rr=B.r; keys=B.keys.map((x,i)=>{ const it=getItem(x); return it&&!it.hidden&&B.shown[i]?x:null; }); }
     pages.push(pageHTML(o,first?'My first words':'My core words',gridHTML(keys,cc,rr,o))); }
   if(k==='yesno'){ const four=$('#prYn4').checked, oo={...o,scan:false};
-    const card=(cls,e,w)=>`<div class="pcell ${cls}${o.cut?' cut':''}"><div class="pw">${esc(w)}</div><div class="pp"><span>${e}</span></div></div>`;
+    const card=(cls,e,w)=>`<div class="pcell ${cls}${o.cut?' cut':''}"><div class="pw">${esc(w)}</div><div class="pp"><span>${pic(e,o)}</span></div></div>`;
     const yes=UI_WORD('yes'), no=UI_WORD('no');
     const cells=[card('p-yes','✅',yes),card('p-no','❌',no)].concat(four?[card('fk-q','🤷',UI_WORD('dontknow')),card('fk-x','✋',UI_WORD('stop'))]:[]);
     const cols=four?2:2, rows=four?2:1;
@@ -1680,6 +1682,7 @@ function buildPrint(){
     for(let i=0;i<keys.length;i+=per){ const slice=keys.slice(i,i+per); while(slice.length<per) slice.push(null);
       pages.push(pageHTML(o,title+(keys.length>per?` (${i/per+1}/${Math.ceil(keys.length/per)})`:''),gridHTML(slice,c,r,{...o,scan:false}))); } }
   if(k==='pass') pages.push(passportHTML());
+  if(k==='book') return bookHTML(o);
   return pages.join('');
 }
 function UI_WORD(id){ const it=getItem('core:'+id); if(it) return word(it); return ({dontknow:'I don’t know',stop:'stop',yes:'yes',no:'no'})[id]||id; }
@@ -1687,11 +1690,13 @@ function renderPrint(){
   $$('#prKind .pchip').forEach(b=>b.setAttribute('aria-pressed',b.dataset.k===PR.kind));
   $$('.pr-o').forEach(d=>d.hidden=!d.dataset.for.split(' ').includes(PR.kind));
   $('#prL2').closest('.pr-o').hidden=$('#prL2').closest('.pr-o').hidden||!settings.lang2;
+  if(PR.kind==='book') renderBookOpts();
   $('#prPrev').innerHTML=buildPrint();
   $('#prTip').textContent={board:'Tip: print the same size the child uses on the screen, so the words are in the same places. Laminate it, or slip it into a plastic sleeve.',
     yesno:'Tip: hold the cards up apart, wide enough for the child to look at or reach one clearly. Always keep YES and NO on the same sides.',
     topic:'Tip: topic pages make a flip book. Print, cut on the lines, and keep them on a ring.',
-    pass:'Fill in the About me passport first, then print it for school, family and new therapists.'}[PR.kind];
+    pass:'Fill in the About me passport first, then print it for school, family and new therapists.',
+    book:`Your book has ${$$('#prPrev .ppage').length} pages. Print double-sided if you like, laminate the pages you use most, and keep them in a ring binder or a display file. Print a new copy when the board changes, so the words stay in the same places.`}[PR.kind];
 }
 function openPrint(kind){
   PR.kind=kind||PR.kind;
@@ -1710,12 +1715,134 @@ function doPrint(){
   $('#printArea').innerHTML=html; document.body.classList.add('printing');
   const done=()=>{ document.body.classList.remove('printing'); $('#printArea').innerHTML=''; window.removeEventListener('afterprint',done); };
   window.addEventListener('afterprint',done);
-  setTimeout(()=>{ try{ window.print(); }catch(e){ toast('Printing is not available here. Open Khuluma in Safari or Chrome.'); } setTimeout(done,1500); },150);
+  const imgs=[...$$('#printArea img')].filter(i=>!i.complete);
+  const ready=Promise.race([Promise.all(imgs.map(i=>new Promise(r=>{ i.addEventListener('load',r,{once:true}); i.addEventListener('error',r,{once:true}); }))),new Promise(r=>setTimeout(r,8000))]);
+  if(imgs.length) toast('Getting the pictures ready…');
+  ready.then(()=>setTimeout(()=>{ try{ window.print(); }catch(e){ toast('Printing is not available here. Open Khuluma in Safari or Chrome.'); } setTimeout(done,1500); },150));
 }
 $('#openPrint').addEventListener('click',()=>openPrint('board'));
 $('#prClose').addEventListener('click',()=>$('#printOv').hidden=true);
 $('#prGo').addEventListener('click',doPrint);
 $$('#prKind .pchip').forEach(b=>b.addEventListener('click',()=>{ PR.kind=b.dataset.k; if(PR.kind==='pass') $('#prOrient').value='portrait'; renderPrint(); }));
+// ---------- communication book: everything a family needs on paper, chosen section by section ----------
+const BOOK_SECS=[
+ ['cover','📕','Cover page','Name, photo and a note to give time'],
+ ['contents','📑','Contents','Every section with its page number'],
+ ['partner','🤝','How to talk with me','Steps for anyone using the book with the child'],
+ ['pass','🪪','About me passport','Filled in under Settings › About me (portrait books)'],
+ ['core','⭐','Core words board','Same words in the same places as on the screen'],
+ ['yesno','👍','Yes, no, I don’t know, stop','Big cards for quick answers'],
+ ['important','🆘','Important messages','Toilet, help, stop, pain, a break and more'],
+ ['pain','🩹','Where it hurts','Body parts and a pain scale'],
+ ['quick','⚡','QuickFires','Ready-made phrases'],
+ ['feel','😊','Feelings','Feeling words with pictures'],
+ ['mywords','💛','My words with photos','Family, friends and favourite things'],
+ ['schedule','🗓️','My day','Today’s steps as a picture timetable'],
+ ['topics','📚','Topic pages','Choose the topics below'],
+ ['acts','🎲','Speech activities','Choose the activities below'],
+ ['abc','🔤','Alphabet board','Letters, numbers and spelling helpers']];
+const TABCOL=['#2f7d5b','#3a7fd0','#e46b26','#8b5bd0','#d23a6a','#b58a00','#1f8f9a','#6a7d2f','#c0392b','#4b5bb5'];
+const BK_DEF={on:['cover','contents','partner','core','yesno','important','pain','quick','feel','mywords','topics','abc'],
+  topics:['food','drinks','actions','people','places','toys','home','school'],acts:[],per:'4x3',core:'screen',low:false,bind:false,tabs:true};
+let BK=Object.assign({},BK_DEF,ls.get('khuluma.book',{})); const saveBK=()=>ls.set('khuluma.book',BK);
+const bkOn=id=>BK.on.includes(id);
+function bkTopicList(){ return [...PERSONAL.filter(([g])=>custom.some(c=>c.group===g)).map(([g,e,n])=>[`pgroup:${g}`,e,n[L()]+' (my words)']),
+  ...LIST_ORDER.filter(id=>id!=='personal'&&id!=='feel').map(id=>[id,LISTS[id].e,LISTS[id].n[L()]]),
+  ...TOPIC_ORDER.map(id=>[id,TOPICS[id].e,TOPICS[id].n[L()]]),...(typeof ADV_ORDER!=='undefined'?ADV_ORDER:[]).filter(id=>TOPICS[id]).map(id=>[id,TOPICS[id].e,TOPICS[id].n[L()]+' ★'])]; }
+function bkKeysOf(id){ if(id.startsWith('pgroup:')){ const g=id.slice(7); return visibleItems(custom.filter(x=>x.group===g).map(x=>'mine:'+x.id)).map(it=>it.key); }
+  const l=listOf(id); return l?visibleItems(l.items).map(it=>it.key):[]; }
+function bkNameOf(id){ if(id.startsWith('pgroup:')){ const p=PERSONAL.find(x=>x[0]===id.slice(7)); return p?p[2][L()]:'My words'; } const l=listOf(id); return l?l.n[L()]:id; }
+// split a word list over pages of c×r cells
+// portrait paper: more rows than columns, so cells stay square
+const bkFit=(c,r,o)=>o.orient==='portrait'&&c>r?[r,c]:[c,r];
+function bkGridPages(sec,title,keys,c,r,o){ [c,r]=bkFit(c,r,o); const per=c*r, out=[];
+  if(!keys.length) return out;
+  for(let i=0;i<keys.length;i+=per){ const s=keys.slice(i,i+per); while(s.length<per) s.push(null);
+    out.push({sec,tab:['topics','mywords'].includes(sec)?title:'',title:title+(keys.length>per?` (${i/per+1} of ${Math.ceil(keys.length/per)})`:''),body:gridHTML(s,c,r,{...o,scan:false})}); }
+  return out; }
+function bkPages(o){
+  const P=[], [pc,pr]=BK.per.split('x').map(Number), nm=childName(), p=ps();
+  if(bkOn('cover')) P.push({sec:'cover',title:'',cls:'bk-cover',bare:true,body:`<div class="bk-cv">
+      ${p.photo?`<img class="bk-ph" src="${p.photo}" alt="">`:`<div class="bk-ph bk-ph0">${E('💬')}</div>`}
+      <h1>${nm?esc(nm)+'’s':'My'} communication book</h1>
+      <p class="bk-lead">I talk with pictures. Point to, look at or touch the pictures with me, and give me time to answer.</p>
+      <div class="bk-yn"><span>${E('✅')} ${esc(UI_WORD('yes'))}</span><span>${E('❌')} ${esc(UI_WORD('no'))}</span></div>
+      <div class="bk-ret"><b>If you find this book, please return it to</b><span></span><span></span></div>
+      <small>Made with Khuluma · getkhuluma.com</small></div>`});
+  if(bkOn('partner')){ const yes=(p.yes||[]).map(i=>YES_OPTS[i]).filter(Boolean), no=(p.no||[]).map(i=>NO_OPTS[i]).filter(Boolean); if(p.yesOther) yes.push(p.yesOther); if(p.noOther) no.push(p.noOther);
+    const scan=settings.mode==='scan'||o.scan;
+    P.push({sec:'partner',title:'How to talk with me',cls:'bk-text',body:`<div class="bk-cols"><div>
+      <ol class="bk-steps">
+        <li><b>Get my attention.</b> Say my name, come to my level and show me the book.</li>
+        <li><b>Point while you talk.</b> When you speak to me, point to one or two key pictures: “Do you want <u>more</u>?”</li>
+        <li><b>Wait.</b> Count slowly to ${p.wait?esc(String(p.wait)):'10'} in your head. Give me time to look, point or move.</li>
+        <li><b>Accept my way.</b> I may look at a picture, touch it, point with my eyes or use my yes and no.</li>
+        <li><b>Say it back and add a word.</b> If I show “drink”, say “You want a <u>drink</u>. A <u>cold drink</u>.”</li>
+        <li><b>Check with me.</b> Ask “Is that right?” and wait for my yes or no.</li></ol>
+      ${scan?`<div class="bk-note"><b>If I can’t point:</b> go along the rows one by one and say each row number. I show YES when you reach my row. Then go along the pictures in that row the same way.</div>`:''}
+      </div><div>
+      <div class="bk-box yes"><h3>${E('✅')} I say YES by</h3><p>${yes.length?esc(yes.join(', ')):'Ask my family how I say yes.'}</p></div>
+      <div class="bk-box no"><h3>${E('❌')} I say NO by</h3><p>${no.length?esc(no.join(', ')):'Ask my family how I say no.'}</p></div>
+      <div class="bk-box"><h3>${E('🧭')} Finding words</h3><p>The core words page has the words I use most. Topics follow with coloured tabs on the edge of the page. The contents page lists every section.</p></div>
+      </div></div>`}); }
+  if(bkOn('pass')&&o.orient==='portrait') P.push({sec:'pass',title:'About me',raw:passportHTML()});
+  if(bkOn('core')){ const g=BK.core==='screen'?(settings.cvi?settings.cviGrid:settings.grid):BK.core, [c,r]=g.split('x').map(Number), first=c*r<=9;
+    let keys=coreLayout(c,r,first).map(x=>{ const it=getItem(x); return it&&!it.hidden?x:null; }), cc=c, rr=r;
+    if(g===dims().join('x')){ const B=boardKeys(); cc=B.c; rr=B.r; keys=B.keys.map((x,i)=>{ const it=getItem(x); return it&&!it.hidden&&B.shown[i]?x:null; }); }
+    P.push({sec:'core',title:first?'My first words':'My core words',body:gridHTML(keys,cc,rr,o)}); }
+  if(bkOn('yesno')){ const card=(cls,e,w)=>`<div class="pcell ${cls}${o.cut?' cut':''}"><div class="pw">${esc(w)}</div><div class="pp"><span>${pic(e,o)}</span></div></div>`;
+    P.push({sec:'yesno',title:'Yes and no',cls:'ynp',body:`<div class="pgrid ynp" style="grid-template-columns:repeat(2,minmax(0,1fr));grid-template-rows:repeat(2,minmax(0,1fr))">${[card('p-yes','✅',UI_WORD('yes')),card('p-no','❌',UI_WORD('no')),card('fk-q','🤷',UI_WORD('dontknow')),card('fk-x','✋',UI_WORD('stop'))].join('')}</div>`}); }
+  if(bkOn('important')) P.push(...bkGridPages('important','Important messages',emergKeys().filter(k=>{ const it=getItem(k); return it&&!it.hidden; }),5,4,o));
+  if(bkOn('pain')){ const parts=(TOPICS.bodyparts?visibleItems(TOPICS.bodyparts.items).map(it=>it.key):[]).slice(0,12); while(parts.length<12) parts.push(null);
+    const FACE=['😀','🙂','😐','😣','😭','💢'], SC=['#2f9a57','#86b02f','#e3a628','#e46b26','#d23a3a','#3a7fd0'];
+    P.push({sec:'pain',title:'Where does it hurt?',body:`<div class="bk-pain">${gridHTML(parts,...bkFit(4,3,o),{...o,scan:false})}
+      <div class="bk-scale">${LEVELS.map((l,i)=>`<div class="bk-lev" style="--lc:${SC[i]}"><span>${pic(FACE[i],o)}</span><b>${esc(l.lbl[L()])}</b>${i<5?`<i>${i}</i>`:''}</div>`).join('')}</div></div>`}); }
+  if(bkOn('quick')) P.push(...bkGridPages('quick','QuickFires',visibleItems(QUICKFIRES).map(it=>it.key),pc,pr,o));
+  if(bkOn('feel')) P.push(...bkGridPages('feel',bkNameOf('feel'),bkKeysOf('feel'),pc,pr,o));
+  if(bkOn('mywords')) PERSONAL.forEach(([g])=>{ if(g==='news') return; P.push(...bkGridPages('mywords',bkNameOf('pgroup:'+g),bkKeysOf('pgroup:'+g),pc,pr,o)); });
+  if(bkOn('schedule')&&sched.steps.length){ const per=12;
+    for(let i=0;i<sched.steps.length;i+=per){ const s=sched.steps.slice(i,i+per);
+      P.push({sec:'schedule',title:SCH_T.schedule[L()],body:`<div class="bk-day">${s.map((st,j)=>`<div class="pcell fk-p${o.cut?' cut':''}"><i class="bk-n">${i+j+1}</i><div class="pw">${esc(schL(st))}</div><div class="pp"><span>${pic(st.e,o)}</span></div></div>`).join('')}</div>`}); } }
+  if(bkOn('topics')) BK.topics.forEach(id=>{ if(id.startsWith('pgroup:')||listOf(id)) P.push(...bkGridPages('topics',bkNameOf(id),bkKeysOf(id),pc,pr,o)); });
+  if(bkOn('acts')) BK.acts.forEach(id=>{ const a=ACTIVITIES.find(x=>x.id===id); if(!a) return;
+    P.push({sec:'acts',tab:agName(id),title:agName(id),body:gridHTML(a.grid.flat(),a.cols,a.grid.length,{...o,scan:false})}); });
+  if(bkOn('abc')){ const V='aeiou', L2=[...'abcdefghijklmnopqrstuvwxyz'].map(ch=>`<div class="bk-l${V.includes(ch)?' v':''}${o.cut?' cut':''}">${ch}</div>`),
+      D=[...'0123456789'].map(d=>`<div class="bk-l d${o.cut?' cut':''}">${d}</div>`),
+      X=[['🔁','start again'],['⏭️','end of word'],['🤷',UI_WORD('dontknow')],['✋',UI_WORD('stop')]].map(([e,t])=>`<div class="bk-l x${o.cut?' cut':''}"><span>${pic(e,o)}</span><small>${esc(t)}</small></div>`);
+    P.push({sec:'abc',title:'Letters and numbers',cls:'bk-abcp',body:`<div class="bk-abc">${[...L2,...D,...X].join('')}</div>`}); }
+  return P; }
+function bookHTML(o){
+  const P=bkPages(o), nm=childName(), secs=BOOK_SECS.filter(s=>P.some(p=>p.sec===s[0])&&s[0]!=='cover');
+  const start={}; let contents=null;
+  if(bkOn('contents')&&secs.length>1){ contents={sec:'contents',title:'Contents'}; const at=P.length&&P[0].sec==='cover'?1:0; P.splice(at,0,contents); }
+  P.forEach((p,i)=>{ if(!(p.sec in start)) start[p.sec]=i+1; });
+  if(contents) contents.body=`<ol class="bk-toc">${secs.filter(s=>s[0]!=='contents').map(s=>{ const i=BOOK_SECS.indexOf(s);
+      const subs=P.filter(p=>p.sec===s[0]&&['topics','mywords','acts'].includes(s[0])).map(p=>p.title.replace(/ \(\d+ of \d+\)$/,'')).filter((t,j,a)=>a.indexOf(t)===j);
+      return `<li style="--tc:${TABCOL[i%TABCOL.length]}"><span class="dot"></span><b>${s[1]} ${esc(s[2])}</b><em>${start[s[0]]}</em>${subs.length>1?`<small>${subs.map(esc).join(' · ')}</small>`:''}</li>`; }).join('')}</ol>`;
+  const tkey=p=>p.sec+(p.tab?':'+p.tab:''), tabsUsed=[...new Set(P.filter(p=>!p.bare&&p.sec!=='contents').map(tkey))];
+  return P.map((p,i)=>{ const n=i+1, si=BOOK_SECS.findIndex(s=>s[0]===p.sec), sec=BOOK_SECS[si];
+    if(p.raw) return p.raw.replace('<div class="ppage portrait pass">',`<div class="ppage portrait pass${BK.bind?' bind':''}">`);
+    const ti=tabsUsed.indexOf(tkey(p)), tab=BK.tabs&&!p.bare&&ti>=0?`<div class="ptab" style="--ti:${ti%8};--tc:${TABCOL[ti%TABCOL.length]}">${esc(p.tab||sec[2].split(',')[0])}</div>`:'';
+    const cls=`ppage ${o.orient}${o.cvi?' cvi':''}${BK.low&&!o.cvi?' lowink':''}${BK.bind?' bind':''}${BK.tabs&&!p.bare?' tabbed':''} bk ${p.cls||''}`;
+    if(p.bare) return `<div class="${cls}" style="--pcvi:${settings.cviColour}">${p.body}</div>`;
+    return `<div class="${cls}" style="--pcvi:${settings.cviColour}"><div class="ph"><span>${esc(p.title)}${nm?' · '+esc(nm):''}</span><small>${sec[1]} ${esc(sec[2])}</small></div>${p.body}<div class="pf"><span>Point, look or touch to talk. Wait for my answer.</span><b>${n}</b></div>${tab}</div>`; }).join(''); }
+function renderBookOpts(){
+  const o=prOpts(), P=bkPages(o), cnt=id=>P.filter(p=>p.sec===id).length;
+  $('#bkSecs').innerHTML=BOOK_SECS.map(([id,e,n,d])=>{ const dis=id==='pass'&&o.orient!=='portrait'; const c=id==='contents'?'':cnt(id);
+    return `<label class="bk-sec${dis?' dis':''}"><input type="checkbox" data-bks="${id}" ${bkOn(id)?'checked':''} ${dis?'disabled':''}><span class="e">${e}</span><span><b>${esc(n)}</b><small>${esc(dis?'Choose A4 portrait paper to include it':d)}</small></span><em>${bkOn(id)&&c?c+' p':''}</em></label>`; }).join('');
+  $('#bkTopics').innerHTML=bkTopicList().map(([id,e,n])=>`<label><input type="checkbox" data-bkt="${esc(id)}" ${BK.topics.includes(id)?'checked':''}> ${e} ${esc(n)}</label>`).join('');
+  $('#bkActs').innerHTML=ACTIVITIES.map(a=>`<label><input type="checkbox" data-bka="${a.id}" ${BK.acts.includes(a.id)?'checked':''}> ${a.e} ${esc(agName(a.id))}</label>`).join('');
+  $('#bkTopicsBox').hidden=!bkOn('topics'); $('#bkActsBox').hidden=!bkOn('acts');
+  $('#bkCore').innerHTML=`<option value="screen">Same as the screen</option>`+LADDER.map(([n,g])=>`<option value="${g}">${n} button${n>1?'s':''}</option>`).join(''); $('#bkCore').value=BK.core;
+  $('#bkPer').value=BK.per; $('#bkLow').checked=BK.low; $('#bkBind').checked=BK.bind; $('#bkTabs').checked=BK.tabs;
+}
+$('#bkSecs').addEventListener('change',e=>{ const id=e.target.dataset.bks; if(!id) return; BK.on=e.target.checked?[...new Set([...BK.on,id])]:BK.on.filter(x=>x!==id); saveBK(); renderPrint(); });
+$('#bkTopics').addEventListener('change',e=>{ const id=e.target.dataset.bkt; if(!id) return; BK.topics=e.target.checked?[...BK.topics,id]:BK.topics.filter(x=>x!==id); saveBK(); renderPrint(); });
+$('#bkActs').addEventListener('change',e=>{ const id=e.target.dataset.bka; if(!id) return; BK.acts=e.target.checked?[...BK.acts,id]:BK.acts.filter(x=>x!==id); saveBK(); renderPrint(); });
+$$('[data-bkall],[data-bknone]').forEach(b=>b.addEventListener('click',()=>{ const all=!!b.dataset.bkall, w=b.dataset.bkall||b.dataset.bknone;
+  if(w==='topics') BK.topics=all?bkTopicList().map(x=>x[0]):[]; else BK.acts=all?ACTIVITIES.map(a=>a.id):[]; saveBK(); renderPrint(); }));
+[['#bkCore','core','value'],['#bkPer','per','value'],['#bkLow','low','checked'],['#bkBind','bind','checked'],['#bkTabs','tabs','checked']].forEach(([s,k,p])=>$(s).addEventListener('change',e=>{ BK[k]=e.target[p]; saveBK(); renderPrint(); }));
+
 ['#prSize','#prTopic','#prPer','#prYn4','#prOrient','#prCvi','#prL2','#prScan','#prCut'].forEach(s=>$(s).addEventListener('change',renderPrint));
 
 // About me passport
@@ -2657,6 +2784,6 @@ function wsHeader(name){ const t=WS_TITLES[name]||['Settings',name], nm=window.k
 function wsChild(){ const el=$('#wsChild'); if(!el) return; const nm=window.khulumaChildName||(settings.passport&&settings.passport.name)||'', ph=settings.passport&&settings.passport.photo;
   const ini=(nm||'K').split(/\s+/).map(x=>x[0]).join('').slice(0,2).toUpperCase(), r=role==='parent'?'You are on the family team':nm?'Child’s board':'Board on this device';
   el.innerHTML=`<span class="av">${ph?`<img src="${ph}" alt="">`:esc(ini)}</span><span><b>${esc(nm||'This board')}</b><small>${esc(r)}</small></span>`; }
-$$('[data-wsopen]').forEach(b=>b.addEventListener('click',()=>{ const k=b.dataset.wsopen; if(k==='print') openPrint('board'); else if(k==='academy') openAcad(); else if(k==='coach') openCoach(); }));
+$$('[data-wsopen]').forEach(b=>b.addEventListener('click',()=>{ const k=b.dataset.wsopen; if(k==='print') openPrint('book'); else if(k==='academy') openAcad(); else if(k==='coach') openCoach(); }));
 
 warmSyms();
