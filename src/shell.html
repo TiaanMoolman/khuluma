@@ -1257,6 +1257,11 @@ html[data-model="1"] #board{outline:6px solid #8e6ee0;outline-offset:-6px}
 img.se{width:1em;height:1em;object-fit:contain;display:inline-block;vertical-align:-.12em;border-radius:0;pointer-events:none;-webkit-user-drag:none}
 .tile .pic .sym img.se,#app.ts-classic .tile .pic .sym img.se{width:1em;height:1em;object-fit:contain;border-radius:0}
 .skin-prev{display:flex;gap:6px;font-size:28px;margin-top:8px}
+
+/* CVI high-contrast drawings: the drawing is a mask painted in the highlight colour */
+.sehc{display:inline-block;width:1em;height:1em;vertical-align:-.12em;background:var(--cvi,#ffd400);-webkit-mask:var(--m) center/contain no-repeat;mask:var(--m) center/contain no-repeat}
+.sehc img.hcp{width:1em;height:1em;opacity:0;display:block}
+.tile .pic .sym .sehc img.hcp{width:1em;height:1em;border-radius:0}
 </style>
 
 <div id="planBar" hidden role="status"></div>
@@ -1445,7 +1450,8 @@ img.se{width:1em;height:1em;object-fit:contain;display:inline-block;vertical-ali
         <div class="row"><label for="cviGrid">Items on screen<small>Start with 1 or 2 and add more as the child is ready</small></label><select id="cviGrid"><option value="1x1">1</option><option value="2x1">2</option><option value="2x2">4</option><option value="3x2">6</option><option value="3x3">9</option></select><span></span></div>
         <div class="row"><label for="ynPos">YES and NO<small>Where YES and NO sit on eye-gaze and CVI boards. Keep them in the same place every day.</small></label><select id="ynPos"><option value="">Automatic (split on CVI boards, right side otherwise)</option><option value="split">YES on the left, NO on the right</option><option value="right">Both on the right</option><option value="left">Both on the left</option><option value="bottom">Both along the bottom</option><option value="off">Hide (use the Yes / No page)</option></select><span></span></div>
         <div class="row"><label>Highlight colour<small>Many children with CVI look first at red or yellow</small></label><div class="swatches" id="swatches"></div><span></span></div>
-        <div class="row"><label for="sil">Single-colour pictures<small>Shows each picture as a solid shape in the highlight colour, removing inner detail</small></label><span></span><input type="checkbox" id="sil"></div>
+                <div class="row"><label for="cviPics">Pictures in CVI mode<small>High-contrast drawings: each picture is one clear shape drawn in the highlight colour, with little inner detail. Colour pictures: the full-colour emoji. Keep the same choice from day to day so the child learns to recognise the pictures.</small></label><select id="cviPics"><option value="hc">High-contrast drawings</option><option value="emoji">Colour pictures</option></select></div>
+        <div class="row"><label for="sil">Single-colour pictures<small>Shows each picture as a solid shape in the highlight colour, removing inner detail. For colour pictures only.</small></label><span></span><input type="checkbox" id="sil"></div>
         <div class="row"><label for="motion">Movement to attract looking<small>Breathing: pictures gently grow and shrink. Spotlight: one item at a time lights up and is said aloud</small></label><select id="motion"><option value="off">Off</option><option value="gentle">Breathing</option><option value="spotlight">Spotlight with voice</option></select><span></span></div>
         <div class="row"><label for="spotMs">Spotlight speed<small>Time on each item; allow for the delay before the child looks</small></label><input type="range" id="spotMs" min="1500" max="8000" step="500"><output id="spotMsOut"></output></div>
         <div class="row"><label for="field">Where the child sees best<small>Places the items in that part of the screen</small></label><select id="field"><option value="centre">Centre</option><option value="left">Left side</option><option value="right">Right side</option><option value="lower">Lower half</option><option value="full">Whole screen</option></select><span></span></div>

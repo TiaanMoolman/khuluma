@@ -1224,3 +1224,8 @@ html[data-model="1"] #board{outline:6px solid #8e6ee0;outline-offset:-6px}
 img.se{width:1em;height:1em;object-fit:contain;display:inline-block;vertical-align:-.12em;border-radius:0;pointer-events:none;-webkit-user-drag:none}
 .tile .pic .sym img.se,#app.ts-classic .tile .pic .sym img.se{width:1em;height:1em;object-fit:contain;border-radius:0}
 .skin-prev{display:flex;gap:6px;font-size:28px;margin-top:8px}
+
+/* CVI high-contrast drawings: the drawing is a mask painted in the highlight colour */
+.sehc{display:inline-block;width:1em;height:1em;vertical-align:-.12em;background:var(--cvi,#ffd400);-webkit-mask:var(--m) center/contain no-repeat;mask:var(--m) center/contain no-repeat}
+.sehc img.hcp{width:1em;height:1em;opacity:0;display:block}
+.tile .pic .sym .sehc img.hcp{width:1em;height:1em;border-radius:0}

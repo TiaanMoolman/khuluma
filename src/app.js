@@ -83,7 +83,7 @@ const GRID_IDS=GRIDS.map(g=>g[0]);
 const validGrid=g=>{ const m=/^(\d+)x(\d+)$/.exec(g||''); return !!m&&+m[1]>=1&&+m[1]<=10&&+m[2]>=1&&+m[2]<=6; };
 const DEF={grow:'fixed',finalGrid:'8x6',touchAct:'release',holdMs:0,scanMode:'auto',scanFirst:0,scanLoops:2,swMove:' ',swSel:'Enter',profiles:[],audScan:'off',ynPos:'',mode:'ipad',dwell:1200,scan:1500,guard:700,grid:'8x6',lang:'en',lang2:'',showL2:false,labels:true,speakEach:true,hc:false,voice:'',rate:0.9,
   psize:'220',restBtn:true,skipWeak:false,partner:false,simpleBody:false,mirror:true,grammar:true,hs:'124',layout:'core',
-  cvi:false,cviGrid:'2x1',cviColour:'#ffd400',sil:false,motion:'gentle',spotMs:3500,field:'centre',lookSpeak:false,suggest:true,forms:true,teen:false,tileSize:100,tileStyle:'classic',tint:'bright',symbols:'fluent',skin:0,vocab:'standard',words:'core',wordSize:100,bubble:false,bOut:8,bGap:5,bLight:false,bHide:false,cviFont:'nunito',cviText:110,gChoices:3,gTopic:'mix'};
+  cvi:false,cviGrid:'2x1',cviColour:'#ffd400',sil:false,motion:'gentle',spotMs:3500,field:'centre',lookSpeak:false,suggest:true,forms:true,teen:false,tileSize:100,tileStyle:'classic',tint:'bright',symbols:'fluent',skin:0,cviPics:'hc',vocab:'standard',words:'core',wordSize:100,bubble:false,bOut:8,bGap:5,bLight:false,bHide:false,cviFont:'nunito',cviText:110,gChoices:3,gTopic:'mix'};
 const CVI_FONTS={nunito:'"Nunito","Apple Color Emoji","Segoe UI Emoji","Noto Color Emoji",system-ui,sans-serif',varela:'"Varela Round","Apple Color Emoji","Segoe UI Emoji","Noto Color Emoji",system-ui,sans-serif',andika:'"Andika","Apple Color Emoji","Segoe UI Emoji","Noto Color Emoji",system-ui,sans-serif',atkinson:'"Atkinson Hyperlegible","Apple Color Emoji","Segoe UI Emoji","Noto Color Emoji",system-ui,sans-serif'};
 // Word bubbling: copies of the word stacked in rings. The gap ring (background colour) sits on top of the outline ring (highlight colour).
 function bubbleShadow(gap,out,col,bg){
@@ -97,13 +97,16 @@ const CVI_COLOURS=[['#ff2a2a','Red'],['#ffd400','Yellow'],['#ff8c00','Orange'],[
 const ls={get(k,d){try{const v=localStorage.getItem(k);return v?JSON.parse(v):d;}catch(e){return d;}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v));}catch(e){}}};
 const firstRun=!ls.get('khuluma.v1',null);
 // boards saved before "words stay in place" existed keep resizing, so no child's word positions ever change without the therapist choosing it
-function normSettings(raw){ const s=Object.assign({},DEF,raw||{}); if(raw&&Object.keys(raw).length&&!('grow' in raw)) s.grow='classic'; if(!validGrid(s.finalGrid)) s.finalGrid='8x6'; return s; }
+function normSettings(raw){ const s=Object.assign({},DEF,raw||{}); if(raw&&Object.keys(raw).length&&!('grow' in raw)) s.grow='classic'; if(raw&&!('cviPics' in raw)&&raw.cvi) s.cviPics='emoji'; if(!validGrid(s.finalGrid)) s.finalGrid='8x6'; return s; }
 // approved corrections from Language review (fetched by cloud.js, kept on the device so they also work offline)
 function applyLangWords(){ Object.entries(LI).forEach(([lang,i])=>{ const m=ls.get('khuluma.lw.'+lang,null); if(!m) return;
   Object.entries(m).forEach(([k,t])=>{ if(k.startsWith('topic:')){ const tp=TOPICS[k.slice(6)]||LISTS[k.slice(6)]; if(tp){ tp.n0=tp.n0||[...tp.n]; tp.n[i]=t; } }
     else if(ITEMS[k]){ const it=ITEMS[k]; it.w0=it.w0||[...it.w]; it.w[i]=t; } }); }); }
 applyLangWords();
 let settings=normSettings(ls.get('khuluma.v1',null));
+// page names for the literacy pages (defined early: page titles are needed during the first render)
+const LIT_T={abc:['Letters & reading','Letters & lees'],letters:['Letter sounds','Letterklanke'],spell:['Spell it','Spel dit'],reading:['Read together','Lees saam']};
+const litT=k=>LIT_T[k][settings.lang==='af'?1:0];
 if(firstRun) Object.assign(settings,{layout:'core',grid:'8x6'});
 if(settings.layout==='standard') settings.layout='core';
 if(!LANGS[settings.lang]) settings.lang='en';
@@ -233,12 +236,16 @@ function symSrc(e){
   const t=+settings.skin||0; return `../sym/${set}/${k}${t&&SYM[set+'t'].has(k)?'~'+t:''}.svg`;
 }
 // a symbol sits where the emoji was, at 1em, so every existing size rule still applies
-function E(e){ const s=symSrc(e); return s?`<img class="se" src="${s}" alt="" draggable="false" data-e="${esc(e)}">`:esc(e); }
+function E(e){
+  // CVI: one-colour drawing painted in the highlight colour (the hidden image only checks the file loaded)
+  if(settings.cvi&&settings.cviPics!=='emoji'&&e){ const k=symKey(e); if(SYM.hc&&SYM.hc.has(k)){ const u=`../sym/hc/${k}.svg`;
+    return `<span class="sehc" style="--m:url('${u}')"><img class="se hcp" src="${u}" alt="" data-e="${esc(e)}"></span>`; } }
+  const s=symSrc(e); return s?`<img class="se" src="${s}" alt="" draggable="false" data-e="${esc(e)}">`:esc(e); }
 // no picture file (offline before it was ever shown): fall back to the emoji so the button still works
-window.addEventListener('error',ev=>{ const t=ev.target; if(t&&t.tagName==='IMG'&&t.classList&&t.classList.contains('se')) t.replaceWith(document.createTextNode(t.dataset.e||'')); },true);
-function warmSyms(){ if(settings.symbols==='device'||!navigator.onLine) return; const go=()=>{ const seen=new Set();
-  for(const k in ITEMS){ if(!k.startsWith('core:')) continue; const s=symSrc(ITEMS[k].e); if(s&&!seen.has(s)){ seen.add(s); new Image().src=s; } }
-  [...Object.values(TOPICS)].forEach(t=>{ const s=symSrc(t.e); if(s&&!seen.has(s)){ seen.add(s); new Image().src=s; } }); };
+window.addEventListener('error',ev=>{ const t=ev.target; if(t&&t.tagName==='IMG'&&t.classList&&t.classList.contains('se')){ const n=document.createTextNode(t.dataset.e||''); (t.classList.contains('hcp')&&t.parentNode?t.parentNode:t).replaceWith(n); } },true);
+function warmSyms(){ if(!navigator.onLine||(settings.symbols==='device'&&!(settings.cvi&&settings.cviPics!=='emoji'))) return; const go=()=>{ const seen=new Set();
+  for(const k in ITEMS){ if(!k.startsWith('core:')&&!(settings.cvi&&(k.startsWith('first:')||k.startsWith('yesno')))) continue; const m=E(ITEMS[k].e).match(/src="([^"]+)"/), s=m&&m[1]; if(s&&!seen.has(s)){ seen.add(s); new Image().src=s; } }
+  [...Object.values(TOPICS)].forEach(t=>{ const m=E(t.e).match(/src="([^"]+)"/), s=m&&m[1]; if(s&&!seen.has(s)){ seen.add(s); new Image().src=s; } }); };
   setTimeout(()=>(window.requestIdleCallback||setTimeout)(go),3000); }
 function picHTML(it){ const u=it.img&&urls.get(it.img); return u?`<img src="${u}" alt="">`:`<span class="sym" aria-hidden="true">${E(it.e)}</span>`; }
 function tileHTML(it,extra='',act='tile'){
@@ -855,7 +862,7 @@ function syncSettings(){
   $('#lang').value=settings.lang;
   $('#lang2').innerHTML='<option value="">None</option>'+Object.entries(LANGS).filter(([k])=>k!==settings.lang).map(([k,v])=>`<option value="${k}">${v.name}</option>`).join('');
   $('#lang2').value=settings.lang2; $('#gridSize').value=GRID_IDS.includes(settings.grid)?settings.grid:'custom'; syncGridCustom();
-  $('#vocab').value=settings.vocab; $('#tileStyle').value=settings.tileStyle; $('#tint').value=settings.tint||'bright'; $('#symSet').value=settings.symbols||'fluent'; $('#skin').value=String(settings.skin||0); renderSkin(); $('#wordSize').value=settings.wordSize; $('#wordSizeOut').textContent=settings.wordSize+'%'; $('#tileSize').value=settings.tileSize; $('#tileSizeOut').textContent=settings.tileSize>=100?'Fill the space':settings.tileSize+'%'; $('#layout').value=settings.layout; $('#hs').value=settings.hs;
+  $('#vocab').value=settings.vocab; $('#tileStyle').value=settings.tileStyle; $('#tint').value=settings.tint||'bright'; $('#symSet').value=settings.symbols||'fluent'; $('#cviPics').value=settings.cviPics||'hc'; $('#sil').disabled=settings.cviPics!=='emoji'; $('#skin').value=String(settings.skin||0); renderSkin(); $('#wordSize').value=settings.wordSize; $('#wordSizeOut').textContent=settings.wordSize+'%'; $('#tileSize').value=settings.tileSize; $('#tileSizeOut').textContent=settings.tileSize>=100?'Fill the space':settings.tileSize+'%'; $('#layout').value=settings.layout; $('#hs').value=settings.hs;
   BOOLS.forEach(k=>$('#'+k).checked=!!settings[k]);
   $('#partnerOn').checked=settings.partner;
   $('#cvi').checked=!!settings.cvi; $('#cviGrid').value=settings.cviGrid; $('#ynPos').value=settings.ynPos||''; $('#motion').value=settings.motion; $('#field').value=settings.field;
@@ -897,6 +904,7 @@ $('#wordSize').addEventListener('input',e=>{ settings.wordSize=+e.target.value; 
 $('#vocab').addEventListener('change',e=>{ settings.vocab=e.target.value; save(); });
 $('#tileStyle').addEventListener('change',e=>{ settings.tileStyle=e.target.value; save(); });
 $('#tint').addEventListener('change',e=>{ settings.tint=e.target.value; save(); });
+$('#cviPics').addEventListener('change',e=>{ settings.cviPics=e.target.value; $('#sil').disabled=settings.cviPics!=='emoji'; save(); renderAll(); renderNext(); renderPreview(); warmSyms(); });
 $('#symSet').addEventListener('change',e=>{ settings.symbols=e.target.value; save(); renderAll(); renderNext(); renderSkin(); warmSyms(); });
 $('#skin').addEventListener('change',e=>{ settings.skin=+e.target.value; save(); renderAll(); renderNext(); renderSkin(); });
 // a row of the people symbols in each skin tone, so parents can see the choice
@@ -1380,7 +1388,7 @@ window.__khulumaApp={ applyLang:()=>{ applyLangWords(); renderAll(); }, photoCou
   usedMedia, idb, mediaURL, toast, saveFile, setRole, setLock, setBanner, openSettings, showTab, esc, renderAll, inClaudeFrame,
   freshLocal:()=>{ ls.set('khuluma.v1',DEF); }, LOGDEF };
 window.__khuluma={compose,ITEMS,getItem,go:v=>{go(v);},suggestions,fresh,get msg(){return msg;},set msg(v){msg=v;},get ov(){return ov;},get custom(){return custom;},refreshMsg,get spellWord(){return SP.w;}};
-(async()=>{ renderAll(); applyMode(); wake(); await idb.open(); await preloadMedia(); renderAll(); applyMode(); purgeMedia();
+(async()=>{ await 0; /* let the whole script load first: the first screen can need anything defined below */ renderAll(); applyMode(); wake(); await idb.open(); await preloadMedia(); renderAll(); applyMode(); purgeMedia();
   if(recReset) setTimeout(()=>toast('Recordings were cleared so English and Afrikaans stay separate. Record each word again with the board in its own language.'),800); })();
 
 // ---------- Find a word: shows where a word lives on the board, so partners can model it and children learn the path ----------
@@ -1488,8 +1496,6 @@ function letterTileHTML(k){ const l=k.slice(4), [e,w]=abcEx(l), it=getItem(k);
   return `<button class="tile dwell abc fk-w" data-act="letter" data-id="${k}">${it&&it.audio?'<span class="vo" aria-hidden="true">🎙️</span>':''}<span class="pic"><span class="sym abc-l" aria-hidden="true">${l.toUpperCase()}${l}</span></span><span class="lbl">${w?esc(e+' '+w):'&nbsp;'}</span></button>`; }
 function sayLetter(k){ const it=getItem(k), l=k.slice(4), w=abcEx(l)[1];
   if(it&&it.audio){ sayItems([it]); if(w) setTimeout(()=>tts(w),1100); } else tts(w?`${l}. ${w}`:l); }
-const LIT_T={abc:['Letters & reading','Letters & lees'],letters:['Letter sounds','Letterklanke'],spell:['Spell it','Spel dit'],reading:['Read together','Lees saam']};
-const litT=k=>LIT_T[k][settings.lang==='af'?1:0];
 // Spell it: a picture from the child's own board; the next letter is chosen from a few big buttons, so it works with gaze and switches
 let SP={w:'',it:null,pos:0,opts:[],last:''};
 function spellWords(){ const out=[], seen=new Set(), B=boardKeys();

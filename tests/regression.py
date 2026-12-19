@@ -245,6 +245,16 @@ async def main():
         ctx,pg,errs=await page(b,{'mode':'touch','layout':'core','symbols':'device'})
         check('pictures: device emoji option shows no picture files',await pg.locator('#grid img.se').count()==0)
         check('no script errors (pictures)',not errs,'; '.join(errs)); await ctx.close()
+        # 26. CVI: a board that starts in CVI mode opens without errors; high-contrast drawings in the highlight colour; existing CVI boards keep colour pictures
+        ctx,pg,errs=await page(b,{'mode':'touch','layout':'core','cvi':True,'cviGrid':'3x2','cviPics':'hc'})
+        check('CVI board opens without errors',not errs and await pg.locator('#grid .tile').count()>0,'; '.join(errs))
+        await pg.wait_for_timeout(400)
+        n=await pg.locator('#grid .sehc').count(); ok=await pg.evaluate("[...document.querySelectorAll('img.hcp')].every(i=>i.complete&&i.naturalWidth>0)")
+        check('CVI: high-contrast drawings shown and loaded',n>0 and ok,str(n))
+        check('CVI: drawings use the highlight colour',await pg.evaluate("getComputedStyle(document.querySelector('.sehc')).backgroundColor")=='rgb(255, 212, 0)')
+        await ctx.close()
+        ctx,pg,errs=await page(b,{'mode':'touch','layout':'core','cvi':True,'cviGrid':'3x2'})
+        check('CVI: an existing CVI board keeps its colour pictures',await pg.locator('#grid .sehc').count()==0 and not errs,'; '.join(errs)); await ctx.close()
         # 6. offline: the app opens with no internet after one visit
         ctx,pg,errs=await page(b,{'mode':'touch','layout':'core'})
         await pg.evaluate("navigator.serviceWorker&&navigator.serviceWorker.ready"); await pg.reload(); await pg.wait_for_timeout(1200)
