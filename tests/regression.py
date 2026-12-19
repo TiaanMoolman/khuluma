@@ -255,6 +255,13 @@ async def main():
         await ctx.close()
         ctx,pg,errs=await page(b,{'mode':'touch','layout':'core','cvi':True,'cviGrid':'3x2'})
         check('CVI: an existing CVI board keeps its colour pictures',await pg.locator('#grid .sehc').count()==0 and not errs,'; '.join(errs)); await ctx.close()
+        # 27. hovering with a mouse on a touch board says nothing, even with "say when looked at" on; eye-gaze boards still say it
+        ctx,pg,errs=await page(b,{'mode':'touch','layout':'core','lookSpeak':True})
+        await pg.evaluate("window.__said=[]"); await pg.hover('#grid [data-id="core:i"]'); await pg.wait_for_timeout(600)
+        check('hover on a touch board says nothing',len([x for x in await pg.evaluate('__said') if x.strip()])==0,str(await pg.evaluate('__said'))); await ctx.close()
+        ctx,pg,errs=await page(b,{'mode':'dwell','dwell':5000,'layout':'core','lookSpeak':True})
+        await pg.evaluate("window.__said=[]"); await pg.hover('#grid [data-id="core:i"]'); await pg.wait_for_timeout(700)
+        check('looking on an eye-gaze board says the word',any(x.strip().lower() in ('i','eye') for x in await pg.evaluate('__said')),str(await pg.evaluate('__said'))); await ctx.close()
         # 6. offline: the app opens with no internet after one visit
         ctx,pg,errs=await page(b,{'mode':'touch','layout':'core'})
         await pg.evaluate("navigator.serviceWorker&&navigator.serviceWorker.ready"); await pg.reload(); await pg.wait_for_timeout(1200)

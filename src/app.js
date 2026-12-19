@@ -748,10 +748,12 @@ function sayEl(el){ const it=el.dataset.id&&getItem(el.dataset.id);
   if(it&&it.audio){ stopAll(); playItemAudio(it).then(ok=>{ if(!ok) sayText(labelOf(el)); }); return; }
   const w=labelOf(el); if(w) sayText(w); }
 document.addEventListener('pointerover',e=>{
-  if(!settings.lookSpeak||e.pointerType==='touch'||overlayOpen()||editing||paused) return;
+  // only for eye gaze (iPad Eye Tracking or app dwell): a mouse hovering on a touch board is not "looking"
+  if(!settings.lookSpeak||!(settings.mode==='ipad'||settings.mode==='dwell')||e.pointerType==='touch'||overlayOpen()||editing||paused) return;
   const t=e.target.closest('.tile.dwell,.nx.dwell,.yn.dwell,.hot.dwell,.part.dwell,.lvl.dwell'); if(t===lookEl) return; lookEl=t; clearTimeout(lookT);
   if(t) lookT=setTimeout(()=>sayEl(t),260);
 });
+document.addEventListener('pointerdown',e=>{ clearTimeout(lookT); lookEl=e.target.closest&&e.target.closest('.dwell'); },true);
 // CVI spotlight: one item at a time lights up and is said aloud
 let spotTimer=0, spotIdx=-1;
 function stopSpot(){ clearInterval(spotTimer); spotTimer=0; $$('.spot').forEach(el=>el.classList.remove('spot')); }
@@ -918,7 +920,10 @@ $('#hs').addEventListener('change',e=>{ settings.hs=e.target.value; save(); });
 BOOLS.forEach(k=>$('#'+k).addEventListener('change',e=>{ settings[k]=e.target.checked; save(); if(k==='grammar') renderGramDemo(); if(['sil','bubble','bLight','bHide'].includes(k)) renderPreview(); }));
 $('#partnerOn').addEventListener('change',e=>{ settings.partner=e.target.checked; save(); });
 $('#cvi').addEventListener('change',e=>{ settings.cvi=e.target.checked; hist=[]; page=0; view=homeView();
-  if(settings.cvi){ if(settings.dwell<1800) settings.dwell=2000; settings.lookSpeak=true; } save(); syncSettings(); });
+  // CVI turns on "say the word when looked at"; turning CVI off puts back what it was before
+  if(settings.cvi){ if(settings.dwell<1800) settings.dwell=2000; settings.lookSpeak0=!!settings.lookSpeak; settings.lookSpeak=true; }
+  else if('lookSpeak0' in settings){ settings.lookSpeak=settings.lookSpeak0; delete settings.lookSpeak0; }
+  save(); syncSettings(); });
 [['bOut','px'],['bGap','px'],['cviText','%']].forEach(([k,u])=>$('#'+k).addEventListener('input',e=>{ settings[k]=+e.target.value; $('#'+k+'Out').textContent=settings[k]+(u==='%'?'%':' px'); save(); renderPreview(); }));
 $('#cviFont').addEventListener('change',e=>{ settings.cviFont=e.target.value; save(); renderPreview(); });
 $('#ynPos').addEventListener('change',e=>{ settings.ynPos=e.target.value; settings.ynSet=1; save(); });
