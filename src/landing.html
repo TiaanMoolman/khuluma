@@ -48,7 +48,7 @@ h3{font-size:1.1rem;line-height:1.3;font-weight:700}
 p{margin:0}
 .wrap{max-width:1180px;margin:0 auto;padding-left:max(20px,env(safe-area-inset-left,0px));padding-right:max(20px,env(safe-area-inset-right,0px))}
 section{padding-block:clamp(64px,9vw,112px)}
-.eyebrow{font-size:.78rem;font-weight:700;letter-spacing:.14em;text-transform:uppercase;color:var(--sage);margin-bottom:12px}
+.eyebrow{font-size:.98rem;font-weight:600;letter-spacing:0;text-transform:none;color:var(--sage);margin-bottom:10px}
 .lead{font-size:clamp(1.05rem,1.6vw,1.2rem);color:var(--muted);max-width:60ch}
 .head{max-width:760px;margin-bottom:44px;display:grid;gap:14px}
 .head.c{margin-inline:auto;text-align:center}.head.c .lead{margin-inline:auto}
@@ -84,7 +84,7 @@ nav.main a:hover{color:var(--ink);background:var(--sage-soft)}
 .hero .lead{margin:22px 0 30px}
 .trust{display:flex;flex-wrap:wrap;gap:8px 18px;margin-top:26px;font-size:.9rem;color:var(--muted);font-weight:600}
 .trust span{display:inline-flex;gap:8px;align-items:center}.trust svg{width:18px;height:18px;stroke:var(--sage)}
-.device{background:#fff;border:1px solid var(--line);border-radius:28px;padding:12px;box-shadow:0 30px 60px -30px rgba(23,62,53,.35),0 10px 24px -16px rgba(23,62,53,.2);transform:rotate(1.2deg)}
+.device{background:#0e1512;border:1px solid #0e1512;border-radius:30px;padding:14px;box-shadow:0 30px 60px -30px rgba(23,62,53,.35),0 10px 24px -16px rgba(23,62,53,.2);transform:rotate(1.2deg)}
 .device img{border-radius:18px;aspect-ratio:4/3;object-fit:cover}
 @media (max-width:900px){ .hero .wrap{grid-template-columns:1fr;gap:36px} .device{transform:none} }
 
@@ -102,7 +102,7 @@ nav.main a:hover{color:var(--ink);background:var(--sage-soft)}
 .mod::before{content:"";position:absolute;inset:0 0 auto 0;height:4px;background:var(--c)}
 .mod .ico{width:46px;height:46px;border-radius:12px;display:grid;place-items:center;background:color-mix(in srgb,var(--c) 14%,#fff);color:var(--c)}
 .mod .ico svg{width:24px;height:24px}
-.mod h3{font-size:1.2rem}.mod h3 small{display:block;font-size:.78rem;font-weight:700;letter-spacing:.1em;text-transform:uppercase;color:var(--c);margin-bottom:4px}
+.mod h3{font-size:1.2rem}.mod h3 small{display:block;font-size:.9rem;font-weight:600;letter-spacing:0;text-transform:none;color:var(--c);margin-bottom:4px}
 .mod p{color:var(--muted);font-size:.97rem}
 .mod ul{margin:4px 0 0;padding:0;list-style:none;display:grid;gap:7px;font-size:.93rem}
 .mod li{display:flex;gap:8px;align-items:flex-start}.mod li::before{content:"";flex:none;width:6px;height:6px;border-radius:50%;background:var(--c);margin-top:.6em}
@@ -139,7 +139,7 @@ svg.i{fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke
 /* access devices */
 .devs{display:grid;grid-template-columns:repeat(3,1fr);gap:18px}
 .dev{background:#fff;border:1px solid var(--line);border-radius:var(--r);padding:24px;display:grid;gap:10px;align-content:start}
-.dev .tag{justify-self:start;font-size:.75rem;font-weight:700;letter-spacing:.08em;text-transform:uppercase;padding:4px 10px;border-radius:99px;background:var(--gold-soft);color:#7A6332}
+.dev .tag{justify-self:start;font-size:.85rem;font-weight:700;letter-spacing:0;text-transform:none;padding:4px 10px;border-radius:99px;background:var(--gold-soft);color:#7A6332}
 .dev p{color:var(--muted);font-size:.95rem}
 @media (max-width:900px){ .devs{grid-template-columns:1fr} }
 
@@ -183,6 +183,24 @@ footer .wrap{display:flex;justify-content:space-between;gap:18px;flex-wrap:wrap;
 footer a{text-decoration:none;font-weight:600}footer a:hover{color:var(--forest)}
 footer nav{display:flex;gap:18px;flex-wrap:wrap}
 @media (prefers-reduced-motion:reduce){ *{transition:none!important;scroll-behavior:auto!important} }
+
+.say{background:var(--forest);padding-block:38px 34px;overflow:hidden}
+.say-row{display:flex;gap:12px;align-items:stretch;justify-content:center;flex-wrap:wrap}
+.say .w{--fk:#e9be14;display:flex;flex-direction:column;align-items:center;gap:6px;min-width:112px;padding:10px 14px 12px;border-radius:14px;background:color-mix(in srgb,var(--fk) 30%,#fff);color:#111;font:800 1.25rem/1 var(--font, inherit);border:3px solid transparent}
+.say .w img{width:58px;height:58px}
+.say .w.small{justify-content:center;min-width:76px;font-size:1.1rem;background:#e7ebe8}
+.say .fk-p{--fk:#e9be14}.say .fk-v{--fk:#35a24a}.say .fk-x{--fk:#8a97a6}
+.say .spk{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;min-width:112px;border-radius:14px;background:#e9be14;color:#17221e;font-weight:800}
+.say .spk img{width:40px;height:40px}
+.say-cap{color:#CFDDD6;text-align:center;margin:18px auto 0;max-width:56ch;font-size:1.02rem}
+@media (prefers-reduced-motion:no-preference){
+  .say .w{animation:lit 6s infinite}
+  .say .w:nth-child(2){animation-delay:.55s}.say .w:nth-child(3){animation-delay:1.1s}.say .w:nth-child(4){animation-delay:1.5s}
+  @keyframes lit{0%,6%{background:color-mix(in srgb,var(--fk) 30%,#fff);transform:none;border-color:transparent}8%,15%{background:var(--fk);color:#fff;transform:translateY(-4px);border-color:#fff}20%,100%{background:color-mix(in srgb,var(--fk) 30%,#fff);color:#111;transform:none;border-color:transparent}}
+  .say .w.small{animation-name:lits}
+  @keyframes lits{0%,6%{background:#e7ebe8}8%,15%{background:#8a97a6;color:#fff;transform:translateY(-4px)}20%,100%{background:#e7ebe8;color:#111;transform:none}}
+}
+@media (max-width:600px){ .say .w,.say .spk{min-width:0;flex:1 1 20%;padding-inline:6px;font-size:1rem} .say .w img{width:40px;height:40px} .say .spk{flex-basis:100%;flex-direction:row;padding:10px} }
 </style>
 </head>
 <body>
@@ -238,16 +256,18 @@ footer nav{display:flex;gap:18px;flex-wrap:wrap}
         <span><svg class="i"><use href="#i-check"/></svg>iPad, Mac, Windows, Android</span>
       </div>
     </div>
-    <div class="device"><img src="/assets/board2.webp" srcset="/assets/board2-sm.webp 683w, /assets/board2.webp 1366w" sizes="(max-width:900px) 92vw, 560px" width="1366" height="1024" alt="The Khuluma core word board on an iPad"></div>
+    <div class="device"><img src="/assets/board3.webp" srcset="/assets/board3-sm.webp 683w, /assets/board3.webp 1366w" sizes="(max-width:900px) 92vw, 560px" width="1366" height="1024" alt="The Khuluma core word board in the Device look, with the message I want to eat on an iPad"></div>
   </div>
 </section>
 
-<div class="facts"><div class="wrap">
-  <div><b>1 to 60</b><span>buttons, growing with the child</span></div>
-  <div><b>5</b><span>languages, in your family’s own voice</span></div>
-  <div><b>3 ways</b><span>to choose: eye gaze, switch, touch</span></div>
-  <div><b>Offline</b><span>through load-shedding and dropped Wi-Fi</span></div>
-</div></div>
+<div class="say" aria-label="A child taps I, want, to, play and Khuluma speaks each word">
+  <div class="wrap">
+    <div class="say-row" aria-hidden="true">
+      <span class="w fk-p"><img src="/sym/fl/1f64b~3.svg" alt="">I</span><span class="w fk-v"><img src="/sym/fl/1faf4~3.svg" alt="">want</span><span class="w fk-x small">to</span><span class="w fk-v"><img src="/sym/fl/1f9f8.svg" alt="">play</span><span class="spk"><img src="/sym/fl/1f50a.svg" alt="">Speak</span>
+    </div>
+    <p class="say-cap">Four taps, one sentence. Each word lights up as Khuluma says it, so the child connects the picture, the written word and the sound.</p>
+  </div>
+</div>
 
 <section id="platform">
   <div class="wrap">
@@ -255,15 +275,15 @@ footer nav{display:flex;gap:18px;flex-wrap:wrap}
       <p class="lead">Families, therapists and teachers work on the same board and the same record. No separate apps, no copying between systems.</p></div>
     <div class="eco">
       <div class="mod" style="--c:var(--speak)"><span class="ico"><svg class="i"><use href="#i-msg"/></svg></span><h3><small>Khuluma Speak</small>The communication board</h3><p>The child’s voice, all day.</p>
-        <ul><li>Core words from 1 to 60 buttons, words stay in place</li><li>Yes/no, body map, quick phrases, keyboard</li><li>Own photos, scenes and recorded voices</li></ul></div>
+        <ul><li>Core words from 1 to 60 buttons, words stay in place</li><li>Speech activities like “horse says neigh”</li><li>Own photos, skin tones, scenes and recorded voices</li></ul></div>
       <div class="mod" style="--c:var(--assess)"><span class="ico"><svg class="i"><use href="#i-clip"/></svg></span><h3><small>Khuluma Assess</small>Access assessment</h3><p>Playful activities that show how the child can best reach and see.</p>
         <ul><li>Touch, eye gaze, switch, vision and CVI, motor planning</li><li>Full AAC assessment with an editable report</li><li>Suggested settings you approve</li></ul></div>
       <div class="mod" style="--c:var(--clinical)"><span class="ico"><svg class="i"><use href="#i-steth"/></svg></span><h3><small>Khuluma Clinical</small>Goals and progress</h3><p>Real communication, not just button counts.</p>
-        <ul><li>Goals from ready-made ideas</li><li>Observations from home, school and therapy</li><li>Progress reports for school and medical aid</li></ul></div>
-      <div class="mod" style="--c:var(--print)"><span class="ico"><svg class="i"><use href="#i-print"/></svg></span><h3><small>Khuluma Print</small>Low-tech boards</h3><p>The same layout on paper, for the bath, the car and the pool.</p>
-        <ul><li>Boards, yes/no cards, topic flip books</li><li>Partner-assisted scanning and CVI prints</li><li>“About me” communication passport</li></ul></div>
+        <ul><li>Goals with observations from home, school and therapy</li><li>A heat map of where on the board the child chooses</li><li>Session data: how much help each answer needed</li></ul></div>
+      <div class="mod" style="--c:var(--print)"><span class="ico"><svg class="i"><use href="#i-print"/></svg></span><h3><small>Khuluma Print</small>Communication book</h3><p>The same layout on paper, for the bath, the car and the pool.</p>
+        <ul><li>A full book: you choose every section</li><li>Contents, page tabs, pain scale, alphabet</li><li>“About me” passport and CVI prints</li></ul></div>
       <div class="mod" style="--c:var(--academy)"><span class="ico"><svg class="i"><use href="#i-grad"/></svg></span><h3><small>Khuluma Academy</small>Partner training</h3><p>Short lessons that turn every adult into a good communication partner.</p>
-        <ul><li>20 lessons for parents, teachers and carers</li><li>Partner coach and modelling mode</li><li>Lessons the therapist recommends</li></ul></div>
+        <ul><li>20 lessons for parents, teachers and carers</li><li>Activity guides: what to model, how long to wait</li><li>Partner coach and modelling mode</li></ul></div>
       <div class="mod" style="--c:var(--connect)"><span class="ico"><svg class="i"><use href="#i-users"/></svg></span><h3><small>Khuluma Connect</small>The team around the child</h3><p>Parents, therapists and teachers on one board.</p>
         <ul><li>Invites with parent consent</li><li>Schools and practices with staff accounts</li><li>Everyone sees the same, up-to-date board</li></ul></div>
     </div>
@@ -279,7 +299,7 @@ footer nav{display:flex;gap:18px;flex-wrap:wrap}
       <div class="tile"><span class="ico"><svg class="i"><use href="#i-pin"/></svg></span><h3>Words stay in place</h3><p>Motor planning built in: new words fill empty spaces, nothing moves. Board history lets you undo any change.</p></div>
       <div class="tile"><span class="ico"><svg class="i"><use href="#i-shield"/></svg></span><h3>Self-advocacy, always</h3><p>Stop, help, it hurts, don’t touch me, I need a break: always reachable, even if a plan lapses.</p></div>
       <div class="tile"><span class="ico"><svg class="i"><use href="#i-heart"/></svg></span><h3>Where it hurts</h3><p>A body map with pain levels, so the child can tell you what’s wrong and how much.</p></div>
-      <div class="tile"><span class="ico"><svg class="i"><use href="#i-image"/></svg></span><h3>Their own world</h3><p>Family photos on buttons, and photo scenes of the kitchen, classroom or playground with talking spots.</p></div>
+      <div class="tile"><span class="ico"><svg class="i"><use href="#i-image"/></svg></span><h3>Their own world</h3><p>Family photos on buttons, people pictures in your family’s skin tone, and photo scenes with talking spots.</p></div>
       <div class="tile"><span class="ico"><svg class="i"><use href="#i-mic"/></svg></span><h3>Their family’s voice</h3><p>Record words in your own voice and language, one after the other, in about ten minutes.</p></div>
       <div class="tile"><span class="ico"><svg class="i"><use href="#i-zap"/></svg></span><h3>Quick phrases</h3><p>Whole sentences in one go for fast moments: good morning, my turn, that’s funny, wait for me.</p></div>
       <div class="tile"><span class="ico"><svg class="i"><use href="#i-key"/></svg></span><h3>Keyboard and prediction</h3><p>For children learning to spell, plus a Next row that learns the words the child uses most.</p></div>
@@ -287,14 +307,30 @@ footer nav{display:flex;gap:18px;flex-wrap:wrap}
   </div>
 </section>
 
+
+<section id="activities" style="padding-top:0">
+  <div class="wrap split">
+    <div class="shot"><img src="/assets/activity3.webp" srcset="/assets/activity3-sm.webp 683w, /assets/activity3.webp 1366w" sizes="(max-width:900px) 92vw, 540px" width="1366" height="1024" loading="lazy" alt="The Animal sounds activity: the child built horse says neigh while a session counts the answers"></div>
+    <div>
+      <p class="eyebrow">Speech activities</p><h2>Play the way speech therapists play</h2>
+      <p class="lead" style="margin-top:14px">Activity boards for animal sounds, vehicles, colours, feelings, actions and body parts. A child taps <b>horse</b>, <b>says</b>, <b>neigh</b>, and Khuluma speaks it.</p>
+      <div class="list">
+        <div><span class="n"><svg class="i"><use href="#i-grid"/></svg></span><span><b>Boards that never move</b><p>Each activity keeps every picture in the same place, like a printed therapy board.</p></span></div>
+        <div><span class="n"><svg class="i"><use href="#i-grad"/></svg></span><span><b>A guide for the adult</b><p>Words to model, how much help to give (wait, wonder aloud, point, model) and songs, games and temptations that work.</p></span></div>
+        <div><span class="n"><svg class="i"><use href="#i-clip"/></svg></span><span><b>A session counter</b><p>Khuluma counts the child’s words and your modelling; you tap how much help each answer needed. Progress shows in Insights.</p></span></div>
+      </div>
+    </div>
+  </div>
+</section>
+
 <section id="cvi" class="dark">
   <div class="wrap split">
-    <div class="shot"><img src="/assets/cvi2.webp" srcset="/assets/cvi2-sm.webp 683w, /assets/cvi2.webp 1366w" sizes="(max-width:900px) 92vw, 540px" width="1366" height="1024" loading="lazy" alt="The Khuluma CVI board: a few large pictures on a black background"></div>
+    <div class="shot"><img src="/assets/cvi3.webp" srcset="/assets/cvi3-sm.webp 683w, /assets/cvi3.webp 1366w" sizes="(max-width:900px) 92vw, 540px" width="1366" height="1024" loading="lazy" alt="The Khuluma CVI board: four large yellow line drawings on black, with big yes and no"></div>
     <div>
       <p class="eyebrow">Built for CVI</p><h2>For children who see differently</h2>
       <p class="lead" style="margin-top:14px">Cortical visual impairment needs a different board, not a darker theme. Khuluma’s CVI mode is set up for each child.</p>
       <div class="list">
-        <div><span class="n"><svg class="i"><use href="#i-eye"/></svg></span><span><b>Fewer, bigger pictures</b><p>From one item to nine, on a plain black background, with the highlight colour the child notices most.</p></span></div>
+        <div><span class="n"><svg class="i"><use href="#i-eye"/></svg></span><span><b>Fewer, bigger pictures</b><p>From one item to nine on plain black. Each picture is a single bold drawing in the highlight colour the child notices most.</p></span></div>
         <div><span class="n"><svg class="i"><use href="#i-grid"/></svg></span><span><b>Their best side of the screen</b><p>Place pictures on the left, right or lower half; big YES and NO on either side.</p></span></div>
         <div><span class="n"><svg class="i"><use href="#i-mic"/></svg></span><span><b>Hear the options</b><p>Auditory scanning names each option quietly as it lights up, and words can be spoken when the child looks at them.</p></span></div>
       </div>
@@ -314,9 +350,25 @@ footer nav{display:flex;gap:18px;flex-wrap:wrap}
   </div>
 </section>
 
+
+<section id="book" style="padding-top:0">
+  <div class="wrap split rev">
+    <div class="shot"><img src="/assets/book3.webp" srcset="/assets/book3-sm.webp 683w, /assets/book3.webp 1366w" sizes="(max-width:900px) 92vw, 540px" width="1366" height="1024" loading="lazy" alt="Pages of a printed Khuluma communication book: core words, where it hurts, food and the alphabet"></div>
+    <div>
+      <p class="eyebrow">Khuluma Print</p><h2>A communication book for everywhere the iPad can’t go</h2>
+      <p class="lead" style="margin-top:14px">The bath, the pool, the taxi, a flat battery. Print a complete book with the same words in the same places as the screen.</p>
+      <div class="list">
+        <div><span class="n"><svg class="i"><use href="#i-print"/></svg></span><span><b>You choose every section</b><p>Core words, yes and no, important messages, where it hurts, QuickFires, feelings, my day, any topic and the alphabet.</p></span></div>
+        <div><span class="n"><svg class="i"><use href="#i-grid"/></svg></span><span><b>Easy to find words</b><p>A contents page, page numbers and a coloured tab for every topic on the edge of the page.</p></span></div>
+        <div><span class="n"><svg class="i"><use href="#i-users"/></svg></span><span><b>Ready for any helper</b><p>A cover that asks for time, and a “how to talk with me” page with the child’s own yes and no.</p></span></div>
+      </div>
+    </div>
+  </div>
+</section>
+
 <section style="padding-top:0">
   <div class="wrap split rev">
-    <div class="shot"><img src="/assets/lang2.webp" srcset="/assets/lang2-sm.webp 683w, /assets/lang2.webp 1366w" sizes="(max-width:900px) 92vw, 540px" width="1366" height="1024" loading="lazy" alt="The Khuluma board in isiZulu with English under each word"></div>
+    <div class="shot"><img src="/assets/lang3.webp" srcset="/assets/lang3-sm.webp 683w, /assets/lang3.webp 1366w" sizes="(max-width:900px) 92vw, 540px" width="1366" height="1024" loading="lazy" alt="The Khuluma Food page in English with Afrikaans under each word: pap, boerewors, koeksister, vetkoek"></div>
     <div>
       <p class="eyebrow">Home language</p><h2>English, Afrikaans, isiZulu, isiXhosa and Sesotho</h2>
       <p class="lead" style="margin-top:14px">Children learn best in the language of their home. Khuluma shows every word in two languages if you like, and speaks in the family’s own voice.</p>
@@ -331,12 +383,13 @@ footer nav{display:flex;gap:18px;flex-wrap:wrap}
 
 <section style="padding-top:0">
   <div class="wrap split">
-    <div class="shot ws-shot"><img src="/assets/workspace.webp" srcset="/assets/workspace-sm.webp 683w, /assets/workspace.webp 1366w" sizes="(max-width:900px) 92vw, 560px" width="1366" height="900" loading="lazy" alt="The Khuluma workspace for therapists and parents, with the Access settings open"></div>
+    <div class="shot ws-shot"><img src="/assets/insights3.webp" srcset="/assets/insights3-sm.webp 683w, /assets/insights3.webp 1366w" sizes="(max-width:900px) 92vw, 560px" width="1366" height="900" loading="lazy" alt="Khuluma Insights: a heat map of the core board showing which buttons the child chooses most"></div>
     <div>
-      <p class="eyebrow">The workspace</p><h2>A calm workspace for the grown-ups</h2>
-      <p class="lead" style="margin-top:14px">Hold the gear on the child’s board and a separate workspace opens, out of the child’s way. Everything for this child is in one place, with the child’s name always at the top.</p>
+      <p class="eyebrow">The workspace</p><h2>See how the child is really talking</h2>
+      <p class="lead" style="margin-top:14px">Hold the gear on the child’s board and a calm workspace opens, out of the child’s way. Insights show where on the board the child chooses, how many different words they use and how much help they need.</p>
       <div class="list">
-        <div><span class="n"><svg class="i"><use href="#i-clip"/></svg></span><span><b>This child, clinical, resources</b><p>Board and access settings, Assess, Goals and Insights, Print, Academy and the partner coach: one sidebar.</p></span></div>
+        <div><span class="n"><svg class="i"><use href="#i-eye"/></svg></span><span><b>Where on the board</b><p>A heat map of the child’s own board. If choices only come from one side, check the iPad position or calibration.</p></span></div>
+        <div><span class="n"><svg class="i"><use href="#i-clip"/></svg></span><span><b>Growth you can show</b><p>Different words, words per message and new words, this month against last, plus session charts for the therapist.</p></span></div>
         <div><span class="n"><svg class="i"><use href="#i-shield"/></svg></span><span><b>The right view for each person</b><p>Parents see words, photos, goals and lessons; therapists see everything; school administrators see classes and staff, not boards.</p></span></div>
       </div>
     </div>
@@ -383,6 +436,7 @@ footer nav{display:flex;gap:18px;flex-wrap:wrap}
     <div class="head c"><p class="eyebrow">Questions</p><h2>Frequently asked questions</h2></div>
     <div class="faq">
       <details><summary>Which devices does Khuluma work on?</summary><p>Khuluma runs in the browser on iPad, Mac, Windows computers, Android tablets and Chromebooks: open getkhuluma.com and sign in. On an iPad or tablet, add it to the home screen so it opens like an app. One family login works on up to two devices.</p></details>
+      <details><summary>Which pictures does Khuluma use?</summary><p>Clear, colourful pictures from Microsoft’s Fluent set, built into Khuluma so they look exactly the same on every iPad, tablet and computer, and in print. You can switch to Twemoji pictures, choose a skin tone for the people pictures, add your own photos, and CVI mode uses bold single-colour drawings.</p></details>
       <details><summary>Does my child need an eye-gaze camera?</summary><p>No. Children can use touch, a switch, or eye gaze. For eye gaze, Khuluma works with anything that moves the pointer: the built-in Eye Tracking on recent iPads, Mac eye trackers or macOS Head Pointer, and Windows eye trackers such as Tobii Dynavox PCEye. Khuluma Assess helps you find the right way and the right settings first.</p></details>
       <details><summary>What happens after the free trial?</summary><p>You add a card during the trial and Paystack checks it with R1, which is refunded straight away. If you don’t cancel, your plan starts when the trial ends. You can cancel any time in Settings › Account &amp; subscription, and a cancelled plan stays open until the end of the period you paid for.</p></details>
       <details><summary>Does it work without internet?</summary><p>Yes. Open Khuluma once with internet on each device (on an iPad, add it to the home screen). After that the board opens and speaks without internet, so a dropped connection or load-shedding doesn’t take away the child’s voice. Changes sync to the team when the internet is back.</p></details>
