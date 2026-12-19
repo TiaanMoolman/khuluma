@@ -354,8 +354,9 @@ function renderNav(){
   const sec=section();
   let h=`<button class="nv hold" id="gearNav" aria-label="Carer settings, press and hold"><span class="i" aria-hidden="true">⚙︎</span><span>${esc(ui('hold'))}</span></button>`;
   h+=nav.map(([id,e,k])=>`<button class="nv dwell" data-act="${id==='back'?'back':'go'}" data-id="${id}" aria-current="${id===sec}"><span class="i" aria-hidden="true">${e}</span><span>${esc(ui(k))}</span></button>`).join('');
+  if(view.startsWith('act:')&&!SES) h+=`<button class="nv hold" id="guideNav" aria-label="Adult guide and session, press and hold"><span class="i" aria-hidden="true">🎓</span><span>Hold: guide</span></button>`;
   if(settings.restBtn&&(settings.mode==='dwell'||settings.mode==='ipad')) h+=`<button id="restNav" class="nv util dwell" data-act="pause" aria-pressed="${paused}"><span class="i" aria-hidden="true">${paused?'▶️':'😌'}</span><span>${esc(paused?ui('resume'):ui('rest'))}</span></button>`;
-  $('#nav').innerHTML=h; hold($('#gearNav'),1500,openSettings);
+  $('#nav').innerHTML=h; hold($('#gearNav'),1500,openSettings); if($('#guideNav')){ hold($('#guideNav'),1000,()=>openGuide(view.slice(4))); $('#guideNav').addEventListener('click',()=>toast('Press and hold for the adult guide')); }
   $('#gearNav').addEventListener('click',()=>toast('Press and hold for 1.5 seconds to open carer settings'));
 }
 // which navigation button lights up for the open page
@@ -432,9 +433,9 @@ function renderUI(){
 function renderAll(){ renderUI(); renderNav(); renderBoard(); renderYesNo(); renderMsg(); startSpot(); }
 
 // ---------- navigation ----------
-function go(v){ if(!v||v===view) return; hist.push(view); if(hist.length>30) hist.shift(); view=v; page=0; painPart=null; typed=''; afterNav(); if(v==='reading') toast(READ_TIP()); if(v.startsWith('act:')){ const a=ACTIVITIES.find(x=>'act:'+x.id===v); if(a&&a.tip) toast(a.tip[settings.lang==='af'?1:0]); } }
+function go(v){ if(!v||v===view) return; hist.push(view); if(hist.length>30) hist.shift(); view=v; page=0; painPart=null; typed=''; afterNav(); if(v==='reading') toast(READ_TIP()); if(v.startsWith('act:')){ const a=ACTIVITIES.find(x=>'act:'+x.id===v); if(a&&a.tip&&!SES) toast(a.tip[settings.lang==='af'?1:0]+(settings.lang==='af'?' Hou 🎓 vir die gids.':' Hold 🎓 for the adult guide.')); } }
 function back(){ view=hist.length?hist.pop():(gaze()&&view!=='home'&&!firstWords()?'home':homeView()); page=0; painPart=null; afterNav(); }
-function afterNav(){ renderBoard(); renderNav(); renderUI(); renderNext(); pageTitle(); startSpot(); }
+function afterNav(){ renderBoard(); renderNav(); renderUI(); renderNext(); pageTitle(); markTargets(); startSpot(); }
 // the page the child is on, shown where everyone can see it (like the title bar on dedicated AAC devices)
 function pageTitle(){ const b=$('#next .nlabel b'); if(!b) return; let t=view==='core'?ui('core'):view==='home'?'Home':viewTitle(view); b.textContent=t; b.title=t; }
 
@@ -597,10 +598,11 @@ function tone(freqs,gain=.18,step=.13){ try{ actx=actx||new (window.AudioContext
 
 // ---------- logging ----------
 function today(){ const d=new Date(); return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0'); }
-function logSel(key){ log.selections++; log.sel[key]=(log.sel[key]||0)+1; noteWordUse(key); const t=today(); log.days[t]=(log.days[t]||0)+1; saveLog(); }
+function logSel(key){ if(SES){ SES.words++; if(SES.tg.includes(key)) SES.hits[key]=(SES.hits[key]||0)+1; renderSes(); } log.selections++; log.sel[key]=(log.sel[key]||0)+1; noteWordUse(key); const t=today(); log.days[t]=(log.days[t]||0)+1; saveLog(); }
 
 // ---------- activation ----------
 let last={key:'',t:0}; let modelling=false;
+let sessions=ls.get('khuluma.sessions',[]), SES=null, sesTick=0, agId='';
 const PRACTICE_ACTS=new Set(['target','explore','choose','match']);
 function flash(el){ el.classList.remove('fired'); void el.offsetWidth; el.classList.add('fired'); }
 function activate(el){
@@ -653,13 +655,13 @@ function activate(el){
 }
 const settingsOpen=()=>!$('#timerOv').hidden||!$('#findOv').hidden||!$('#acadOv').hidden||!$('#recOv').hidden||!$('#assessOv').hidden||!$('#coachOv').hidden||!$('#settings').hidden||!$('#editor').hidden||!$('#sceneEd').hidden||!$('#watchOv').hidden||!$('#printOv').hidden||!$('#passOv').hidden;
 const practiceOpen=()=>!$('#practice').hidden;
-const overlayOpen=()=>settingsOpen()||practiceOpen()||!$('#auth').hidden;
+const overlayOpen=()=>settingsOpen()||practiceOpen()||!$('#auth').hidden||!$('#actOv').hidden;
 
 const T={down:0,el:null,pressFired:null};
 document.addEventListener('pointerdown',e=>{
   lastPType=e.pointerType||'mouse'; T.down=performance.now(); T.el=e.target.closest('.dwell');
-  if(settings.mode==='touch'&&settings.touchAct==='press'&&!(+settings.holdMs)&&T.el&&!T.el.disabled&&!editing&&!modelling&&!overlayOpen()&&!T.el.closest('#gear2,#gearNav,#editbar,#settings')){ T.pressFired=T.el; activate(T.el); }
-  if(settings.mode==='scan' && !modelling && !overlayOpen() && !editing && !e.target.closest('#gear2,#gearNav,#editbar')){ e.preventDefault(); switchSelect(); }
+  if(settings.mode==='touch'&&settings.touchAct==='press'&&!(+settings.holdMs)&&T.el&&!T.el.disabled&&!editing&&!modelling&&!overlayOpen()&&!T.el.closest('#gear2,#gearNav,#guideNav,#editbar,#settings,#sesBar')){ T.pressFired=T.el; activate(T.el); }
+  if(settings.mode==='scan' && !modelling && !overlayOpen() && !editing && !e.target.closest('#gear2,#gearNav,#guideNav,#editbar,#sesBar,#modelBar,#waitOv')){ e.preventDefault(); switchSelect(); }
 },true);
 document.addEventListener('click',e=>{
   const el=e.target.closest('.dwell'); if(!el||el.disabled) return;
@@ -1191,7 +1193,7 @@ function reportText(){
     `Access: ${({ipad:'Eye gaze (iPad Eye Tracking)',dwell:'Eye gaze (app dwell)',scan:'Switch scanning',touch:'Touch'})[settings.mode]}; dwell ${fmt.dwell(settings.dwell)}; layout ${settings.layout==='gaze'?'eye gaze':'core board'}; ${dims()[0]*dims()[1]} core words`,
     `Languages: ${LANGS[settings.lang].name}${settings.lang2?' + '+LANGS[settings.lang2].name:''}`,
     `Selections ${log.selections}; messages spoken ${log.spoken}; partner modelling ${log.model||0} words on ${Object.keys(log.modelDays||{}).length} days; average words per message ${mlu}; days used ${Object.keys(log.days).length}; deleted within 3 s ${log.undo}`,'',
-    ...langReport(),'',
+    ...langReport(),...sessionReport(),'',
     'Most-used words:',...Object.entries(log.sel).sort((a,b)=>b[1]-a[1]).slice(0,10).map(([k,n])=>`  ${keyLabel(k)}: ${n}`),'',
     'Recent messages:',...(log.recent.length?log.recent.slice(0,10).map(r=>`  ${fmtDate(r.t)} · ${r.s}`):['  none']),'',
     'Pain diary (latest 15):',...(log.pain.length?log.pain.slice(0,15).map(p=>`  ${fmtDate(p.t)} · ${painLabel(p)} · ${LEVELS[p.level].lbl[0]}`):['  none']),''];
@@ -1758,7 +1760,7 @@ function startModel(){
   if(!ls.get('khuluma.modelIntro',0)){ ls.set('khuluma.modelIntro',1); toast('Tap words while you talk. Your child watches and hears. Nothing is added to their message.'); }
 }
 function stopModel(){
-  modelling=false; delete document.documentElement.dataset.model; $('#modelBar').hidden=true; stopWait();
+  modelling=false; setTimeout(()=>{ if(SES) renderSes(); }); delete document.documentElement.dataset.model; $('#modelBar').hidden=true; stopWait();
   if(modelN){ log.model=(log.model||0)+modelN; log.modelDays=log.modelDays||{}; const t=today(); log.modelDays[t]=(log.modelDays[t]||0)+modelN; saveLog(); toast(`Well done: you modelled ${modelN} word${modelN>1?'s':''}.`); }
   applyMode(); if(settings.mode==='scan') startScan();
 }
@@ -1770,7 +1772,7 @@ function modelTap(el){
   el.classList.remove('modelled'); void el.offsetWidth; el.classList.add('modelled');
   stopAll(); sayItems([it]);
   if(Date.now()-modelT>8000) modelWords=[]; modelT=Date.now();
-  modelN++; modelWords.push(word(it)); $('#mbSaid').textContent=modelWords.slice(-6).join(' ');
+  modelN++; if(SES){ SES.models++; renderSes(); } modelWords.push(word(it)); $('#mbSaid').textContent=modelWords.slice(-6).join(' ');
 }
 $('#startModel').addEventListener('click',startModel);
 $('#coachModel').addEventListener('click',startModel);
@@ -1778,11 +1780,11 @@ $('#mbDone').addEventListener('click',stopModel);
 $('#mbTip').addEventListener('click',()=>{ const t=COACH.find(c=>c[0]==='model')[3][Math.floor(Math.random()*4)]; toast(`${t[0]} ${t[1]}: ${t[3]}`); });
 document.addEventListener('pointerdown',e=>{
   if(!modelling) return;
-  if(e.target.closest('#modelBar,#waitOv')) return;
+  if(e.target.closest('#modelBar,#waitOv,#sesBar,#actOv')) return;
   const el=e.target.closest('.dwell'); e.preventDefault(); e.stopImmediatePropagation();
   if(el&&!el.disabled) modelTap(el);
 },true);
-document.addEventListener('click',e=>{ if(modelling&&!e.target.closest('#modelBar,#waitOv')){ e.preventDefault(); e.stopImmediatePropagation(); } },true);
+document.addEventListener('click',e=>{ if(modelling&&!e.target.closest('#modelBar,#waitOv,#sesBar,#actOv')){ e.preventDefault(); e.stopImmediatePropagation(); } },true);
 document.addEventListener('pointerover',e=>{ if(modelling) e.stopImmediatePropagation(); },true);
 // wait timer
 let waitT=0;
@@ -1796,6 +1798,114 @@ function startWait(){
 function stopWait(){ clearInterval(waitT); waitT=0; $('#waitOv').hidden=true; }
 $('#mbWait').addEventListener('click',startWait);
 $('#wStop').addEventListener('click',stopWait);
+
+// =====================================================================================
+// Speech activity guides and sessions — the way speech therapists run an activity board:
+// a few target words, model–wait–prompt (least help first), recast and add one word,
+// communication temptations, songs and books with pauses, and a quick tally of how much help each answer needed.
+const AG_LADDER=[
+  ['⏳','Wait','Look at your child with an expectant face and count slowly to 10 (longer for eye gaze or switches). Many children need 10–30 seconds.'],
+  ['💬','Comment or wonder','“Hmm… I wonder what the cow says.” A comment invites; “Find MOO” tests. Then wait again.'],
+  ['👉','Point to the area','Gesture towards the part of the board. Don’t press the button for them.'],
+  ['👆','Model it','Say it and tap it yourself: “cow SAYS moo”. Then carry on with the game. Your child doesn’t have to copy.'],
+  ['➕','Respond and add one','Every attempt counts. Say it back and add one word: “dog” → “dog says woof”. Even a “wrong” button is a chance to talk.']];
+const ACT_GUIDE={
+ sounds:{aim:'Comment and join two or three words: animal + says + sound.',targets:['says','What is it?','my turn','again'],model:['cow says moo','What is it?','my turn','again'],ideas:[
+  ['🎵','Old MacDonald','Sing, and stop just before the sound (“and on that farm he had a … ”). Look, wait, and let your child fill the gap. Model it if needed and keep singing.'],
+  ['👜','Mystery bag','Hide toy animals or pictures in a bag or pillowcase. Shake it, model “What is it?”, wait, then pull one out together: “It’s a … horse! Horse says neigh.”'],
+  ['🙃','Silly mistakes','Make the cow say “woof”. Look surprised and wait. Children love fixing the adult. Model “cow says moo” if they need help.'],
+  ['🔁','Again and my turn','Make one sound loud and funny, then stop. Wait for “again”. Take turns pulling animals: model “my turn”, then pass it back.']]},
+ vroom:{aim:'Request and direct play with go, stop, fast and slow.',targets:['go','stop','fast','slow'],model:['car goes vroom','go!','stop','fast'],ideas:[
+  ['🏁','Ready, steady … ','Line up cars on a ramp: “Ready, steady …” then stop and wait for GO. The pause is the temptation.'],
+  ['🚦','Stop and go','Push a car across the table and suddenly stop halfway. Wait. Model “go” and off it goes.'],
+  ['🎵','Wheels on the bus','Sing and pause before “beep beep” or “swish swish”. Swap verses for the vehicles on the board.'],
+  ['🐢','Fast or slow?','Let your child choose how the car goes. Model “fast” and race it, then “slow” and creep it. Act out exactly what they choose, even if it was by accident.']]},
+ colours:{aim:'Describe and request using colour words in short sentences.',targets:['I see','I like','I want','What colour?'],model:['I see red','I want blue','What colour?'],ideas:[
+  ['🖍️','Colouring with a helper','Keep the crayons. Your child asks “I want red” to get one. Give exactly the colour they chose and talk about it.'],
+  ['👀','I spy','Walk around the house or garden. Model “I see green … a green leaf!” Then wait for your child to spot something.'],
+  ['🧱','Sort it','Sort blocks, pegs or socks into colour piles. Model “red” as each one goes on its pile.'],
+  ['🙃','Wrong colour','Ask what colour they want, then hand over a different one. Wait. Model “not”, “I want blue” if needed. Use this sparingly and keep it playful.']]},
+ feel:{aim:'Name feelings and give a reason with because.',targets:['I','feel','because','not'],model:['I feel happy','I feel tired because …','you look sad'],ideas:[
+  ['🪞','Feelings faces','Make faces in a mirror or on a phone camera. Model “I feel angry!” with a big face and laugh together.'],
+  ['📖','Feelings in books','While reading, stop and wonder: “How does he feel?” Model an answer, then accept your child’s answer. There is no wrong feeling.'],
+  ['☀️','Daily check-in','Each morning and after school: “I feel … ” Model your own feeling first, honestly, with a reason.'],
+  ['💛','Validate, don’t test','Never quiz feelings (“Show me sad”). If your child says angry, believe them and respond: “You feel angry. I can help.”']]},
+ doing:{aim:'Describe actions with is or are, and ask “What is it doing?”.',targets:['is','are','What is it doing?','not'],model:['the dog is running','What is it doing?','we are playing'],ideas:[
+  ['📖','Shared reading','On each page model one or two words (“dog … running”), then pause so your child can comment. Read with your child, not to them.'],
+  ['🎭','Act it out','You or a teddy do an action (jumping, sleeping, eating). Wait for your child to tell you what is happening.'],
+  ['📸','Photos of today','Use photos from their day. Model “I am eating”, “we are playing”.'],
+  ['🙃','Is it really?','Point to a sleeping cat: “The cat is flying!” Wait for “not”. Then model “The cat is not flying. The cat is sleeping.”']]},
+ touch:{aim:'Follow and give instructions: touch + your/my + body part.',targets:['touch','show me','your','my'],model:['touch your nose','touch my head','show me eyes'],ideas:[
+  ['🎵','Head, shoulders, knees and toes','Sing slowly and stop before a body part. Wait. Model it on the board and touch it together.'],
+  ['🧸','Teddy says','Your child gives teddy (or you) instructions: “touch your nose”. Do exactly what they say, even a funny accident.'],
+  ['🔄','Swap the boss','Play Simon says, then swap so your child is the boss. Giving instructions is more powerful than following them.'],
+  ['🛁','Bath and dressing','Use the board in real routines: “wash your feet”, “touch your hair”. Model “my” and “your”.']]}
+};
+const agName=id=>{ const a=ACTIVITIES.find(x=>x.id===id); return a?a.n[settings.lang==='af'?1:0]:id; };
+const agKeys=id=>(ACT_GUIDE[id]?ACT_GUIDE[id].targets:[]).map(w=>'act_'+id+':'+slug(w));
+const LV_ORDER=[4,3,2,1,0];
+function lvName(v){ return (typeof GL_LEVELS!=='undefined'?GL_LEVELS[v][1]:['Not yet','After modelling','After a prompt','After waiting','On their own'][v]); }
+function sesLine(s){
+  const hits=Object.entries(s.hits||{}).map(([k,n])=>`${keyLabel(k)} ×${n}`).join(', ');
+  const lv=LV_ORDER.filter(v=>s.lv[v]).map(v=>`${lvName(v).toLowerCase()} ${s.lv[v]}`).join(', ');
+  return `${agName(s.id)} · ${new Date(s.t).toLocaleDateString('en-ZA',{day:'numeric',month:'short'})} · ${s.min} min. Child: ${s.words} word${s.words===1?'':'s'}, ${s.tw} target${hits?` (${hits})`:''}. Partner modelled ${s.models}.${lv?' Responses: '+lv+'.':''}`;
+}
+function openGuide(id,summary){
+  const g=ACT_GUIDE[id]; if(!g) return; agId=id; stopScan(); startDwell(null);
+  const mine=sessions.filter(s=>s.id===id).slice(-6).reverse();
+  $('#agTitle').textContent=`${(ACTIVITIES.find(x=>x.id===id)||{}).e||''} ${agName(id)}`;
+  $('#agStart').textContent=SES?'■ End session':'▶ Start session';
+  $('#agBody').innerHTML=`${summary?`<div class="card ag-sum"><b>Session saved</b><p>${esc(sesLine(summary))}</p><div class="btns"><button class="btn" id="agCopy">Copy summary</button></div></div>`:''}
+    <p class="ag-aim"><b>Aim:</b> ${esc(g.aim)}</p>
+    <h3>Target words</h3><p class="note-text">Model these again and again during the activity. They light up with a gold ring while a session runs.</p>
+    <div class="ag-chips">${g.targets.map(w=>`<span>${esc(w)}</span>`).join('')}</div>
+    <p class="note-text">Try modelling: ${g.model.map(m=>`“${esc(m)}”`).join(' · ')}</p>
+    <h3>Least help first</h3><ol class="ag-ladder">${AG_LADDER.map(([e,t,d])=>`<li><span aria-hidden="true">${e}</span><div><b>${esc(t)}</b><small>${esc(d)}</small></div></li>`).join('')}</ol>
+    <h3>Games, songs and temptations</h3><div class="ag-ideas">${g.ideas.map(([e,t,d])=>`<div class="card"><b>${e} ${esc(t)}</b><p>${esc(d)}</p></div>`).join('')}</div>
+    <h3>Sessions on this device</h3>${mine.length?`<ul class="ag-hist">${mine.map(s=>`<li>${esc(sesLine(s))}</li>`).join('')}</ul>`:'<p class="note-text">No sessions yet. Start one: Khuluma counts your child’s words and your modelling, and you tap how much help each answer needed.</p>'}
+    <p class="note-text">Sessions stay on this device and appear in the Insights report, so a speech therapist can see them. Keep it fun: 5–10 minutes is plenty.</p>`;
+  $('#actOv').hidden=false; $('#toast').classList.remove('on');
+  const c=$('#agCopy'); if(c) c.addEventListener('click',async()=>{ try{ await navigator.clipboard.writeText(sesLine(summary)); toast('Summary copied'); }catch(e){ toast(sesLine(summary)); } });
+}
+function closeGuide(){ $('#actOv').hidden=true; if(settings.mode==='scan') startScan(); }
+function startSession(id){
+  closeGuide(); if(view!=='act:'+id) go('act:'+id);
+  SES={id,t0:Date.now(),words:0,hits:{},models:0,lv:[0,0,0,0,0],tg:agKeys(id)};
+  $('#app').classList.add('insession'); $('#sesBar').hidden=false; renderSes(); markTargets();
+  clearInterval(sesTick); sesTick=setInterval(()=>{ if(SES) $('#sesClock').textContent=fmtClock(Date.now()-SES.t0); },1000);
+  toast('Session started. Model the gold words, wait, and tap what your child did.');
+}
+function endSession(){
+  if(!SES) return; if(modelling) stopModel(); clearInterval(sesTick);
+  const s={id:SES.id,t:Date.now(),min:Math.max(1,Math.round((Date.now()-SES.t0)/60000)),words:SES.words,tw:Object.values(SES.hits).reduce((a,b)=>a+b,0),hits:SES.hits,models:SES.models,lv:SES.lv};
+  SES=null; $('#app').classList.remove('insession'); $('#sesBar').hidden=true; markTargets();
+  const meaningful=s.words||s.models||s.lv.some(Boolean);
+  if(meaningful){ sessions.push(s); sessions=sessions.slice(-100); ls.set('khuluma.sessions',sessions); }
+  openGuide(s.id,meaningful?s:null); if(!meaningful) toast('Nothing to save from that session.');
+}
+const fmtClock=ms=>{ const t=Math.floor(ms/1000); return Math.floor(t/60)+':'+String(t%60).padStart(2,'0'); };
+function renderSes(){
+  if(!SES) return;
+  $('#sesBar').innerHTML=`<div class="ses-l"><b>${esc(agName(SES.id))}</b><span id="sesClock">${fmtClock(Date.now()-SES.t0)}</span></div>
+   <div class="ses-n" aria-live="polite"><span>Child <b>${SES.words}</b> words · <b>${Object.values(SES.hits).reduce((a,b)=>a+b,0)}</b> gold</span><span>You modelled <b>${SES.models}</b></span></div>
+   <div class="ses-lv" role="group" aria-label="What did your child just do?"><span class="ses-q">Your child answered:</span>${LV_ORDER.map(v=>`<button type="button" class="lv${v}" data-lv="${v}">${esc(lvName(v))}${SES.lv[v]?` <b>${SES.lv[v]}</b>`:''}</button>`).join('')}</div>
+   <div class="ses-b"><button type="button" id="sesModel" aria-pressed="${modelling}">👆 ${modelling?'Stop modelling':'Model'}</button><button type="button" id="sesWait">⏳ Wait</button><button type="button" id="sesGuide">🎓 Guide</button><button type="button" class="end" id="sesEnd">End</button></div>`;
+}
+function markTargets(){ const tg=SES?SES.tg:[]; document.querySelectorAll('#grid .tile[data-id]').forEach(t=>t.classList.toggle('tgt',tg.includes(t.dataset.id))); }
+$('#sesBar').addEventListener('click',e=>{
+  const b=e.target.closest('button'); if(!b||!SES) return;
+  if(b.dataset.lv){ SES.lv[+b.dataset.lv]++; b.classList.remove('pop'); void b.offsetWidth; renderSes(); return; }
+  if(b.id==='sesModel'){ modelling?stopModel():startModel(); renderSes(); markTargets(); }
+  else if(b.id==='sesWait') startWait();
+  else if(b.id==='sesGuide') openGuide(SES.id);
+  else if(b.id==='sesEnd') endSession();
+});
+$('#agClose').addEventListener('click',closeGuide);
+$('#agStart').addEventListener('click',()=>{ if(SES) endSession(); else startSession(agId); });
+function renderAgList(){ const el=$('#agList'); if(el) el.innerHTML=ACTIVITIES.map(a=>`<button class="btn" data-ag="${a.id}">${a.e} ${esc(agName(a.id))}</button>`).join(''); }
+$('#agList').addEventListener('click',e=>{ const b=e.target.closest('[data-ag]'); if(!b) return; $('#coachOv').hidden=true; openGuide(b.dataset.ag); });
+renderAgList();
+function sessionReport(){ if(!sessions.length) return []; return ['','Speech activity sessions (latest first):',...sessions.slice(-10).reverse().map(s=>'  '+sesLine(s))]; }
 
 // =====================================================================================
 // Khuluma Assess: therapist-led access assessment (touch, eye gaze, switch, vision, motor planning, profile).

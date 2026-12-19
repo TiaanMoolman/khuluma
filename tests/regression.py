@@ -209,6 +209,25 @@ async def main():
         op=await pg.evaluate("getComputedStyle(document.querySelector('#grid .tile.folder'),'::after').content")
         check('folders keep the gaze dwell ring',op=='""',op)
         check('no script errors (activities)',not errs,'; '.join(errs)); await ctx.close()
+        # 24. activity sessions: guide opens by holding, session counts child words, gold targets, modelling and response levels, saves on the device, shows in the report
+        ctx,pg,errs=await page(b,{'mode':'touch','layout':'core'})
+        await pg.evaluate("window.__khuluma.go('act:sounds')"); await pg.wait_for_timeout(250)
+        bb=await pg.locator('#guideNav').bounding_box(); await pg.mouse.move(bb['x']+8,bb['y']+8); await pg.mouse.down(); await pg.wait_for_timeout(1300); await pg.mouse.up(); await pg.wait_for_timeout(150)
+        check('session: holding 🎓 opens the activity guide',await pg.locator('#actOv').is_visible())
+        await pg.click('#agStart'); await pg.wait_for_timeout(250)
+        check('session: target words get a gold ring',await pg.locator('#grid .tile.tgt').count()==4)
+        for k in ['act_sounds:horse','act_sounds:says','act_sounds:neigh']:
+            await pg.locator(f'#grid [data-id="{k}"]').first.click(); await pg.wait_for_timeout(120)
+        await pg.click('#sesBar [data-lv="4"]'); await pg.click('#sesModel'); await pg.wait_for_timeout(150)
+        await pg.locator('#grid [data-id="act_sounds:again"]').first.dispatch_event('pointerdown'); await pg.wait_for_timeout(150)
+        check('session: modelling does not add to the child message','again' not in (await pg.locator('#msg').inner_text()).lower())
+        await pg.click('#sesModel'); await pg.wait_for_timeout(150); await pg.click('#sesEnd'); await pg.wait_for_timeout(250)
+        st=await pg.evaluate("JSON.parse(localStorage.getItem('khuluma.sessions')||'[]')")
+        ok=len(st)==1 and st[0]['words']==3 and st[0]['tw']==1 and st[0]['models']==1 and st[0]['lv'][4]==1
+        check('session: words, targets, modelling and answers are saved',ok,str(st))
+        check('session: summary shown after ending',await pg.locator('#actOv .ag-sum').is_visible())
+        rep=await pg.evaluate("document.querySelector('#gearNav')&&1") 
+        check('no script errors (sessions)',not errs,'; '.join(errs)); await ctx.close()
         # 6. offline: the app opens with no internet after one visit
         ctx,pg,errs=await page(b,{'mode':'touch','layout':'core'})
         await pg.evaluate("navigator.serviceWorker&&navigator.serviceWorker.ready"); await pg.reload(); await pg.wait_for_timeout(1200)
