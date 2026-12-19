@@ -83,7 +83,7 @@ const GRID_IDS=GRIDS.map(g=>g[0]);
 const validGrid=g=>{ const m=/^(\d+)x(\d+)$/.exec(g||''); return !!m&&+m[1]>=1&&+m[1]<=10&&+m[2]>=1&&+m[2]<=6; };
 const DEF={grow:'fixed',finalGrid:'8x6',touchAct:'release',holdMs:0,scanMode:'auto',scanFirst:0,scanLoops:2,swMove:' ',swSel:'Enter',profiles:[],audScan:'off',ynPos:'',mode:'ipad',dwell:1200,scan:1500,guard:700,grid:'8x6',lang:'en',lang2:'',showL2:false,labels:true,speakEach:true,hc:false,voice:'',rate:0.9,
   psize:'220',restBtn:true,skipWeak:false,partner:false,simpleBody:false,mirror:true,grammar:true,hs:'124',layout:'core',
-  cvi:false,cviGrid:'2x1',cviColour:'#ffd400',sil:false,motion:'gentle',spotMs:3500,field:'centre',lookSpeak:false,suggest:true,forms:true,teen:false,tileSize:100,tileStyle:'classic',tint:'bright',symbols:'fluent',skin:0,cviPics:'hc',plate:false,vocab:'standard',words:'core',wordSize:100,bubble:false,bOut:8,bGap:5,bLight:false,bHide:false,cviFont:'nunito',cviText:110,gChoices:3,gTopic:'mix'};
+  cvi:false,cviGrid:'2x1',cviColour:'#ffd400',sil:false,motion:'gentle',spotMs:3500,field:'centre',lookSpeak:false,suggest:true,forms:true,teen:false,tileSize:100,tileStyle:'classic',tint:'bright',symbols:'fluent',skin:0,cviPics:'hc',plate:false,look:'notebook',clickSound:false,vocab:'standard',words:'core',wordSize:100,bubble:false,bOut:8,bGap:5,bLight:false,bHide:false,cviFont:'nunito',cviText:110,gChoices:3,gTopic:'mix'};
 const CVI_FONTS={nunito:'"Nunito","Apple Color Emoji","Segoe UI Emoji","Noto Color Emoji",system-ui,sans-serif',varela:'"Varela Round","Apple Color Emoji","Segoe UI Emoji","Noto Color Emoji",system-ui,sans-serif',andika:'"Andika","Apple Color Emoji","Segoe UI Emoji","Noto Color Emoji",system-ui,sans-serif',atkinson:'"Atkinson Hyperlegible","Apple Color Emoji","Segoe UI Emoji","Noto Color Emoji",system-ui,sans-serif'};
 // Word bubbling: copies of the word stacked in rings. The gap ring (background colour) sits on top of the outline ring (highlight colour).
 function bubbleShadow(gap,out,col,bg){
@@ -445,7 +445,7 @@ function renderUI(){
   if(settings.lang2) $('#langCodes').textContent=`${LANGS[settings.lang].code} ⇄ ${LANGS[settings.lang2].code}`;
   app.classList.toggle('gaze',gaze()&&settings.layout!=='yesno'); app.classList.toggle('yesno-only',settings.layout==='yesno'); if(settings.ynPos==='split'&&!settings.ynSet) settings.ynPos='';   // undo yesterday's default for boards that never chose
   app.dataset.yn=settings.ynPos||(settings.cvi?'split':'right');
-  app.classList.toggle('cvi',!!settings.cvi); app.classList.toggle('ts-classic',settings.tileStyle==='classic'&&!settings.cvi&&!settings.teen); app.classList.toggle('teen',!!settings.teen&&!settings.cvi); app.classList.toggle('bright',settings.tint!=='soft'); app.classList.toggle('plate',!!settings.plate); app.style.setProperty('--word-scale',(settings.wordSize||100)/100); document.body.classList.toggle('cvi-on',!!settings.cvi);
+  app.classList.toggle('cvi',!!settings.cvi); app.classList.toggle('ts-classic',settings.tileStyle==='classic'&&!settings.cvi&&!settings.teen); app.classList.toggle('teen',!!settings.teen&&!settings.cvi); app.classList.toggle('bright',settings.tint!=='soft'); app.classList.toggle('plate',!!settings.plate); ['notebook','device'].forEach(l=>app.classList.toggle('look-'+l,settings.look===l)); document.documentElement.dataset.look=settings.look||'classic'; app.style.setProperty('--word-scale',(settings.wordSize||100)/100); document.body.classList.toggle('cvi-on',!!settings.cvi);
   app.classList.toggle('sil',!!settings.sil); ['gentle','spotlight'].forEach(m=>app.classList.toggle('motion-'+m,settings.cvi&&settings.motion===m));
   ['left','right','lower','centre'].forEach(f=>app.classList.toggle('field-'+f,settings.cvi&&settings.field===f));
   app.style.setProperty('--cvi',settings.cviColour); applyCviText(app); app.classList.toggle('nolabels',!settings.labels); app.classList.toggle('hc',settings.hc); app.classList.toggle('editing',editing);
@@ -575,8 +575,8 @@ function speechBlocked(){ speechOn=false; if(warnedBlocked) return; warnedBlocke
   toast('The browser has blocked the voice until someone clicks or taps on the page once. Click anywhere on the board, then try again.'); }
 if(ls.get('khuluma.badVoicesV',0)<2){ badVoices=new Set(); ls.set('khuluma.badVoices',[]); ls.set('khuluma.badVoicesV',2); }   // forget voices marked by mistake
 // Speak, and if nothing starts within 2 seconds, try again with the device's default voice and remember the silent voice.
-function speakU(text,onend){ let started=false, done=false; const fin=()=>{ if(!done){ done=true; onend&&onend(); } };
-  const go=(plain)=>{ const u=utter(text,plain); u.onstart=()=>{ started=true; }; u.onend=fin; u.onerror=e=>{ const er=e&&e.error; if(er==='not-allowed'){ speechBlocked(); fin(); return; } if(!plain&&!started&&u._voice&&er!=='interrupted'&&er!=='canceled') retry(u); else fin(); };
+function speakU(text,onend,hk){ let started=false, done=false; const fin=()=>{ if(!done){ done=true; hk&&hk.end&&hk.end(); onend&&onend(); } };
+  const go=(plain)=>{ const u=utter(text,plain); u.onstart=()=>{ started=true; hk&&hk.start&&hk.start(); }; if(hk&&hk.word) u.onboundary=e=>{ if(!e.name||e.name==='word') hk.word(e.charIndex); }; u.onend=fin; u.onerror=e=>{ const er=e&&e.error; if(er==='not-allowed'){ speechBlocked(); fin(); return; } if(!plain&&!started&&u._voice&&er!=='interrupted'&&er!=='canceled') retry(u); else fin(); };
     try{ if(speechSynthesis.paused) speechSynthesis.resume(); speechSynthesis.speak(u); }catch(e){ fin(); } return u; };
   const retry=u=>{ if(started||done) return; badVoices.add(u._voice); ls.set('khuluma.badVoices',[...badVoices]); try{ speechSynthesis.cancel(); }catch(e){} setTimeout(()=>go(true),60); };
   const u=go(false); if(u._voice) setTimeout(()=>{ if(!started&&!done&&!speechSynthesis.speaking&&speechOn) retry(u); },2500); }
@@ -608,9 +608,21 @@ async function playItemAudio(it){ if(!it.audio) return false; const r=await play
 function sayItems(list,whole){
   stopAll(); if(!list.length) return; const tok=speakTok; list=list.map(it=>fresh(it));
   const hasAudio=list.some(it=>it.audio);
-  if(!hasAudio){ tts(whole?sentence(list):list.map(it=>plainW(it,settings.lang,false)).join(' ')); return; }
-  (async()=>{ for(const it of list){ if(tok!==speakTok) return; if(!(await playItemAudio(it))) await ttsWait(plainW(it,settings.lang,false)); } })();
+  const text=whole?sentence(list):list.map(it=>plainW(it,settings.lang,false)).join(' ');
+  if(!hasAudio){ if(!('speechSynthesis' in window)) return; if(noVoice()) return voiceNote(); try{ speakU(text,null,whole?litHooks(list,text):null); }catch(e){} return; }
+  (async()=>{ for(let i=0;i<list.length;i++){ const it=list[i]; if(tok!==speakTok) return; if(whole) litChip(i); if(!(await playItemAudio(it))) await ttsWait(plainW(it,settings.lang,false)); } if(whole) litChip(-1); })();
 }
+// light up each word in the message while it is spoken (devices do this; it links picture, written word and sound)
+function litChip(i){ $$('#msg .chip').forEach((c,j)=>c.classList.toggle('lit',j===i)); }
+function litHooks(list,text){
+  const low=text.toLowerCase(); let pos=0;
+  const starts=list.map(it=>{ const w=plainW(it,settings.lang,false).toLowerCase().split(/\s+/)[0]; const i=w?low.indexOf(w,pos):-1; if(i>=0){ pos=i+w.length; return i; } return null; });
+  starts.forEach((v,i)=>{ if(v==null) starts[i]=i?starts[i-1]:0; });
+  let gotWord=false, timer=0;
+  const at=ci=>{ let k=0; starts.forEach((v,i)=>{ if(ci>=v) k=i; }); litChip(k); };
+  return { start(){ litChip(0); const per=1000/(13*(+settings.rate>0?+settings.rate:1)); let t=0;   // no word timing from this voice: estimate it
+      timer=setInterval(()=>{ if(gotWord) return clearInterval(timer); t+=120; at(Math.floor(t/per)); },120); },
+    word(ci){ gotWord=true; at(ci); }, end(){ clearInterval(timer); litChip(-1); } }; }
 const sayText=t=>{ stopAll(); tts(t); };
 // is a message still being spoken (voice or recording)?
 const isSpeaking=()=>{ try{ if('speechSynthesis' in window&&speechSynthesis.speaking) return true; }catch(e){} return !!curSrc||!!(curAudio&&!curAudio.paused&&!curAudio.ended); };
@@ -629,7 +641,7 @@ function logSel(key){ if(SES){ SES.words++; if(SES.tg.includes(key)) SES.hits[ke
 let last={key:'',t:0}; let modelling=false;
 let sessions=ls.get('khuluma.sessions',[]), SES=null, sesTick=0, agId='';
 const PRACTICE_ACTS=new Set(['target','explore','choose','match']);
-function flash(el){ el.classList.remove('fired'); void el.offsetWidth; el.classList.add('fired'); }
+function flash(el){ el.classList.remove('fired'); void el.offsetWidth; el.classList.add('fired'); if(settings.clickSound) tone([1320],.05,.025); }
 function activate(el){
   if(!el||!el.isConnected) return;
   const act=el.dataset.act, id=el.dataset.id||'', now=performance.now(), key=act+':'+id;
@@ -850,7 +862,7 @@ $('#lang').innerHTML=Object.entries(LANGS).map(([k,v])=>`<option value="${k}">${
   $('#vocab').innerHTML=`<option value="standard">Standard (${std} words)</option><option value="advanced">Advanced (${all} words)</option>`; }
 $('#gridSize').innerHTML=GRIDS.map(([v,n])=>`<option value="${v}">${n}</option>`).join('')+'<option value="custom">Choose my own…</option>';
 const fmt={dwell:v=>(v/1000).toFixed(1)+' s',scan:v=>(v/1000).toFixed(1)+' s',guard:v=>v?(v/1000).toFixed(v%1000?1:0)+' s':'Off',rate:v=>Number(v).toFixed(2)+'×'};
-const BOOLS=['plate','teen','forms','labels','speakEach','hc','showL2','restBtn','skipWeak','simpleBody','mirror','grammar','sil','lookSpeak','suggest','bubble','bLight','bHide'];
+const BOOLS=['clickSound','plate','teen','forms','labels','speakEach','hc','showL2','restBtn','skipWeak','simpleBody','mirror','grammar','sil','lookSpeak','suggest','bubble','bLight','bHide'];
 fmt.spotMs=v=>(v/1000).toFixed(1)+' s';
 function syncSettings(){
   $$('#modes .mode').forEach(b=>b.setAttribute('aria-pressed',b.dataset.mode===settings.mode));
@@ -864,7 +876,7 @@ function syncSettings(){
   $('#lang').value=settings.lang;
   $('#lang2').innerHTML='<option value="">None</option>'+Object.entries(LANGS).filter(([k])=>k!==settings.lang).map(([k,v])=>`<option value="${k}">${v.name}</option>`).join('');
   $('#lang2').value=settings.lang2; $('#gridSize').value=GRID_IDS.includes(settings.grid)?settings.grid:'custom'; syncGridCustom();
-  $('#vocab').value=settings.vocab; $('#tileStyle').value=settings.tileStyle; $('#tint').value=settings.tint||'bright'; $('#symSet').value=settings.symbols||'fluent'; $('#cviPics').value=settings.cviPics||'hc'; $('#sil').disabled=settings.cviPics!=='emoji'; $('#skin').value=String(settings.skin||0); renderSkin(); $('#wordSize').value=settings.wordSize; $('#wordSizeOut').textContent=settings.wordSize+'%'; $('#tileSize').value=settings.tileSize; $('#tileSizeOut').textContent=settings.tileSize>=100?'Fill the space':settings.tileSize+'%'; $('#layout').value=settings.layout; $('#hs').value=settings.hs;
+  $('#vocab').value=settings.vocab; $('#tileStyle').value=settings.tileStyle; $('#tint').value=settings.tint||'bright'; $('#look').value=settings.look||'notebook'; $('#symSet').value=settings.symbols||'fluent'; $('#cviPics').value=settings.cviPics||'hc'; $('#sil').disabled=settings.cviPics!=='emoji'; $('#skin').value=String(settings.skin||0); renderSkin(); $('#wordSize').value=settings.wordSize; $('#wordSizeOut').textContent=settings.wordSize+'%'; $('#tileSize').value=settings.tileSize; $('#tileSizeOut').textContent=settings.tileSize>=100?'Fill the space':settings.tileSize+'%'; $('#layout').value=settings.layout; $('#hs').value=settings.hs;
   BOOLS.forEach(k=>$('#'+k).checked=!!settings[k]);
   $('#partnerOn').checked=settings.partner;
   $('#cvi').checked=!!settings.cvi; $('#cviGrid').value=settings.cviGrid; $('#ynPos').value=settings.ynPos||''; $('#motion').value=settings.motion; $('#field').value=settings.field;
@@ -906,6 +918,7 @@ $('#wordSize').addEventListener('input',e=>{ settings.wordSize=+e.target.value; 
 $('#vocab').addEventListener('change',e=>{ settings.vocab=e.target.value; save(); });
 $('#tileStyle').addEventListener('change',e=>{ settings.tileStyle=e.target.value; save(); });
 $('#tint').addEventListener('change',e=>{ settings.tint=e.target.value; save(); });
+$('#look').addEventListener('change',e=>{ settings.look=e.target.value; save(); applyMode(); renderAll(); });
 $('#cviPics').addEventListener('change',e=>{ settings.cviPics=e.target.value; $('#sil').disabled=settings.cviPics!=='emoji'; save(); renderAll(); renderNext(); renderPreview(); warmSyms(); });
 $('#symSet').addEventListener('change',e=>{ settings.symbols=e.target.value; save(); renderAll(); renderNext(); renderSkin(); warmSyms(); });
 $('#skin').addEventListener('change',e=>{ settings.skin=+e.target.value; save(); renderAll(); renderNext(); renderSkin(); });

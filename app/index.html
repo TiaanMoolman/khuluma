@@ -1334,6 +1334,58 @@ img.se{width:1em;height:1em;object-fit:contain;display:inline-block;vertical-ali
 .ppage.lowink .bk-l.v{background:#fff}
 .ppage.cvi .bk-l{background:#000;color:#fff;border-color:var(--pcvi)}
 .ppage.bk .pf{margin-top:auto}
+
+/* ===== Looks (not in CVI mode): Notebook (default) and Device. Same words, same places. ===== */
+html[data-look="notebook"] body{background:#eef0ec}
+html[data-look="device"] body{background:#17221e}
+#app.look-notebook:not(.cvi),#app.look-device:not(.cvi){--rad:12px}
+#app.look-notebook:not(.cvi) #next,#app.look-device:not(.cvi) #next{height:clamp(44px,6vh,56px)}
+#app.look-notebook:not(.cvi) #grid{gap:6px}
+#app.look-device:not(.cvi) #grid{gap:4px}
+#app.look-notebook.ts-classic:not(.cvi) .tile .pic,#app.look-device.ts-classic:not(.cvi) .tile .pic{padding:1% 5% 5%}
+#app.look-notebook.ts-classic:not(.cvi) .tile .sym{font-size:min(64cqh,70cqw)}
+#app.look-device.ts-classic:not(.cvi) .tile .sym{font-size:min(66cqh,72cqw)}
+#app.look-notebook.ts-classic:not(.cvi) .tile .lbl,#app.look-device.ts-classic:not(.cvi) .tile .lbl{padding:3.5% 4% 0}
+/* Notebook */
+#app.look-notebook:not(.cvi){background:#eef0ec}
+#app.look-notebook:not(.cvi) #msg{border-radius:14px;box-shadow:0 0 0 1px #d9ddd6}
+#app.look-notebook:not(.cvi) #msgbar .ctl{background:#fff;border-radius:14px;box-shadow:0 0 0 1px #d9ddd6}
+#app.look-notebook:not(.cvi) #msgbar .ctl.speak{background:#173E35;color:#fff}
+#app.look-notebook:not(.cvi) .nx{border-radius:999px;box-shadow:0 0 0 1px #d9ddd6}
+#app.look-notebook:not(.cvi) #nav .nv,#app.look-notebook.ts-classic:not(.cvi) #nav .nv.dwell{background:#fff;color:#25332E;border-radius:14px;box-shadow:0 0 0 1px #d9ddd6;text-shadow:none}
+#app.look-notebook.ts-classic:not(.cvi) #nav .nv.dwell[aria-current="true"]{background:#173E35;color:#fff;box-shadow:none}
+#app.look-notebook:not(.cvi) #nav .nv.hold{background:transparent;box-shadow:none;border:1.5px dashed #c5ccc4}
+#app.look-notebook.ts-classic:not(.cvi) .tile{border-radius:12px;background:#fff;border:0;border-top:7px solid var(--fk);box-shadow:0 0 0 1px #dde1da,0 1px 2px rgba(0,0,0,.05)}
+#app.look-notebook.ts-classic:not(.cvi) .tile.folder{background:#fdf3f6}
+#app.look-notebook.ts-classic:not(.cvi) .tile.empty,#app.look-notebook.ts-classic:not(.cvi) .tile.weak{background:transparent;box-shadow:none;border-top-color:transparent}
+#app.look-notebook:not(.cvi) .pg{background:#fff;border-radius:14px;box-shadow:0 0 0 1px #d9ddd6}
+/* Device */
+#app.look-device:not(.cvi){background:#17221e;color:#eef3ef}
+#app.look-device:not(.cvi) #msg{background:#fbfbf7;color:#17221e;border-radius:10px;box-shadow:inset 0 0 0 2px #0e1512}
+#app.look-device:not(.cvi) #msgbar .ctl{background:#26342e;color:#eef3ef;border-radius:10px;box-shadow:none}
+#app.look-device:not(.cvi) #msgbar .ctl.speak{background:#e9be14;color:#17221e}
+#app.look-device:not(.cvi) #next .nlabel{color:#8fa79b}#app.look-device:not(.cvi) #next .nlabel b{color:#dfe8e2}
+#app.look-device:not(.cvi) .nx{background:#26342e;color:#eef3ef;border-radius:8px;box-shadow:none}
+#app.look-device:not(.cvi) #nav .nv,#app.look-device.ts-classic:not(.cvi) #nav .nv.dwell{background:#26342e;color:#eef3ef;border-radius:8px;box-shadow:none;text-shadow:none}
+#app.look-device.ts-classic:not(.cvi) #nav .nv.dwell[aria-current="true"]{background:#e9be14;color:#17221e;box-shadow:none}
+#app.look-device:not(.cvi) #nav .nv.hold{background:transparent;border:1.5px dashed #4b5d55;color:#8fa79b;box-shadow:none}
+#app.look-device.ts-classic:not(.cvi) .tile{border-radius:6px;border:0;box-shadow:none;background:color-mix(in srgb,var(--fk) 34%,#fff);color:#111}
+#app.look-device.ts-classic:not(.bright):not(.cvi) .tile{background:color-mix(in srgb,var(--fk) 20%,#fff)}
+#app.look-device.ts-classic:not(.cvi) .tile .lbl{color:#111}
+#app.look-device.ts-classic:not(.cvi) .tile.folder{background:#f3d9e3}
+#app.look-device.ts-classic:not(.cvi) .tile.empty,#app.look-device.ts-classic:not(.cvi) .tile.weak{background:transparent}
+#app.look-device.ts-classic:not(.cvi) .tile.note{background:#26342e;color:#eef3ef}
+#app.look-device:not(.cvi) .pg{background:#26342e;color:#eef3ef;border-radius:8px;box-shadow:none}
+#app.look-device:not(.cvi) #dots i{background:#4b5d55}#app.look-device:not(.cvi) #dots i.on{background:#e9be14}
+#app.look-device:not(.cvi) #sesBar{background:#0e1512}
+/* words light up while spoken */
+#msg .chip.lit{background:var(--fk);color:#fff;border-color:var(--fk);transform:scale(1.08);transition:transform .12s,background .12s}
+#msg .chip.lit .w{color:#fff}
+@media (prefers-reduced-motion:reduce){ #msg .chip.lit{transform:none} }
+
+#app.look-device:not(.cvi) .yn{background:color-mix(in srgb,var(--fk) 34%,#fff);color:#111;border:0;box-shadow:none;border-radius:8px}
+#app.look-device:not(.cvi) .yn .lbl{color:#111}
+#app.look-notebook:not(.cvi) .yn{background:#fff;color:#1c2622;border:0;border-top:7px solid var(--fk);box-shadow:0 0 0 1px #dde1da;border-radius:12px}
 </style>
 
 <div id="planBar" hidden role="status"></div>
@@ -1556,11 +1608,13 @@ img.se{width:1em;height:1em;object-fit:contain;display:inline-block;vertical-ali
           <p class="note-text" id="gridTotal" style="margin:0 0 6px"></p>
         </div>
         <div class="row"><label for="vocab">Vocabulary<small>Advanced adds 20 more themed pages to the Library: kitchen, shopping, safety, months, school subjects, sensory, more actions and more.</small></label><select id="vocab"><option value="standard">Standard</option><option value="advanced">Advanced</option></select><span></span></div>
+        <div class="row"><label for="look">Look<small>Notebook: calm white buttons with a strip of word colour, big pictures. Device: a dark frame like a speech device, bold coloured buttons, great for eye gaze. Classic: the earlier Khuluma look. Words and their places never change.</small></label><select id="look"><option value="notebook">Notebook</option><option value="device">Device</option><option value="classic">Classic</option></select></div>
         <div class="row"><label for="tileStyle">Button style<small>Classic: the word on top and a large picture below, on raised buttons. Picture card: the picture on top and the word in a coloured band below.</small></label><select id="tileStyle"><option value="classic">Classic (word on top)</option><option value="card">Picture card (word below)</option></select><span></span></div>
         <div class="row"><label for="tint">Colours<small>Bright: strong word colours, easy to tell apart (people yellow, actions green, describing blue, things orange). Soft: gentle pastel colours.</small></label><select id="tint"><option value="bright">Bright</option><option value="soft">Soft</option></select></div>
         <div class="row"><label for="symSet">Pictures<small>Fluent: clear drawn pictures that look the same on every iPad, tablet and computer. Twemoji: bold, simple pictures. This device: the emoji built into this device, which look different on Apple, Android and Windows. CVI mode always uses its own high-contrast settings. Pictures: Fluent Emoji by Microsoft (MIT licence); Twemoji by Twitter and contributors (CC BY 4.0).</small></label><select id="symSet"><option value="fluent">Fluent (recommended)</option><option value="twemoji">Twemoji</option><option value="device">This device’s emoji</option></select></div>
         <div class="row"><label for="skin">Skin tone for people<small>Choose the skin tone of the people pictures, so mum, dad and friends can look like your family.</small><span id="skinPrev" class="skin-prev" aria-hidden="true"></span></label><select id="skin"><option value="0">Yellow (neutral)</option><option value="1">Light</option><option value="2">Medium-light</option><option value="3">Medium</option><option value="4">Medium-dark</option><option value="5">Dark</option></select></div>
         <div class="row"><label for="plate">White behind pictures<small>A small white square behind each picture, like printed symbol cards. Helps children who find pale pictures hard to see on the coloured buttons.</small></label><span></span><input type="checkbox" id="plate"></div>
+        <div class="row"><label for="clickSound">Soft click when a button is pressed<small>A short sound tells the child the choice counted.</small></label><span></span><input type="checkbox" id="clickSound"></div>
         <div class="row"><label for="wordSize">Word size<small>How big the words on the buttons are</small></label><input type="range" id="wordSize" min="70" max="150" step="10"><output id="wordSizeOut"></output></div>
         <div class="row"><label for="tileSize">Button size<small>Make the buttons smaller to leave more space between them. Space helps eye gaze and children who touch the wrong button.</small></label><input type="range" id="tileSize" min="50" max="100" step="5"><output id="tileSizeOut"></output></div>
         <div id="coreMap"></div>
@@ -4567,7 +4621,7 @@ const GRID_IDS=GRIDS.map(g=>g[0]);
 const validGrid=g=>{ const m=/^(\d+)x(\d+)$/.exec(g||''); return !!m&&+m[1]>=1&&+m[1]<=10&&+m[2]>=1&&+m[2]<=6; };
 const DEF={grow:'fixed',finalGrid:'8x6',touchAct:'release',holdMs:0,scanMode:'auto',scanFirst:0,scanLoops:2,swMove:' ',swSel:'Enter',profiles:[],audScan:'off',ynPos:'',mode:'ipad',dwell:1200,scan:1500,guard:700,grid:'8x6',lang:'en',lang2:'',showL2:false,labels:true,speakEach:true,hc:false,voice:'',rate:0.9,
   psize:'220',restBtn:true,skipWeak:false,partner:false,simpleBody:false,mirror:true,grammar:true,hs:'124',layout:'core',
-  cvi:false,cviGrid:'2x1',cviColour:'#ffd400',sil:false,motion:'gentle',spotMs:3500,field:'centre',lookSpeak:false,suggest:true,forms:true,teen:false,tileSize:100,tileStyle:'classic',tint:'bright',symbols:'fluent',skin:0,cviPics:'hc',plate:false,vocab:'standard',words:'core',wordSize:100,bubble:false,bOut:8,bGap:5,bLight:false,bHide:false,cviFont:'nunito',cviText:110,gChoices:3,gTopic:'mix'};
+  cvi:false,cviGrid:'2x1',cviColour:'#ffd400',sil:false,motion:'gentle',spotMs:3500,field:'centre',lookSpeak:false,suggest:true,forms:true,teen:false,tileSize:100,tileStyle:'classic',tint:'bright',symbols:'fluent',skin:0,cviPics:'hc',plate:false,look:'notebook',clickSound:false,vocab:'standard',words:'core',wordSize:100,bubble:false,bOut:8,bGap:5,bLight:false,bHide:false,cviFont:'nunito',cviText:110,gChoices:3,gTopic:'mix'};
 const CVI_FONTS={nunito:'"Nunito","Apple Color Emoji","Segoe UI Emoji","Noto Color Emoji",system-ui,sans-serif',varela:'"Varela Round","Apple Color Emoji","Segoe UI Emoji","Noto Color Emoji",system-ui,sans-serif',andika:'"Andika","Apple Color Emoji","Segoe UI Emoji","Noto Color Emoji",system-ui,sans-serif',atkinson:'"Atkinson Hyperlegible","Apple Color Emoji","Segoe UI Emoji","Noto Color Emoji",system-ui,sans-serif'};
 // Word bubbling: copies of the word stacked in rings. The gap ring (background colour) sits on top of the outline ring (highlight colour).
 function bubbleShadow(gap,out,col,bg){
@@ -4929,7 +4983,7 @@ function renderUI(){
   if(settings.lang2) $('#langCodes').textContent=`${LANGS[settings.lang].code} ⇄ ${LANGS[settings.lang2].code}`;
   app.classList.toggle('gaze',gaze()&&settings.layout!=='yesno'); app.classList.toggle('yesno-only',settings.layout==='yesno'); if(settings.ynPos==='split'&&!settings.ynSet) settings.ynPos='';   // undo yesterday's default for boards that never chose
   app.dataset.yn=settings.ynPos||(settings.cvi?'split':'right');
-  app.classList.toggle('cvi',!!settings.cvi); app.classList.toggle('ts-classic',settings.tileStyle==='classic'&&!settings.cvi&&!settings.teen); app.classList.toggle('teen',!!settings.teen&&!settings.cvi); app.classList.toggle('bright',settings.tint!=='soft'); app.classList.toggle('plate',!!settings.plate); app.style.setProperty('--word-scale',(settings.wordSize||100)/100); document.body.classList.toggle('cvi-on',!!settings.cvi);
+  app.classList.toggle('cvi',!!settings.cvi); app.classList.toggle('ts-classic',settings.tileStyle==='classic'&&!settings.cvi&&!settings.teen); app.classList.toggle('teen',!!settings.teen&&!settings.cvi); app.classList.toggle('bright',settings.tint!=='soft'); app.classList.toggle('plate',!!settings.plate); ['notebook','device'].forEach(l=>app.classList.toggle('look-'+l,settings.look===l)); document.documentElement.dataset.look=settings.look||'classic'; app.style.setProperty('--word-scale',(settings.wordSize||100)/100); document.body.classList.toggle('cvi-on',!!settings.cvi);
   app.classList.toggle('sil',!!settings.sil); ['gentle','spotlight'].forEach(m=>app.classList.toggle('motion-'+m,settings.cvi&&settings.motion===m));
   ['left','right','lower','centre'].forEach(f=>app.classList.toggle('field-'+f,settings.cvi&&settings.field===f));
   app.style.setProperty('--cvi',settings.cviColour); applyCviText(app); app.classList.toggle('nolabels',!settings.labels); app.classList.toggle('hc',settings.hc); app.classList.toggle('editing',editing);
@@ -5059,8 +5113,8 @@ function speechBlocked(){ speechOn=false; if(warnedBlocked) return; warnedBlocke
   toast('The browser has blocked the voice until someone clicks or taps on the page once. Click anywhere on the board, then try again.'); }
 if(ls.get('khuluma.badVoicesV',0)<2){ badVoices=new Set(); ls.set('khuluma.badVoices',[]); ls.set('khuluma.badVoicesV',2); }   // forget voices marked by mistake
 // Speak, and if nothing starts within 2 seconds, try again with the device's default voice and remember the silent voice.
-function speakU(text,onend){ let started=false, done=false; const fin=()=>{ if(!done){ done=true; onend&&onend(); } };
-  const go=(plain)=>{ const u=utter(text,plain); u.onstart=()=>{ started=true; }; u.onend=fin; u.onerror=e=>{ const er=e&&e.error; if(er==='not-allowed'){ speechBlocked(); fin(); return; } if(!plain&&!started&&u._voice&&er!=='interrupted'&&er!=='canceled') retry(u); else fin(); };
+function speakU(text,onend,hk){ let started=false, done=false; const fin=()=>{ if(!done){ done=true; hk&&hk.end&&hk.end(); onend&&onend(); } };
+  const go=(plain)=>{ const u=utter(text,plain); u.onstart=()=>{ started=true; hk&&hk.start&&hk.start(); }; if(hk&&hk.word) u.onboundary=e=>{ if(!e.name||e.name==='word') hk.word(e.charIndex); }; u.onend=fin; u.onerror=e=>{ const er=e&&e.error; if(er==='not-allowed'){ speechBlocked(); fin(); return; } if(!plain&&!started&&u._voice&&er!=='interrupted'&&er!=='canceled') retry(u); else fin(); };
     try{ if(speechSynthesis.paused) speechSynthesis.resume(); speechSynthesis.speak(u); }catch(e){ fin(); } return u; };
   const retry=u=>{ if(started||done) return; badVoices.add(u._voice); ls.set('khuluma.badVoices',[...badVoices]); try{ speechSynthesis.cancel(); }catch(e){} setTimeout(()=>go(true),60); };
   const u=go(false); if(u._voice) setTimeout(()=>{ if(!started&&!done&&!speechSynthesis.speaking&&speechOn) retry(u); },2500); }
@@ -5092,9 +5146,21 @@ async function playItemAudio(it){ if(!it.audio) return false; const r=await play
 function sayItems(list,whole){
   stopAll(); if(!list.length) return; const tok=speakTok; list=list.map(it=>fresh(it));
   const hasAudio=list.some(it=>it.audio);
-  if(!hasAudio){ tts(whole?sentence(list):list.map(it=>plainW(it,settings.lang,false)).join(' ')); return; }
-  (async()=>{ for(const it of list){ if(tok!==speakTok) return; if(!(await playItemAudio(it))) await ttsWait(plainW(it,settings.lang,false)); } })();
+  const text=whole?sentence(list):list.map(it=>plainW(it,settings.lang,false)).join(' ');
+  if(!hasAudio){ if(!('speechSynthesis' in window)) return; if(noVoice()) return voiceNote(); try{ speakU(text,null,whole?litHooks(list,text):null); }catch(e){} return; }
+  (async()=>{ for(let i=0;i<list.length;i++){ const it=list[i]; if(tok!==speakTok) return; if(whole) litChip(i); if(!(await playItemAudio(it))) await ttsWait(plainW(it,settings.lang,false)); } if(whole) litChip(-1); })();
 }
+// light up each word in the message while it is spoken (devices do this; it links picture, written word and sound)
+function litChip(i){ $$('#msg .chip').forEach((c,j)=>c.classList.toggle('lit',j===i)); }
+function litHooks(list,text){
+  const low=text.toLowerCase(); let pos=0;
+  const starts=list.map(it=>{ const w=plainW(it,settings.lang,false).toLowerCase().split(/\s+/)[0]; const i=w?low.indexOf(w,pos):-1; if(i>=0){ pos=i+w.length; return i; } return null; });
+  starts.forEach((v,i)=>{ if(v==null) starts[i]=i?starts[i-1]:0; });
+  let gotWord=false, timer=0;
+  const at=ci=>{ let k=0; starts.forEach((v,i)=>{ if(ci>=v) k=i; }); litChip(k); };
+  return { start(){ litChip(0); const per=1000/(13*(+settings.rate>0?+settings.rate:1)); let t=0;   // no word timing from this voice: estimate it
+      timer=setInterval(()=>{ if(gotWord) return clearInterval(timer); t+=120; at(Math.floor(t/per)); },120); },
+    word(ci){ gotWord=true; at(ci); }, end(){ clearInterval(timer); litChip(-1); } }; }
 const sayText=t=>{ stopAll(); tts(t); };
 // is a message still being spoken (voice or recording)?
 const isSpeaking=()=>{ try{ if('speechSynthesis' in window&&speechSynthesis.speaking) return true; }catch(e){} return !!curSrc||!!(curAudio&&!curAudio.paused&&!curAudio.ended); };
@@ -5113,7 +5179,7 @@ function logSel(key){ if(SES){ SES.words++; if(SES.tg.includes(key)) SES.hits[ke
 let last={key:'',t:0}; let modelling=false;
 let sessions=ls.get('khuluma.sessions',[]), SES=null, sesTick=0, agId='';
 const PRACTICE_ACTS=new Set(['target','explore','choose','match']);
-function flash(el){ el.classList.remove('fired'); void el.offsetWidth; el.classList.add('fired'); }
+function flash(el){ el.classList.remove('fired'); void el.offsetWidth; el.classList.add('fired'); if(settings.clickSound) tone([1320],.05,.025); }
 function activate(el){
   if(!el||!el.isConnected) return;
   const act=el.dataset.act, id=el.dataset.id||'', now=performance.now(), key=act+':'+id;
@@ -5334,7 +5400,7 @@ $('#lang').innerHTML=Object.entries(LANGS).map(([k,v])=>`<option value="${k}">${
   $('#vocab').innerHTML=`<option value="standard">Standard (${std} words)</option><option value="advanced">Advanced (${all} words)</option>`; }
 $('#gridSize').innerHTML=GRIDS.map(([v,n])=>`<option value="${v}">${n}</option>`).join('')+'<option value="custom">Choose my own…</option>';
 const fmt={dwell:v=>(v/1000).toFixed(1)+' s',scan:v=>(v/1000).toFixed(1)+' s',guard:v=>v?(v/1000).toFixed(v%1000?1:0)+' s':'Off',rate:v=>Number(v).toFixed(2)+'×'};
-const BOOLS=['plate','teen','forms','labels','speakEach','hc','showL2','restBtn','skipWeak','simpleBody','mirror','grammar','sil','lookSpeak','suggest','bubble','bLight','bHide'];
+const BOOLS=['clickSound','plate','teen','forms','labels','speakEach','hc','showL2','restBtn','skipWeak','simpleBody','mirror','grammar','sil','lookSpeak','suggest','bubble','bLight','bHide'];
 fmt.spotMs=v=>(v/1000).toFixed(1)+' s';
 function syncSettings(){
   $$('#modes .mode').forEach(b=>b.setAttribute('aria-pressed',b.dataset.mode===settings.mode));
@@ -5348,7 +5414,7 @@ function syncSettings(){
   $('#lang').value=settings.lang;
   $('#lang2').innerHTML='<option value="">None</option>'+Object.entries(LANGS).filter(([k])=>k!==settings.lang).map(([k,v])=>`<option value="${k}">${v.name}</option>`).join('');
   $('#lang2').value=settings.lang2; $('#gridSize').value=GRID_IDS.includes(settings.grid)?settings.grid:'custom'; syncGridCustom();
-  $('#vocab').value=settings.vocab; $('#tileStyle').value=settings.tileStyle; $('#tint').value=settings.tint||'bright'; $('#symSet').value=settings.symbols||'fluent'; $('#cviPics').value=settings.cviPics||'hc'; $('#sil').disabled=settings.cviPics!=='emoji'; $('#skin').value=String(settings.skin||0); renderSkin(); $('#wordSize').value=settings.wordSize; $('#wordSizeOut').textContent=settings.wordSize+'%'; $('#tileSize').value=settings.tileSize; $('#tileSizeOut').textContent=settings.tileSize>=100?'Fill the space':settings.tileSize+'%'; $('#layout').value=settings.layout; $('#hs').value=settings.hs;
+  $('#vocab').value=settings.vocab; $('#tileStyle').value=settings.tileStyle; $('#tint').value=settings.tint||'bright'; $('#look').value=settings.look||'notebook'; $('#symSet').value=settings.symbols||'fluent'; $('#cviPics').value=settings.cviPics||'hc'; $('#sil').disabled=settings.cviPics!=='emoji'; $('#skin').value=String(settings.skin||0); renderSkin(); $('#wordSize').value=settings.wordSize; $('#wordSizeOut').textContent=settings.wordSize+'%'; $('#tileSize').value=settings.tileSize; $('#tileSizeOut').textContent=settings.tileSize>=100?'Fill the space':settings.tileSize+'%'; $('#layout').value=settings.layout; $('#hs').value=settings.hs;
   BOOLS.forEach(k=>$('#'+k).checked=!!settings[k]);
   $('#partnerOn').checked=settings.partner;
   $('#cvi').checked=!!settings.cvi; $('#cviGrid').value=settings.cviGrid; $('#ynPos').value=settings.ynPos||''; $('#motion').value=settings.motion; $('#field').value=settings.field;
@@ -5390,6 +5456,7 @@ $('#wordSize').addEventListener('input',e=>{ settings.wordSize=+e.target.value; 
 $('#vocab').addEventListener('change',e=>{ settings.vocab=e.target.value; save(); });
 $('#tileStyle').addEventListener('change',e=>{ settings.tileStyle=e.target.value; save(); });
 $('#tint').addEventListener('change',e=>{ settings.tint=e.target.value; save(); });
+$('#look').addEventListener('change',e=>{ settings.look=e.target.value; save(); applyMode(); renderAll(); });
 $('#cviPics').addEventListener('change',e=>{ settings.cviPics=e.target.value; $('#sil').disabled=settings.cviPics!=='emoji'; save(); renderAll(); renderNext(); renderPreview(); warmSyms(); });
 $('#symSet').addEventListener('change',e=>{ settings.symbols=e.target.value; save(); renderAll(); renderNext(); renderSkin(); warmSyms(); });
 $('#skin').addEventListener('change',e=>{ settings.skin=+e.target.value; save(); renderAll(); renderNext(); renderSkin(); });

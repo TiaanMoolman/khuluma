@@ -1326,6 +1326,58 @@ img.se{width:1em;height:1em;object-fit:contain;display:inline-block;vertical-ali
 .ppage.lowink .bk-l.v{background:#fff}
 .ppage.cvi .bk-l{background:#000;color:#fff;border-color:var(--pcvi)}
 .ppage.bk .pf{margin-top:auto}
+
+/* ===== Looks (not in CVI mode): Notebook (default) and Device. Same words, same places. ===== */
+html[data-look="notebook"] body{background:#eef0ec}
+html[data-look="device"] body{background:#17221e}
+#app.look-notebook:not(.cvi),#app.look-device:not(.cvi){--rad:12px}
+#app.look-notebook:not(.cvi) #next,#app.look-device:not(.cvi) #next{height:clamp(44px,6vh,56px)}
+#app.look-notebook:not(.cvi) #grid{gap:6px}
+#app.look-device:not(.cvi) #grid{gap:4px}
+#app.look-notebook.ts-classic:not(.cvi) .tile .pic,#app.look-device.ts-classic:not(.cvi) .tile .pic{padding:1% 5% 5%}
+#app.look-notebook.ts-classic:not(.cvi) .tile .sym{font-size:min(64cqh,70cqw)}
+#app.look-device.ts-classic:not(.cvi) .tile .sym{font-size:min(66cqh,72cqw)}
+#app.look-notebook.ts-classic:not(.cvi) .tile .lbl,#app.look-device.ts-classic:not(.cvi) .tile .lbl{padding:3.5% 4% 0}
+/* Notebook */
+#app.look-notebook:not(.cvi){background:#eef0ec}
+#app.look-notebook:not(.cvi) #msg{border-radius:14px;box-shadow:0 0 0 1px #d9ddd6}
+#app.look-notebook:not(.cvi) #msgbar .ctl{background:#fff;border-radius:14px;box-shadow:0 0 0 1px #d9ddd6}
+#app.look-notebook:not(.cvi) #msgbar .ctl.speak{background:#173E35;color:#fff}
+#app.look-notebook:not(.cvi) .nx{border-radius:999px;box-shadow:0 0 0 1px #d9ddd6}
+#app.look-notebook:not(.cvi) #nav .nv,#app.look-notebook.ts-classic:not(.cvi) #nav .nv.dwell{background:#fff;color:#25332E;border-radius:14px;box-shadow:0 0 0 1px #d9ddd6;text-shadow:none}
+#app.look-notebook.ts-classic:not(.cvi) #nav .nv.dwell[aria-current="true"]{background:#173E35;color:#fff;box-shadow:none}
+#app.look-notebook:not(.cvi) #nav .nv.hold{background:transparent;box-shadow:none;border:1.5px dashed #c5ccc4}
+#app.look-notebook.ts-classic:not(.cvi) .tile{border-radius:12px;background:#fff;border:0;border-top:7px solid var(--fk);box-shadow:0 0 0 1px #dde1da,0 1px 2px rgba(0,0,0,.05)}
+#app.look-notebook.ts-classic:not(.cvi) .tile.folder{background:#fdf3f6}
+#app.look-notebook.ts-classic:not(.cvi) .tile.empty,#app.look-notebook.ts-classic:not(.cvi) .tile.weak{background:transparent;box-shadow:none;border-top-color:transparent}
+#app.look-notebook:not(.cvi) .pg{background:#fff;border-radius:14px;box-shadow:0 0 0 1px #d9ddd6}
+/* Device */
+#app.look-device:not(.cvi){background:#17221e;color:#eef3ef}
+#app.look-device:not(.cvi) #msg{background:#fbfbf7;color:#17221e;border-radius:10px;box-shadow:inset 0 0 0 2px #0e1512}
+#app.look-device:not(.cvi) #msgbar .ctl{background:#26342e;color:#eef3ef;border-radius:10px;box-shadow:none}
+#app.look-device:not(.cvi) #msgbar .ctl.speak{background:#e9be14;color:#17221e}
+#app.look-device:not(.cvi) #next .nlabel{color:#8fa79b}#app.look-device:not(.cvi) #next .nlabel b{color:#dfe8e2}
+#app.look-device:not(.cvi) .nx{background:#26342e;color:#eef3ef;border-radius:8px;box-shadow:none}
+#app.look-device:not(.cvi) #nav .nv,#app.look-device.ts-classic:not(.cvi) #nav .nv.dwell{background:#26342e;color:#eef3ef;border-radius:8px;box-shadow:none;text-shadow:none}
+#app.look-device.ts-classic:not(.cvi) #nav .nv.dwell[aria-current="true"]{background:#e9be14;color:#17221e;box-shadow:none}
+#app.look-device:not(.cvi) #nav .nv.hold{background:transparent;border:1.5px dashed #4b5d55;color:#8fa79b;box-shadow:none}
+#app.look-device.ts-classic:not(.cvi) .tile{border-radius:6px;border:0;box-shadow:none;background:color-mix(in srgb,var(--fk) 34%,#fff);color:#111}
+#app.look-device.ts-classic:not(.bright):not(.cvi) .tile{background:color-mix(in srgb,var(--fk) 20%,#fff)}
+#app.look-device.ts-classic:not(.cvi) .tile .lbl{color:#111}
+#app.look-device.ts-classic:not(.cvi) .tile.folder{background:#f3d9e3}
+#app.look-device.ts-classic:not(.cvi) .tile.empty,#app.look-device.ts-classic:not(.cvi) .tile.weak{background:transparent}
+#app.look-device.ts-classic:not(.cvi) .tile.note{background:#26342e;color:#eef3ef}
+#app.look-device:not(.cvi) .pg{background:#26342e;color:#eef3ef;border-radius:8px;box-shadow:none}
+#app.look-device:not(.cvi) #dots i{background:#4b5d55}#app.look-device:not(.cvi) #dots i.on{background:#e9be14}
+#app.look-device:not(.cvi) #sesBar{background:#0e1512}
+/* words light up while spoken */
+#msg .chip.lit{background:var(--fk);color:#fff;border-color:var(--fk);transform:scale(1.08);transition:transform .12s,background .12s}
+#msg .chip.lit .w{color:#fff}
+@media (prefers-reduced-motion:reduce){ #msg .chip.lit{transform:none} }
+
+#app.look-device:not(.cvi) .yn{background:color-mix(in srgb,var(--fk) 34%,#fff);color:#111;border:0;box-shadow:none;border-radius:8px}
+#app.look-device:not(.cvi) .yn .lbl{color:#111}
+#app.look-notebook:not(.cvi) .yn{background:#fff;color:#1c2622;border:0;border-top:7px solid var(--fk);box-shadow:0 0 0 1px #dde1da;border-radius:12px}
 </style>
 
 <div id="planBar" hidden role="status"></div>
@@ -1548,11 +1600,13 @@ img.se{width:1em;height:1em;object-fit:contain;display:inline-block;vertical-ali
           <p class="note-text" id="gridTotal" style="margin:0 0 6px"></p>
         </div>
         <div class="row"><label for="vocab">Vocabulary<small>Advanced adds 20 more themed pages to the Library: kitchen, shopping, safety, months, school subjects, sensory, more actions and more.</small></label><select id="vocab"><option value="standard">Standard</option><option value="advanced">Advanced</option></select><span></span></div>
+        <div class="row"><label for="look">Look<small>Notebook: calm white buttons with a strip of word colour, big pictures. Device: a dark frame like a speech device, bold coloured buttons, great for eye gaze. Classic: the earlier Khuluma look. Words and their places never change.</small></label><select id="look"><option value="notebook">Notebook</option><option value="device">Device</option><option value="classic">Classic</option></select></div>
         <div class="row"><label for="tileStyle">Button style<small>Classic: the word on top and a large picture below, on raised buttons. Picture card: the picture on top and the word in a coloured band below.</small></label><select id="tileStyle"><option value="classic">Classic (word on top)</option><option value="card">Picture card (word below)</option></select><span></span></div>
         <div class="row"><label for="tint">Colours<small>Bright: strong word colours, easy to tell apart (people yellow, actions green, describing blue, things orange). Soft: gentle pastel colours.</small></label><select id="tint"><option value="bright">Bright</option><option value="soft">Soft</option></select></div>
         <div class="row"><label for="symSet">Pictures<small>Fluent: clear drawn pictures that look the same on every iPad, tablet and computer. Twemoji: bold, simple pictures. This device: the emoji built into this device, which look different on Apple, Android and Windows. CVI mode always uses its own high-contrast settings. Pictures: Fluent Emoji by Microsoft (MIT licence); Twemoji by Twitter and contributors (CC BY 4.0).</small></label><select id="symSet"><option value="fluent">Fluent (recommended)</option><option value="twemoji">Twemoji</option><option value="device">This device’s emoji</option></select></div>
         <div class="row"><label for="skin">Skin tone for people<small>Choose the skin tone of the people pictures, so mum, dad and friends can look like your family.</small><span id="skinPrev" class="skin-prev" aria-hidden="true"></span></label><select id="skin"><option value="0">Yellow (neutral)</option><option value="1">Light</option><option value="2">Medium-light</option><option value="3">Medium</option><option value="4">Medium-dark</option><option value="5">Dark</option></select></div>
         <div class="row"><label for="plate">White behind pictures<small>A small white square behind each picture, like printed symbol cards. Helps children who find pale pictures hard to see on the coloured buttons.</small></label><span></span><input type="checkbox" id="plate"></div>
+        <div class="row"><label for="clickSound">Soft click when a button is pressed<small>A short sound tells the child the choice counted.</small></label><span></span><input type="checkbox" id="clickSound"></div>
         <div class="row"><label for="wordSize">Word size<small>How big the words on the buttons are</small></label><input type="range" id="wordSize" min="70" max="150" step="10"><output id="wordSizeOut"></output></div>
         <div class="row"><label for="tileSize">Button size<small>Make the buttons smaller to leave more space between them. Space helps eye gaze and children who touch the wrong button.</small></label><input type="range" id="tileSize" min="50" max="100" step="5"><output id="tileSizeOut"></output></div>
         <div id="coreMap"></div>
