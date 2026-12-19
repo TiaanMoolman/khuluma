@@ -652,3 +652,47 @@ const MORE_ADV={
 ⌛|almost|amper|d`)}
 };
 Object.entries(MORE_ADV).forEach(([id,t])=>{ t.adv=true; ADV_TOPICS[id]=t; TOPICS[id]=t; if(!ADV_ORDER.includes(id)) ADV_ORDER.push(id); MORE_ORDER.push(id); });
+
+// ===== Speech activities (Dec 2026): ready-made sentence boards, e.g. "horse says neigh" =====
+// Each row is laid out exactly as written (cells split by " ; ", "-" is an empty space), so frame words line up
+// with the pictures. English and Afrikaans; other languages come through Language review.
+const ACTIVITIES=[
+ {id:'sounds',e:'🐮',n:['Animal sounds','Diereklanke'],tip:['Model: “cow says moo”. Wait, then let the child find the sound.','Wys: “koei sê boe”. Wag, en laat die kind die klank vind.'],rows:`
+❓|What is it?|Wat is dit?|q ; 🐄|cow|koei|n ; 💬|moo|boe|s ; 🐱|cat|kat|n ; 💬|meow|miaau|s ; 🗣️|says|sê|v
+👦|my|my|p ; 🐴|horse|perd|n ; 💬|neigh|runnik|s ; 🐶|dog|hond|n ; 💬|woof|woef|s ; 🅰️|a|’n|w
+👉|it|dit|p ; 🐷|pig|vark|n ; 💬|oink|oink|s ; 🦆|duck|eend|n ; 💬|quack|kwaak|s ; 👆|the|die|w
+👂|I hear|Ek hoor|v ; 🐑|sheep|skaap|n ; 💬|baa|mê|s ; 🐔|chicken|hoender|n ; 💬|cluck|kloek|s ; ➕|and|en|w
+📢|loud|hard|d ; 🦁|lion|leeu|n ; 💬|roar|brul|s ; 🦉|owl|uil|n ; 💬|hoot|hoe-hoe|s ; 🔁|again|weer|s
+🤫|quiet|sag|d ; 🐸|frog|padda|n ; 💬|ribbit|kwaak-kwaak|s ; 🐦|bird|voël|n ; 💬|tweet|tjirp|s ; 🎉|my turn|my beurt|s`},
+ {id:'vroom',e:'🚗',n:['Vehicle sounds','Voertuigklanke'],tip:['Push a toy car and model: “car goes vroom”.','Stoot ’n speelgoedkar en wys: “kar maak vroem”.'],rows:`
+👂|Listen!|Luister!|v ; 🚗|car|kar|n ; 💬|vroom|vroem|s ; 🚂|train|trein|n ; 💬|choo choo|tjoe-tjoe|s ; ➡️|goes|maak|v
+👦|my|my|p ; 🚌|bus|bus|n ; 💬|beep beep|biep-biep|s ; ✈️|plane|vliegtuig|n ; 💬|zoom|zoem|s ; 👆|the|die|w
+🐘|big|groot|d ; 🚒|fire engine|brandweerwa|n ; 💬|nee-naw|nie-naa|s ; ⛵|boat|boot|n ; 💬|toot toot|toet-toet|s ; 🏎️|fast|vinnig|d
+🐭|little|klein|d ; 🚲|bike|fiets|n ; 💬|ring ring|tring-tring|s ; 🚁|helicopter|helikopter|n ; 💬|whirr|woer|s ; 🐢|slow|stadig|d
+🛑|stop|stop|v ; 🚑|ambulance|ambulans|n ; 💬|wee-woo|wie-woe|s ; 🚜|tractor|trekker|n ; 💬|putt putt|pot-pot|s ; ▶️|go|ry|v`},
+ {id:'colours',e:'🎨',n:['Colours','Kleure'],tip:['Point to things around you: “I see a red ball”.','Wys na dinge om julle: “Ek sien ’n rooi bal”.'],rows:`
+👀|I see|Ek sien|v ; 🔴|red|rooi|d ; 🔵|blue|blou|d ; 🟡|yellow|geel|d ; 🟢|green|groen|d ; 🅰️|a|’n|w
+😍|I like|Ek hou van|v ; 🟠|orange|oranje|d ; 🟣|purple|pers|d ; 🩷|pink|pienk|d ; ⚫|black|swart|d ; 👆|the|die|w
+🫴|I want|Ek wil hê|v ; ⚪|white|wit|d ; 🟤|brown|bruin|d ; 🌈|colourful|kleurvol|d ; ❓|What colour?|Watter kleur?|q ; ➕|and|en|w
+⚽|ball|bal|n ; 🚗|car|kar|n ; 🍎|apple|appel|n ; 🌸|flower|blom|n ; 🎈|balloon|ballon|n ; 🐟|fish|vis|n
+🎩|hat|hoed|n ; 👕|shirt|hemp|n ; 🖍️|crayon|kryt|n ; 🧱|block|blok|n ; 🏠|house|huis|n ; ☀️|sun|son|n`},
+ {id:'feel',e:'😊',n:['How I feel','Hoe ek voel'],tip:['Name your own feelings too: “I feel tired because …”.','Noem ook jou eie gevoelens: “Ek voel moeg want …”.'],rows:`
+🙋|I|ek|p ; 💭|feel|voel|v ; 😀|happy|bly|d ; 😢|sad|hartseer|d ; 😠|angry|kwaad|d
+🫵|you|jy|p ; 👀|look|lyk|v ; 😨|scared|bang|d ; 😴|tired|moeg|d ; 🤩|excited|opgewonde|d
+👧|she|sy|p ; 🟰|is|is|v ; 🤒|sick|siek|d ; 🤪|silly|laf|d ; 😌|calm|kalm|d
+👦|he|hy|p ; 🚫|not|nie|w ; 😟|worried|bekommerd|d ; 🥱|bored|verveeld|d ; 😎|proud|trots|d
+❓|because|want|w ; 🔝|very|baie|d ; 🤏|a little|’n bietjie|d ; 👍|better|beter|d ; 🤗|I need a hug|Ek het ’n drukkie nodig|s`},
+ {id:'doing',e:'🏃',n:['What is happening?','Wat gebeur?'],tip:['Use books, toys or photos: “The dog is running”.','Gebruik boeke, speelgoed of foto’s: “Die hond hardloop”.'],rows:`
+👆|the|die|w ; 🐕|dog|hond|n ; 🟰|is|is|v ; 🏃|running|hardloop|v ; 🦘|jumping|spring|v ; 🍽️|eating|eet|v
+🙋|I|ek|p ; 🐈|cat|kat|n ; 🟰|am|is|v ; 😴|sleeping|slaap|v ; 🏊|swimming|swem|v ; 🕊️|flying|vlieg|v
+👫|we|ons|p ; 👶|baby|baba|n ; 🟰|are|is|v ; 🧸|playing|speel|v ; 🥤|drinking|drink|v ; 📖|reading|lees|v
+🫵|you|jy|p ; 🐦|bird|voël|n ; 🚫|not|nie|w ; 😭|crying|huil|v ; 😂|laughing|lag|v ; 💃|dancing|dans|v
+❓|What is it doing?|Wat doen dit?|q ; 👧|girl|meisie|n ; 👦|boy|seun|n ; 🧑‍🏫|teacher|juffrou|n ; 🍳|cooking|kook|v ; 🎨|painting|verf|v`},
+ {id:'touch',e:'👃',n:['Touch your …','Raak aan jou …'],tip:['Play “Simon says”: the child gives the instructions too.','Speel “Simon sê”: die kind gee ook die opdragte.'],rows:`
+👆|touch|raak|v ; 🫵|your|jou|p ; 👃|nose|neus|n ; 👀|eyes|oë|n ; 👂|ears|ore|n
+👉|show me|wys my|v ; 🙋|my|my|p ; 👄|mouth|mond|n ; 🙆|head|kop|n ; 🫃|tummy|maag|n
+〰️|wiggle|wikkel|v ; 👏|clap|klap|v ; 🙌|hands|hande|n ; 🦶|feet|voete|n ; 🦶|toes|tone|n
+⬆️|up|op|d ; ⬇️|down|af|d ; 🦵|knees|knieë|n ; 💇|hair|hare|n ; 🤷|shoulders|skouers|n`}];
+ACTIVITIES.forEach(a=>{ const lines=a.rows.trim().split('\n'), cells=lines.map(l=>l.split(' ; ').map(c=>c.trim()));
+  const keys=reg('act_'+a.id,cells.flat().filter(c=>c!=='-').join('\n')); let i=0;
+  a.cols=Math.max(...cells.map(r=>r.length)); a.grid=cells.map(r=>r.map(c=>c==='-'?null:keys[i++])); });

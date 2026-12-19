@@ -194,6 +194,21 @@ async def main():
         await pg.evaluate("speechSynthesis.speaking=false"); await pg.wait_for_timeout(3200); await pg.click('[data-act="speak"]'); await pg.wait_for_timeout(150)
         check('Speak works again once the message has finished',len(await pg.evaluate('__said'))>n1)
         check('no script errors (no repeat)',not errs,'; '.join(errs)); await ctx.close()
+        # 23. speech activities: fixed layout, "horse says neigh" builds and is spoken; page name shows; folders keep the dwell ring
+        ctx,pg,errs=await page(b,{'mode':'touch','layout':'core'})
+        await pg.evaluate("window.__khuluma.go('acts')"); await pg.wait_for_timeout(200)
+        check('activities: six activities listed',await pg.locator('#grid .folder').count()>=6)
+        await pg.evaluate("window.__khuluma.go('act:sounds')"); await pg.wait_for_timeout(250)
+        check('activities: animal sounds shows all 36 cells on one page',await pg.locator('#grid > *').count()==36)
+        for k in ['act_sounds:horse','act_sounds:says','act_sounds:neigh']:
+            await pg.locator(f'#grid [data-id="{k}"]').first.click(); await pg.wait_for_timeout(120)
+        await pg.click('[data-act="speak"]'); await pg.wait_for_timeout(300)
+        said=await pg.evaluate('__said'); check('activities: "horse says neigh" is spoken',any(x.lower()=='horse says neigh' for x in said),str(said[-3:]))
+        check('page name shows in the Next label','Animal sounds' in await pg.locator('#next .nlabel').inner_text())
+        await pg.evaluate("window.__khuluma.go('library')"); await pg.wait_for_timeout(200)
+        op=await pg.evaluate("getComputedStyle(document.querySelector('#grid .tile.folder'),'::after').content")
+        check('folders keep the gaze dwell ring',op=='""',op)
+        check('no script errors (activities)',not errs,'; '.join(errs)); await ctx.close()
         # 6. offline: the app opens with no internet after one visit
         ctx,pg,errs=await page(b,{'mode':'touch','layout':'core'})
         await pg.evaluate("navigator.serviceWorker&&navigator.serviceWorker.ready"); await pg.reload(); await pg.wait_for_timeout(1200)

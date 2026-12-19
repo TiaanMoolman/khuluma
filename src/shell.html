@@ -548,7 +548,7 @@ html.auth-open #planBar{display:none!important}
 #app.ts-classic .tile.folder{--fk:var(--accent)}
 #app.ts-classic .tile.folder .pic{background:transparent}
 #app.ts-classic .tile.folder .lbl{background:transparent;color:var(--ink);font-weight:800}
-#app.ts-classic .tile.folder::after{content:"";position:absolute;top:-1px;right:-1px;width:min(18cqw,18cqh);aspect-ratio:1;border-top-right-radius:9px;
+#app.ts-classic .tile.folder::before{content:"";position:absolute;top:-1px;right:-1px;width:min(18cqw,18cqh);aspect-ratio:1;border-top-right-radius:9px;
   background:linear-gradient(225deg,var(--bg) 50%,color-mix(in srgb,var(--accent) 45%,var(--line)) 50%)}
 #app.ts-classic .tile.empty,#app.ts-classic .tile.note,#app.ts-classic .tile.weak{background:transparent;box-shadow:none}
 #app.ts-classic .nv{border-radius:10px;color:#fff;background:linear-gradient(#7d98b6,#6884a5);box-shadow:0 3px 0 #4c6686}
@@ -1033,6 +1033,19 @@ html[data-model="1"] #board{outline:6px solid #8e6ee0;outline-offset:-6px}
 .pill.ok{background:#e3f1e8;color:#1f6a3d}.pill.warn{background:#fbe9e1;color:#a24a1c}
 @media (max-width:700px){.rv-row{grid-template-columns:36px minmax(0,1fr)}.rv-row input,.rv-row .pill,.rv-btns{grid-column:2}}
 .rv-row input.txt,.rv-bar .txt{padding:9px 12px;border:1.5px solid #DFE5DD;border-radius:10px;font:inherit;font-size:1rem;background:#fff}
+
+/* ===== Dec 2026 look: stronger word colours, clear folders, orange navigation, page name ===== */
+#app.ts-classic.bright .tile{background:linear-gradient(color-mix(in srgb,var(--fk) 24%,var(--surface)),color-mix(in srgb,var(--fk) 38%,var(--surface)));
+  border-color:color-mix(in srgb,var(--fk) 55%,var(--line))}
+#app.ts-classic.bright .tile.empty,#app.ts-classic.bright .tile.note,#app.ts-classic.bright .tile.weak{background:transparent;border-color:transparent}
+#app.ts-classic .tile.folder{--fk:#e46f97}
+#app.ts-classic .tile.folder::before{content:"➜";position:absolute;bottom:6%;right:5%;top:auto;width:clamp(20px,15%,34px);height:auto;aspect-ratio:1;border-radius:50%;
+  background:color-mix(in srgb,var(--ink) 62%,transparent);color:#fff;display:grid;place-items:center;font-size:clamp(11px,1.1vw,18px);font-weight:800;line-height:1;z-index:3;border-top-right-radius:50%}
+#app.ts-classic .tile .cnt{top:auto;bottom:6%;left:6%;right:auto;font-size:clamp(9px,.8vw,12px);background:color-mix(in srgb,var(--surface) 70%,transparent);padding:1px 6px;border-radius:99px}
+#app.ts-classic #nav .nv.dwell{color:#fff;background:linear-gradient(#f6b15a,#ec9334);box-shadow:0 3px 0 #bf6c14;text-shadow:0 1px 1px rgba(0,0,0,.18)}
+#app.ts-classic #nav .nv.dwell[aria-current="true"]{background:linear-gradient(#d8701a,#bb5b0e);box-shadow:0 3px 0 #8b420a,inset 0 0 0 3px rgba(255,255,255,.85)}
+#app.ts-classic #nav .nv.dwell.util{background:linear-gradient(#9aa9b9,#7e8fa3);box-shadow:0 3px 0 #5c6b7d}
+#next .nlabel b{font-size:.8rem;font-weight:800;color:var(--ink);text-transform:none;letter-spacing:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 </style>
 
 <div id="planBar" hidden role="status"></div>
@@ -1051,7 +1064,7 @@ html[data-model="1"] #board{outline:6px solid #8e6ee0;outline-offset:-6px}
     <button class="ctl minor dwell" data-act="find"><span class="i" aria-hidden="true">🔍</span><span data-ui="find">Find a word</span></button>
     <button class="ctl minor dwell" data-act="share"><span class="i" aria-hidden="true">📋</span><span data-ui="share">Copy</span></button>
   </div>
-  <div id="next" aria-label="Suggested next words"><div class="nlabel">Next<b>learns as you go</b></div><div class="nrow"></div></div>
+  <div id="next" aria-label="Suggested next words"><div class="nlabel">Next<b>Core words</b></div><div class="nrow"></div></div>
   <nav id="nav" aria-label="Menu"></nav>
   <main id="board">
     <div id="grid"></div>
@@ -1254,6 +1267,7 @@ html[data-model="1"] #board{outline:6px solid #8e6ee0;outline-offset:-6px}
         </div>
         <div class="row"><label for="vocab">Vocabulary<small>Advanced adds 20 more themed pages to the Library: kitchen, shopping, safety, months, school subjects, sensory, more actions and more.</small></label><select id="vocab"><option value="standard">Standard</option><option value="advanced">Advanced</option></select><span></span></div>
         <div class="row"><label for="tileStyle">Button style<small>Classic: the word on top and a large picture below, on raised buttons. Picture card: the picture on top and the word in a coloured band below.</small></label><select id="tileStyle"><option value="classic">Classic (word on top)</option><option value="card">Picture card (word below)</option></select><span></span></div>
+        <div class="row"><label for="tint">Colours<small>Bright: strong word colours, easy to tell apart (people yellow, actions green, describing blue, things orange). Soft: gentle pastel colours.</small></label><select id="tint"><option value="bright">Bright</option><option value="soft">Soft</option></select></div>
         <div class="row"><label for="wordSize">Word size<small>How big the words on the buttons are</small></label><input type="range" id="wordSize" min="70" max="150" step="10"><output id="wordSizeOut"></output></div>
         <div class="row"><label for="tileSize">Button size<small>Make the buttons smaller to leave more space between them. Space helps eye gaze and children who touch the wrong button.</small></label><input type="range" id="tileSize" min="50" max="100" step="5"><output id="tileSizeOut"></output></div>
         <div id="coreMap"></div>

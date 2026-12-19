@@ -83,7 +83,7 @@ const GRID_IDS=GRIDS.map(g=>g[0]);
 const validGrid=g=>{ const m=/^(\d+)x(\d+)$/.exec(g||''); return !!m&&+m[1]>=1&&+m[1]<=10&&+m[2]>=1&&+m[2]<=6; };
 const DEF={grow:'fixed',finalGrid:'8x6',touchAct:'release',holdMs:0,scanMode:'auto',scanFirst:0,scanLoops:2,swMove:' ',swSel:'Enter',profiles:[],audScan:'off',ynPos:'',mode:'ipad',dwell:1200,scan:1500,guard:700,grid:'8x6',lang:'en',lang2:'',showL2:false,labels:true,speakEach:true,hc:false,voice:'',rate:0.9,
   psize:'220',restBtn:true,skipWeak:false,partner:false,simpleBody:false,mirror:true,grammar:true,hs:'124',layout:'core',
-  cvi:false,cviGrid:'2x1',cviColour:'#ffd400',sil:false,motion:'gentle',spotMs:3500,field:'centre',lookSpeak:false,suggest:true,forms:true,teen:false,tileSize:100,tileStyle:'classic',vocab:'standard',words:'core',wordSize:100,bubble:false,bOut:8,bGap:5,bLight:false,bHide:false,cviFont:'nunito',cviText:110,gChoices:3,gTopic:'mix'};
+  cvi:false,cviGrid:'2x1',cviColour:'#ffd400',sil:false,motion:'gentle',spotMs:3500,field:'centre',lookSpeak:false,suggest:true,forms:true,teen:false,tileSize:100,tileStyle:'classic',tint:'bright',vocab:'standard',words:'core',wordSize:100,bubble:false,bOut:8,bGap:5,bLight:false,bHide:false,cviFont:'nunito',cviText:110,gChoices:3,gTopic:'mix'};
 const CVI_FONTS={nunito:'"Nunito","Apple Color Emoji","Segoe UI Emoji","Noto Color Emoji",system-ui,sans-serif',varela:'"Varela Round","Apple Color Emoji","Segoe UI Emoji","Noto Color Emoji",system-ui,sans-serif',andika:'"Andika","Apple Color Emoji","Segoe UI Emoji","Noto Color Emoji",system-ui,sans-serif',atkinson:'"Atkinson Hyperlegible","Apple Color Emoji","Segoe UI Emoji","Noto Color Emoji",system-ui,sans-serif'};
 // Word bubbling: copies of the word stacked in rings. The gap ring (background colour) sits on top of the outline ring (highlight colour).
 function bubbleShadow(gap,out,col,bg){
@@ -281,12 +281,12 @@ let ctl=(()=>{ const d=ls.get('khuluma.control',null); if(d&&Array.isArray(d.ite
   return {on:false,speak:true,items:['lights','music','tv','fan','curtains','aircon','night','call','lamp'].map(id=>ctlFrom(CTL_TPL.find(t=>t[0]===id)))}; })();
 const saveCtl=()=>ls.set('khuluma.control',ctl);
 const visibleItems=keys=>keys.map(getItem).filter(it=>it&&(editing||!it.hidden));
-const HOME=[['core','⭐'],['yesno','👍'],['schedule','🗓️'],['news','📰'],['history','💬'],['abc','🔤'],['quick','⚡'],['pain','🩹'],['list:feel','😊'],['list:body','♿'],['list:food','🍎'],['list:drinks','🥤'],['list:toys','🧸'],
+const HOME=[['core','⭐'],['yesno','👍'],['acts','🎲'],['schedule','🗓️'],['news','📰'],['history','💬'],['abc','🔤'],['quick','⚡'],['pain','🩹'],['list:feel','😊'],['list:body','♿'],['list:food','🍎'],['list:drinks','🥤'],['list:toys','🧸'],
   ['personal','💛'],['scenes','🖼️'],['library','📚'],['keyboard','⌨️']];
-function viewTitle(v){ if(v.startsWith('list:')) return listOf(v.slice(5)).n[L()]; if(LIT_T[v]) return litT(v); if(SCH_T[v]) return SCH_T[v][settings.lang==='af'?1:0]; return UI[v]?ui(v):v; }
+function viewTitle(v){ if(v.startsWith('list:')) return listOf(v.slice(5)).n[L()]; if(LIT_T[v]) return litT(v); if(v==='acts') return settings.lang==='af'?'Praat-aktiwiteite':'Speech activities'; if(v.startsWith('act:')){ const a=ACTIVITIES.find(x=>'act:'+x.id===v); if(a) return a.n[settings.lang==='af'?1:0]; } if(SCH_T[v]) return SCH_T[v][settings.lang==='af'?1:0]; return UI[v]?ui(v):v; }
 function libraryFolders(){
   const tf=id=>folderHTML('list:'+id,TOPICS[id].e,TOPICS[id].n[L()],TOPICS[id].items.length);
-  return [folderHTML('personal','💛',ui('personal'),custom.length),...(settings.teen?TEEN_TOPICS.map(tf):[]),folderHTML('abc','🔤',litT('abc')),
+  return [folderHTML('personal','💛',ui('personal'),custom.length),...(settings.teen?TEEN_TOPICS.map(tf):[]),folderHTML('abc','🔤',litT('abc')),folderHTML('acts','🎲',settings.lang==='af'?'Praat-aktiwiteite':'Speech activities'),
     ...LIST_ORDER.filter(id=>id!=='personal').map(id=>folderHTML('list:'+id,LISTS[id].e,LISTS[id].n[L()],LISTS[id].items.length)),
     ...(settings.teen?TOPIC_ORDER.filter(id=>!TEEN_TOPICS.includes(id)):TOPIC_ORDER).map(tf),
     ...(settings.vocab==='advanced'?ADV_ORDER.map(id=>folderHTML('list:'+id,TOPICS[id].e,TOPICS[id].n[L()],TOPICS[id].items.length)):[])];
@@ -323,6 +323,12 @@ function renderBoard(){
   if(v==='history') return layCells(historyCells());
   if(v==='news') return layCells(newsCells());
   if(v==='abc') return layCells(abcCells(),3);
+  if(v==='acts') return layCells(ACTIVITIES.map(a=>folderHTML('act:'+a.id,a.e,a.n[settings.lang==='af'?1:0])),ACTIVITIES.length);
+  if(v.startsWith('act:')){ const a=ACTIVITIES.find(x=>'act:'+x.id===v); if(!a) return layCells([]);
+    const cells=a.grid.flat().map(k=>{ const it=k&&getItem(k); return it&&!it.hidden?tileHTML(it):'<div class="tile empty" aria-hidden="true"></div>'; });
+    if(settings.cvi) return layCells(cells.filter(h=>!h.includes('empty')));
+    const [c,r]=dims(); if(c<a.cols||r<a.grid.length) return layCells(cells);   // small boards: same order, over pages
+    sizeGrid(a.cols,a.grid.length); pages=1; page=0; grid.innerHTML=cells.join(''); $('#pager').hidden=true; $('#dots').innerHTML=''; return; }
   if(v==='schedule') return layCells(scheduleCells());
   if(v==='firstthen') return layCells(firstThenCells(),3);
   if(v==='letters') return layCells(ABC_KEYS.map(letterTileHTML));
@@ -354,7 +360,7 @@ function renderNav(){
 }
 // which navigation button lights up for the open page
 function section(){ const v=view; if(v.startsWith('scene:')) return 'scenes';
-  if(v.startsWith('pgroup:')||v.startsWith('list:')||v==='personal'||v==='topics') return 'library'; return v; }
+  if(v.startsWith('pgroup:')||v.startsWith('list:')||v.startsWith('act')||v==='personal'||v==='topics') return 'library'; return v; }
 function renderYesNo(){
   $('#yesno').innerHTML=['core:yes','core:no'].map(k=>{const it=getItem(k); return `<button class="yn dwell fk-${it.c}" data-act="tile" data-id="${k}" aria-label="${esc(word(it))}"><span class="sym" aria-hidden="true">${esc(it.e)}</span><span class="lbl">${esc(word(it))}</span></button>`;}).join('');
 }
@@ -413,7 +419,7 @@ function renderUI(){
   if(settings.lang2) $('#langCodes').textContent=`${LANGS[settings.lang].code} ⇄ ${LANGS[settings.lang2].code}`;
   app.classList.toggle('gaze',gaze()&&settings.layout!=='yesno'); app.classList.toggle('yesno-only',settings.layout==='yesno'); if(settings.ynPos==='split'&&!settings.ynSet) settings.ynPos='';   // undo yesterday's default for boards that never chose
   app.dataset.yn=settings.ynPos||(settings.cvi?'split':'right');
-  app.classList.toggle('cvi',!!settings.cvi); app.classList.toggle('ts-classic',settings.tileStyle==='classic'&&!settings.cvi&&!settings.teen); app.classList.toggle('teen',!!settings.teen&&!settings.cvi); app.style.setProperty('--word-scale',(settings.wordSize||100)/100); document.body.classList.toggle('cvi-on',!!settings.cvi);
+  app.classList.toggle('cvi',!!settings.cvi); app.classList.toggle('ts-classic',settings.tileStyle==='classic'&&!settings.cvi&&!settings.teen); app.classList.toggle('teen',!!settings.teen&&!settings.cvi); app.classList.toggle('bright',settings.tint!=='soft'); app.style.setProperty('--word-scale',(settings.wordSize||100)/100); document.body.classList.toggle('cvi-on',!!settings.cvi);
   app.classList.toggle('sil',!!settings.sil); ['gentle','spotlight'].forEach(m=>app.classList.toggle('motion-'+m,settings.cvi&&settings.motion===m));
   ['left','right','lower','centre'].forEach(f=>app.classList.toggle('field-'+f,settings.cvi&&settings.field===f));
   app.style.setProperty('--cvi',settings.cviColour); applyCviText(app); app.classList.toggle('nolabels',!settings.labels); app.classList.toggle('hc',settings.hc); app.classList.toggle('editing',editing);
@@ -426,9 +432,11 @@ function renderUI(){
 function renderAll(){ renderUI(); renderNav(); renderBoard(); renderYesNo(); renderMsg(); startSpot(); }
 
 // ---------- navigation ----------
-function go(v){ if(!v||v===view) return; hist.push(view); if(hist.length>30) hist.shift(); view=v; page=0; painPart=null; typed=''; afterNav(); if(v==='reading') toast(READ_TIP()); }
+function go(v){ if(!v||v===view) return; hist.push(view); if(hist.length>30) hist.shift(); view=v; page=0; painPart=null; typed=''; afterNav(); if(v==='reading') toast(READ_TIP()); if(v.startsWith('act:')){ const a=ACTIVITIES.find(x=>'act:'+x.id===v); if(a&&a.tip) toast(a.tip[settings.lang==='af'?1:0]); } }
 function back(){ view=hist.length?hist.pop():(gaze()&&view!=='home'&&!firstWords()?'home':homeView()); page=0; painPart=null; afterNav(); }
-function afterNav(){ renderBoard(); renderNav(); renderUI(); renderNext(); startSpot(); }
+function afterNav(){ renderBoard(); renderNav(); renderUI(); renderNext(); pageTitle(); startSpot(); }
+// the page the child is on, shown where everyone can see it (like the title bar on dedicated AAC devices)
+function pageTitle(){ const b=$('#next .nlabel b'); if(!b) return; let t=view==='core'?ui('core'):view==='home'?'Home':viewTitle(view); b.textContent=t; b.title=t; }
 
 // ---------- keyboard with word prediction ----------
 const KROWS=['qwertyuiop','asdfghjkl\'','zxcvbnmêëô'];
@@ -827,7 +835,7 @@ function syncSettings(){
   $('#lang').value=settings.lang;
   $('#lang2').innerHTML='<option value="">None</option>'+Object.entries(LANGS).filter(([k])=>k!==settings.lang).map(([k,v])=>`<option value="${k}">${v.name}</option>`).join('');
   $('#lang2').value=settings.lang2; $('#gridSize').value=GRID_IDS.includes(settings.grid)?settings.grid:'custom'; syncGridCustom();
-  $('#vocab').value=settings.vocab; $('#tileStyle').value=settings.tileStyle; $('#wordSize').value=settings.wordSize; $('#wordSizeOut').textContent=settings.wordSize+'%'; $('#tileSize').value=settings.tileSize; $('#tileSizeOut').textContent=settings.tileSize>=100?'Fill the space':settings.tileSize+'%'; $('#layout').value=settings.layout; $('#hs').value=settings.hs;
+  $('#vocab').value=settings.vocab; $('#tileStyle').value=settings.tileStyle; $('#tint').value=settings.tint||'bright'; $('#wordSize').value=settings.wordSize; $('#wordSizeOut').textContent=settings.wordSize+'%'; $('#tileSize').value=settings.tileSize; $('#tileSizeOut').textContent=settings.tileSize>=100?'Fill the space':settings.tileSize+'%'; $('#layout').value=settings.layout; $('#hs').value=settings.hs;
   BOOLS.forEach(k=>$('#'+k).checked=!!settings[k]);
   $('#partnerOn').checked=settings.partner;
   $('#cvi').checked=!!settings.cvi; $('#cviGrid').value=settings.cviGrid; $('#ynPos').value=settings.ynPos||''; $('#motion').value=settings.motion; $('#field').value=settings.field;
@@ -868,6 +876,7 @@ $('#gridSize').addEventListener('change',e=>{ settings.words='core'; if(e.target
 $('#wordSize').addEventListener('input',e=>{ settings.wordSize=+e.target.value; $('#wordSizeOut').textContent=settings.wordSize+'%'; save(); });
 $('#vocab').addEventListener('change',e=>{ settings.vocab=e.target.value; save(); });
 $('#tileStyle').addEventListener('change',e=>{ settings.tileStyle=e.target.value; save(); });
+$('#tint').addEventListener('change',e=>{ settings.tint=e.target.value; save(); });
 $('#tileSize').addEventListener('input',e=>{ settings.tileSize=+e.target.value; $('#tileSizeOut').textContent=settings.tileSize>=100?'Fill the space':settings.tileSize+'%'; save(); });
 $('#layout').addEventListener('change',e=>{ settings.layout=e.target.value; hist=[]; page=0;
   if(settings.layout==='yesno'){ view='yesno'; } else if(gaze()){ view=homeView(); if(['8x6','10x6','6x5'].includes(settings.grid)) settings.grid='4x4'; } else { view='core'; }
