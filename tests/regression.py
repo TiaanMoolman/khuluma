@@ -262,6 +262,16 @@ async def main():
         ctx,pg,errs=await page(b,{'mode':'dwell','dwell':5000,'layout':'core','lookSpeak':True})
         await pg.evaluate("window.__said=[]"); await pg.hover('#grid [data-id="core:i"]'); await pg.wait_for_timeout(700)
         check('looking on an eye-gaze board says the word',any(x.strip().lower() in ('i','eye') for x in await pg.evaluate('__said')),str(await pg.evaluate('__said'))); await ctx.close()
+        # 28. pictures have an outline for contrast; "White behind pictures" setting adds a white square
+        ctx,pg,errs=await page(b,{'mode':'touch','layout':'core'})
+        f=await pg.evaluate("getComputedStyle(document.querySelector('#grid .tile img.se')).filter")
+        check('pictures have a contrast outline','drop-shadow' in f,f)
+        await pg.evaluate("window.__khulumaApp.openSettings('board')"); await pg.wait_for_timeout(300)
+        await pg.evaluate("const c=document.querySelector('#plate'); c.checked=true; c.dispatchEvent(new Event('change'))"); await pg.wait_for_timeout(200)
+        await pg.evaluate("document.querySelector('#settings').hidden=true"); await pg.wait_for_timeout(100)
+        bg=await pg.evaluate("getComputedStyle(document.querySelector('#grid .tile:not(.folder) .pic .sym')).backgroundColor")
+        check('White behind pictures shows a white square',bg=='rgb(255, 255, 255)',bg)
+        check('no script errors (picture contrast)',not errs,'; '.join(errs)); await ctx.close()
         # 6. offline: the app opens with no internet after one visit
         ctx,pg,errs=await page(b,{'mode':'touch','layout':'core'})
         await pg.evaluate("navigator.serviceWorker&&navigator.serviceWorker.ready"); await pg.reload(); await pg.wait_for_timeout(1200)

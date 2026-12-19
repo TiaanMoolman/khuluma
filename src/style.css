@@ -1229,3 +1229,9 @@ img.se{width:1em;height:1em;object-fit:contain;display:inline-block;vertical-ali
 .sehc{display:inline-block;width:1em;height:1em;vertical-align:-.12em;background:var(--cvi,#ffd400);-webkit-mask:var(--m) center/contain no-repeat;mask:var(--m) center/contain no-repeat}
 .sehc img.hcp{width:1em;height:1em;opacity:0;display:block}
 .tile .pic .sym .sehc img.hcp{width:1em;height:1em;border-radius:0}
+
+/* pictures stand out on the coloured buttons: a thin dark outline (pale pictures like a yellow star) */
+#app:not(.cvi) .tile img.se,#app:not(.cvi) #next img.se,#app:not(.cvi) #msg img.se{filter:drop-shadow(0 0 .6px rgba(20,30,25,.55)) drop-shadow(0 0 .6px rgba(20,30,25,.55)) drop-shadow(0 1px 1px rgba(20,30,25,.22))}
+/* optional: white square behind each picture */
+#app.plate:not(.cvi) .tile:not(.folder):not(.note) .pic .sym{background:#fff;border-radius:22%;padding:.06em .08em;box-shadow:0 1px 2px rgba(0,0,0,.14);line-height:1}
+#app.plate:not(.cvi) .tile .pic .sym img.se{filter:drop-shadow(0 0 .5px rgba(20,30,25,.35))}

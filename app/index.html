@@ -1270,6 +1270,12 @@ img.se{width:1em;height:1em;object-fit:contain;display:inline-block;vertical-ali
 .sehc{display:inline-block;width:1em;height:1em;vertical-align:-.12em;background:var(--cvi,#ffd400);-webkit-mask:var(--m) center/contain no-repeat;mask:var(--m) center/contain no-repeat}
 .sehc img.hcp{width:1em;height:1em;opacity:0;display:block}
 .tile .pic .sym .sehc img.hcp{width:1em;height:1em;border-radius:0}
+
+/* pictures stand out on the coloured buttons: a thin dark outline (pale pictures like a yellow star) */
+#app:not(.cvi) .tile img.se,#app:not(.cvi) #next img.se,#app:not(.cvi) #msg img.se{filter:drop-shadow(0 0 .6px rgba(20,30,25,.55)) drop-shadow(0 0 .6px rgba(20,30,25,.55)) drop-shadow(0 1px 1px rgba(20,30,25,.22))}
+/* optional: white square behind each picture */
+#app.plate:not(.cvi) .tile:not(.folder):not(.note) .pic .sym{background:#fff;border-radius:22%;padding:.06em .08em;box-shadow:0 1px 2px rgba(0,0,0,.14);line-height:1}
+#app.plate:not(.cvi) .tile .pic .sym img.se{filter:drop-shadow(0 0 .5px rgba(20,30,25,.35))}
 </style>
 
 <div id="planBar" hidden role="status"></div>
@@ -1496,6 +1502,7 @@ img.se{width:1em;height:1em;object-fit:contain;display:inline-block;vertical-ali
         <div class="row"><label for="tint">Colours<small>Bright: strong word colours, easy to tell apart (people yellow, actions green, describing blue, things orange). Soft: gentle pastel colours.</small></label><select id="tint"><option value="bright">Bright</option><option value="soft">Soft</option></select></div>
         <div class="row"><label for="symSet">Pictures<small>Fluent: clear drawn pictures that look the same on every iPad, tablet and computer. Twemoji: bold, simple pictures. This device: the emoji built into this device, which look different on Apple, Android and Windows. CVI mode always uses its own high-contrast settings. Pictures: Fluent Emoji by Microsoft (MIT licence); Twemoji by Twitter and contributors (CC BY 4.0).</small></label><select id="symSet"><option value="fluent">Fluent (recommended)</option><option value="twemoji">Twemoji</option><option value="device">This device’s emoji</option></select></div>
         <div class="row"><label for="skin">Skin tone for people<small>Choose the skin tone of the people pictures, so mum, dad and friends can look like your family.</small><span id="skinPrev" class="skin-prev" aria-hidden="true"></span></label><select id="skin"><option value="0">Yellow (neutral)</option><option value="1">Light</option><option value="2">Medium-light</option><option value="3">Medium</option><option value="4">Medium-dark</option><option value="5">Dark</option></select></div>
+        <div class="row"><label for="plate">White behind pictures<small>A small white square behind each picture, like printed symbol cards. Helps children who find pale pictures hard to see on the coloured buttons.</small></label><span></span><input type="checkbox" id="plate"></div>
         <div class="row"><label for="wordSize">Word size<small>How big the words on the buttons are</small></label><input type="range" id="wordSize" min="70" max="150" step="10"><output id="wordSizeOut"></output></div>
         <div class="row"><label for="tileSize">Button size<small>Make the buttons smaller to leave more space between them. Space helps eye gaze and children who touch the wrong button.</small></label><input type="range" id="tileSize" min="50" max="100" step="5"><output id="tileSizeOut"></output></div>
         <div id="coreMap"></div>
@@ -4490,7 +4497,7 @@ const GRID_IDS=GRIDS.map(g=>g[0]);
 const validGrid=g=>{ const m=/^(\d+)x(\d+)$/.exec(g||''); return !!m&&+m[1]>=1&&+m[1]<=10&&+m[2]>=1&&+m[2]<=6; };
 const DEF={grow:'fixed',finalGrid:'8x6',touchAct:'release',holdMs:0,scanMode:'auto',scanFirst:0,scanLoops:2,swMove:' ',swSel:'Enter',profiles:[],audScan:'off',ynPos:'',mode:'ipad',dwell:1200,scan:1500,guard:700,grid:'8x6',lang:'en',lang2:'',showL2:false,labels:true,speakEach:true,hc:false,voice:'',rate:0.9,
   psize:'220',restBtn:true,skipWeak:false,partner:false,simpleBody:false,mirror:true,grammar:true,hs:'124',layout:'core',
-  cvi:false,cviGrid:'2x1',cviColour:'#ffd400',sil:false,motion:'gentle',spotMs:3500,field:'centre',lookSpeak:false,suggest:true,forms:true,teen:false,tileSize:100,tileStyle:'classic',tint:'bright',symbols:'fluent',skin:0,cviPics:'hc',vocab:'standard',words:'core',wordSize:100,bubble:false,bOut:8,bGap:5,bLight:false,bHide:false,cviFont:'nunito',cviText:110,gChoices:3,gTopic:'mix'};
+  cvi:false,cviGrid:'2x1',cviColour:'#ffd400',sil:false,motion:'gentle',spotMs:3500,field:'centre',lookSpeak:false,suggest:true,forms:true,teen:false,tileSize:100,tileStyle:'classic',tint:'bright',symbols:'fluent',skin:0,cviPics:'hc',plate:false,vocab:'standard',words:'core',wordSize:100,bubble:false,bOut:8,bGap:5,bLight:false,bHide:false,cviFont:'nunito',cviText:110,gChoices:3,gTopic:'mix'};
 const CVI_FONTS={nunito:'"Nunito","Apple Color Emoji","Segoe UI Emoji","Noto Color Emoji",system-ui,sans-serif',varela:'"Varela Round","Apple Color Emoji","Segoe UI Emoji","Noto Color Emoji",system-ui,sans-serif',andika:'"Andika","Apple Color Emoji","Segoe UI Emoji","Noto Color Emoji",system-ui,sans-serif',atkinson:'"Atkinson Hyperlegible","Apple Color Emoji","Segoe UI Emoji","Noto Color Emoji",system-ui,sans-serif'};
 // Word bubbling: copies of the word stacked in rings. The gap ring (background colour) sits on top of the outline ring (highlight colour).
 function bubbleShadow(gap,out,col,bg){
@@ -4852,7 +4859,7 @@ function renderUI(){
   if(settings.lang2) $('#langCodes').textContent=`${LANGS[settings.lang].code} ⇄ ${LANGS[settings.lang2].code}`;
   app.classList.toggle('gaze',gaze()&&settings.layout!=='yesno'); app.classList.toggle('yesno-only',settings.layout==='yesno'); if(settings.ynPos==='split'&&!settings.ynSet) settings.ynPos='';   // undo yesterday's default for boards that never chose
   app.dataset.yn=settings.ynPos||(settings.cvi?'split':'right');
-  app.classList.toggle('cvi',!!settings.cvi); app.classList.toggle('ts-classic',settings.tileStyle==='classic'&&!settings.cvi&&!settings.teen); app.classList.toggle('teen',!!settings.teen&&!settings.cvi); app.classList.toggle('bright',settings.tint!=='soft'); app.style.setProperty('--word-scale',(settings.wordSize||100)/100); document.body.classList.toggle('cvi-on',!!settings.cvi);
+  app.classList.toggle('cvi',!!settings.cvi); app.classList.toggle('ts-classic',settings.tileStyle==='classic'&&!settings.cvi&&!settings.teen); app.classList.toggle('teen',!!settings.teen&&!settings.cvi); app.classList.toggle('bright',settings.tint!=='soft'); app.classList.toggle('plate',!!settings.plate); app.style.setProperty('--word-scale',(settings.wordSize||100)/100); document.body.classList.toggle('cvi-on',!!settings.cvi);
   app.classList.toggle('sil',!!settings.sil); ['gentle','spotlight'].forEach(m=>app.classList.toggle('motion-'+m,settings.cvi&&settings.motion===m));
   ['left','right','lower','centre'].forEach(f=>app.classList.toggle('field-'+f,settings.cvi&&settings.field===f));
   app.style.setProperty('--cvi',settings.cviColour); applyCviText(app); app.classList.toggle('nolabels',!settings.labels); app.classList.toggle('hc',settings.hc); app.classList.toggle('editing',editing);
@@ -5257,7 +5264,7 @@ $('#lang').innerHTML=Object.entries(LANGS).map(([k,v])=>`<option value="${k}">${
   $('#vocab').innerHTML=`<option value="standard">Standard (${std} words)</option><option value="advanced">Advanced (${all} words)</option>`; }
 $('#gridSize').innerHTML=GRIDS.map(([v,n])=>`<option value="${v}">${n}</option>`).join('')+'<option value="custom">Choose my own…</option>';
 const fmt={dwell:v=>(v/1000).toFixed(1)+' s',scan:v=>(v/1000).toFixed(1)+' s',guard:v=>v?(v/1000).toFixed(v%1000?1:0)+' s':'Off',rate:v=>Number(v).toFixed(2)+'×'};
-const BOOLS=['teen','forms','labels','speakEach','hc','showL2','restBtn','skipWeak','simpleBody','mirror','grammar','sil','lookSpeak','suggest','bubble','bLight','bHide'];
+const BOOLS=['plate','teen','forms','labels','speakEach','hc','showL2','restBtn','skipWeak','simpleBody','mirror','grammar','sil','lookSpeak','suggest','bubble','bLight','bHide'];
 fmt.spotMs=v=>(v/1000).toFixed(1)+' s';
 function syncSettings(){
   $$('#modes .mode').forEach(b=>b.setAttribute('aria-pressed',b.dataset.mode===settings.mode));
@@ -5324,7 +5331,7 @@ $('#layout').addEventListener('change',e=>{ settings.layout=e.target.value; hist
   if(settings.layout==='yesno'){ view='yesno'; } else if(gaze()){ view=homeView(); if(['8x6','10x6','6x5'].includes(settings.grid)) settings.grid='4x4'; } else { view='core'; }
   save(); syncSettings(); renderCoreMap(); });
 $('#hs').addEventListener('change',e=>{ settings.hs=e.target.value; save(); });
-BOOLS.forEach(k=>$('#'+k).addEventListener('change',e=>{ settings[k]=e.target.checked; save(); if(k==='grammar') renderGramDemo(); if(['sil','bubble','bLight','bHide'].includes(k)) renderPreview(); }));
+BOOLS.forEach(k=>$('#'+k).addEventListener('change',e=>{ settings[k]=e.target.checked; save(); if(k==='plate') $('#app').classList.toggle('plate',settings.plate); if(k==='grammar') renderGramDemo(); if(['sil','bubble','bLight','bHide'].includes(k)) renderPreview(); }));
 $('#partnerOn').addEventListener('change',e=>{ settings.partner=e.target.checked; save(); });
 $('#cvi').addEventListener('change',e=>{ settings.cvi=e.target.checked; hist=[]; page=0; view=homeView();
   // CVI turns on "say the word when looked at"; turning CVI off puts back what it was before
