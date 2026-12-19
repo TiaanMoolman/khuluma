@@ -1075,6 +1075,96 @@ html[data-model="1"] #board{outline:6px solid #8e6ee0;outline-offset:-6px}
 #actOv .ag-ideas{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:8px}#actOv .ag-ideas .card p{margin:4px 0 0;font-size:.9rem;line-height:1.45}
 #actOv .ag-hist{padding-left:18px;font-size:.88rem;line-height:1.5}#actOv .ag-sum{border-left:5px solid #2f8f5b}
 #coachOv .ag-list{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 12px}
+
+/* ===== Activity guide: a therapist's activity card. Bold element = the help staircase ===== */
+#actOv.overlay{padding:0;background:var(--k-ivory);overflow-x:hidden}
+#actOv .ag{min-height:100%;display:flex;flex-direction:column}
+#actOv .ag-top{position:sticky;top:0;z-index:2;border-bottom:1px solid rgba(255,255,255,.08);display:flex;justify-content:space-between;align-items:center;gap:12px;
+  padding:calc(10px + env(safe-area-inset-top,0px)) max(20px,env(safe-area-inset-right,0px)) 10px max(20px,env(safe-area-inset-left,0px));background:var(--k-forest)}
+#actOv .ag-top button{font:700 .95rem var(--f-ws);border:0;border-radius:999px;padding:11px 20px;cursor:pointer}
+#actOv .ag-back{background:transparent;color:#DCE6E0;padding-left:4px!important}
+#actOv .ag-back:hover{color:#fff}
+#actOv .ag-go{background:var(--k-gold);color:var(--k-forest)}
+#actOv .ag-go.on{background:#fff}
+#actOv .ag-go:hover{filter:brightness(1.06)}
+#agBody{width:100%;max-width:1040px;margin:0 auto;padding:0 max(20px,env(safe-area-inset-right,0px)) 56px max(20px,env(safe-area-inset-left,0px));display:flex;flex-direction:column;gap:44px;box-sizing:border-box}
+#actOv h1,#actOv h2{font-family:var(--f-ws);color:var(--k-ink);margin:0;text-wrap:balance}
+#actOv .ag-hero{margin:0;padding:26px 0 40px;
+  background:var(--k-forest);color:#fff;display:grid;grid-template-columns:auto minmax(0,1fr);gap:8px 26px;align-items:center;box-shadow:0 0 0 100vmax var(--k-forest);clip-path:inset(0 -100vmax)}
+#actOv .ag-disc{width:112px;height:112px;border-radius:50%;background:var(--k-ivory);display:grid;place-items:center;font-size:62px;line-height:1;box-shadow:0 0 0 8px rgba(213,188,131,.35)}
+#actOv .ag-hero h1{color:#fff;font-size:clamp(2rem,4.4vw,3rem);font-weight:800;letter-spacing:-.025em;line-height:1.02}
+#actOv .ag-aim{margin:10px 0 0;font-size:1.12rem;line-height:1.45;color:#D7E3DC;max-width:42ch}
+#actOv .ag-words{grid-column:1/-1;display:grid;grid-template-columns:auto minmax(0,1fr);gap:12px 20px;align-items:center;margin-top:22px;padding-top:22px;border-top:1px solid rgba(255,255,255,.14)}
+#actOv .ag-words h2{color:#AFC6BA;font-size:.92rem;font-weight:600}
+#actOv .ag-tiles{display:flex;flex-wrap:wrap;gap:10px}
+#actOv .ag-tile{width:96px;height:96px;border-radius:14px;background:color-mix(in srgb,var(--fk) 26%,#fff);border:3px solid var(--k-gold);display:flex;flex-direction:column;align-items:center;justify-content:space-between;padding:7px 4px 6px;box-sizing:border-box;color:#1d2622}
+#actOv .ag-tile b{font:800 .86rem/1.1 var(--f-ws);text-align:center}
+#actOv .ag-tile i{font-style:normal;font-size:38px;line-height:1}#actOv .ag-tile img{width:44px;height:44px;object-fit:contain}
+#actOv .ag-say{display:flex;flex-wrap:wrap;gap:8px}
+#actOv .ag-say span{background:#fff;color:var(--k-ink);font-weight:700;padding:8px 14px;border-radius:16px 16px 16px 4px}
+#actOv .ag-done{display:flex;gap:16px;align-items:center;justify-content:space-between;flex-wrap:wrap;padding:18px 20px;border-radius:16px;background:#fff;border-left:6px solid var(--k-gold);margin-top:-14px}
+#actOv .ag-done h2{font-size:1.1rem}#actOv .ag-done p{margin:4px 0 0;color:var(--k-muted);line-height:1.5;max-width:70ch}
+#actOv .ag-sec>h2{font-size:1.55rem;font-weight:800;letter-spacing:-.015em}
+#actOv .ag-lede{margin:6px 0 22px;color:var(--k-muted);font-size:1.02rem;max-width:60ch;line-height:1.5}
+#actOv .ag-stairs{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:0;align-items:end}
+#actOv .ag-stairs li{display:flex;flex-direction:column;justify-content:flex-end;min-width:0}
+#actOv .ag-st{padding:0 14px 14px 2px}
+#actOv .ag-st b{display:block;font-size:1.08rem;font-weight:800;color:var(--k-ink)}
+#actOv .ag-st p{margin:5px 0 0;font-size:.9rem;line-height:1.45;color:var(--k-muted)}
+#actOv .ag-step{display:flex;align-items:flex-start;padding:12px 14px;font:800 1.6rem var(--f-ws);height:calc(var(--h) * 34px + 22px);box-sizing:border-box;
+  background:#CFE3D7;color:var(--k-forest);border-radius:0}
+#actOv .ag-stairs li:nth-child(2) .ag-step{background:#9DC4AF}#actOv .ag-stairs li:nth-child(3) .ag-step{background:#4F8A72}#actOv .ag-stairs li:nth-child(4) .ag-step{background:#1F4D42}
+#actOv .ag-stairs li:first-child .ag-step{border-radius:14px 0 0 14px}
+#actOv .ag-stairs li:last-child .ag-step{border-radius:0 14px 14px 0}
+#actOv .ag-stairs li:nth-child(n+3) .ag-step{color:#fff}
+#actOv .ag-every{margin:18px 0 0;padding:16px 18px;border-radius:14px;background:#fff;line-height:1.5;border:2px dashed var(--k-gold)}
+#actOv .ag-play{list-style:none;margin:16px 0 0;padding:0;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:4px 34px}
+#actOv .ag-play li{display:flex;gap:16px;padding:18px 0;border-top:1px solid var(--k-line)}
+#actOv .ag-ic{flex:none;width:52px;height:52px;border-radius:14px;background:#fff;display:grid;place-items:center;font-size:28px}
+#actOv .ag-play em{font-style:normal;font-size:.78rem;font-weight:700;padding:2px 9px;border-radius:99px;display:inline-block;margin-bottom:4px}
+#actOv .k1{background:#F4EAD0;color:#6B5414}#actOv .k2{background:#DCE8E1;color:#1F4D42}#actOv .k3{background:#F6DCE6;color:#8A2D52}#actOv .k4{background:#DDE6F4;color:#274C80}
+#actOv .ag-play b{display:block;font-size:1.05rem;font-weight:800}
+#actOv .ag-play p{margin:4px 0 0;font-size:.93rem;line-height:1.5;color:var(--k-muted);max-width:52ch}
+#actOv .ag-chart{display:flex;align-items:flex-end;gap:10px;height:220px;margin-top:18px;padding-bottom:4px;border-bottom:2px solid var(--k-ink);overflow-x:auto}
+#actOv .ag-bar{display:flex;flex-direction:column;align-items:center;justify-content:flex-end;height:100%;flex:0 0 72px;gap:4px;padding-bottom:36px;position:relative}
+#actOv .ag-col{display:flex;flex-direction:column-reverse;width:54px;border-radius:8px 8px 0 0;overflow:hidden}
+#actOv .ag-col i{display:block;min-height:4px}
+#actOv .ag-bar small{position:absolute;bottom:18px;font-size:.78rem;color:var(--k-ink);font-weight:700;white-space:nowrap}
+#actOv .ag-bar small.w{bottom:2px;font-weight:500;color:var(--k-muted)}
+#actOv i.lv4{background:var(--k-gold)}#actOv i.lv3{background:#9DC0AE}#actOv i.lv2{background:#5E937C}#actOv i.lv1{background:var(--k-forest)}#actOv i.lv0{background:#C9CFCB}#actOv i.lvnone{background:#E4E8E5}
+#actOv .ag-key{display:flex;flex-wrap:wrap;gap:6px 18px;margin-top:12px;font-size:.86rem;color:var(--k-muted)}
+#actOv .ag-key span{display:flex;align-items:center;gap:6px}#actOv .ag-key i{width:12px;height:12px;border-radius:3px;display:inline-block}
+#actOv .ag-hist{margin:14px 0 0;padding-left:18px;color:var(--k-muted);font-size:.9rem;line-height:1.55}
+#actOv .ag-empty{margin-top:14px;padding:22px;border-radius:16px;background:#fff;max-width:62ch;line-height:1.55}
+#actOv .ag-empty p{margin:0}#actOv .ag-empty p+p{margin-top:8px;color:var(--k-muted)}
+#actOv .ag-foot{margin:18px 0 0;font-size:.88rem;color:var(--k-muted)}
+@media (max-width:720px){
+  #actOv .ag-hero{grid-template-columns:1fr}
+  #actOv .ag-disc{width:84px;height:84px;font-size:46px}
+  #actOv .ag-words{grid-template-columns:1fr}
+  #actOv .ag-tiles{gap:8px}#actOv .ag-tile{width:calc((100% - 24px)/4);height:auto;aspect-ratio:1;max-width:96px}#actOv .ag-tile i{font-size:30px}
+  #actOv .ag-stairs{grid-template-columns:1fr;gap:8px}
+  #actOv .ag-stairs li{flex-direction:row-reverse;align-items:stretch;justify-content:flex-end}
+  #actOv .ag-step{height:auto;width:calc(var(--h) * 14px + 34px);flex:none;border-radius:12px!important;justify-content:center;align-items:center;font-size:1.2rem}
+  #actOv .ag-st{padding:6px 0 6px 14px}
+  #actOv .ag-play{grid-template-columns:1fr}
+}
+@media (prefers-reduced-motion:no-preference){ #actOv .ag-done{animation:agIn .35s ease-out} @keyframes agIn{from{opacity:0;transform:translateY(-6px)}} }
+/* session bar uses the same help colours as the staircase */
+#sesBar .lv4{background:#D5BC83;color:#173E35}#sesBar .lv3{background:#9DC0AE;color:#173E35}#sesBar .lv2{background:#5E937C}#sesBar .lv1{background:#2c6656}#sesBar .lv0{background:transparent;box-shadow:inset 0 0 0 1.5px rgba(255,255,255,.4)}
+#sesBar{background:#173E35}
+/* ===== Settings polish: no template tells ===== */
+.ws-grp{text-transform:none;letter-spacing:0;font-size:.82rem;font-weight:600;color:#9DB6AA}
+.ws .ladder .grp>span,#settings .ladder .grp>span{text-transform:none;letter-spacing:0;font-size:.85rem;font-weight:600;color:var(--k-muted)}
+.lprev span[class^="fk-"]{background:color-mix(in srgb,var(--fk) 24%,#fff);border-color:color-mix(in srgb,var(--fk) 60%,#fff);font-size:1.05rem;padding:9px 4px}
+#settings .ws-main .card{border:0;border-radius:20px;box-shadow:0 1px 0 rgba(23,62,53,.06)}
+#settings .ws-main .card h2{font-size:1.2rem;font-weight:800;letter-spacing:-.01em;margin-bottom:6px}
+#settings .lad[aria-checked="true"]{box-shadow:0 0 0 3px var(--k-gold)}
+
+@media (min-width:900px){ .ws-main{margin:0;max-width:1040px;padding-left:48px} }
+.ws-top{border-bottom:0;padding-bottom:4px}
+.ws-top h1{font-size:clamp(1.9rem,3vw,2.4rem);letter-spacing:-.03em;line-height:1.05}
+.ws-crumb{color:var(--k-sage)}
 </style>
 
 <div id="planBar" hidden role="status"></div>
@@ -1493,9 +1583,9 @@ html[data-model="1"] #board{outline:6px solid #8e6ee0;outline-offset:-6px}
   </div>
 </section>
 
-<section id="actOv" class="overlay" hidden aria-label="Activity guide">
-  <div class="sheet">
-    <header><h1 id="agTitle">Activity guide</h1><div class="btns"><button class="btn primary" id="agStart">▶ Start session</button><button class="btn" id="agClose">Close</button></div></header>
+<section id="actOv" class="overlay ws" hidden aria-labelledby="agTitle">
+  <div class="ag">
+    <header class="ag-top"><button id="agClose" class="ag-back">← Back to the board</button><button id="agStart" class="ag-go">Start session</button></header>
     <div id="agBody"></div>
   </div>
 </section>
@@ -6001,39 +6091,40 @@ $('#wStop').addEventListener('click',stopWait);
 // Speech activity guides and sessions — the way speech therapists run an activity board:
 // a few target words, model–wait–prompt (least help first), recast and add one word,
 // communication temptations, songs and books with pauses, and a quick tally of how much help each answer needed.
-const AG_LADDER=[
-  ['⏳','Wait','Look at your child with an expectant face and count slowly to 10 (longer for eye gaze or switches). Many children need 10–30 seconds.'],
-  ['💬','Comment or wonder','“Hmm… I wonder what the cow says.” A comment invites; “Find MOO” tests. Then wait again.'],
-  ['👉','Point to the area','Gesture towards the part of the board. Don’t press the button for them.'],
-  ['👆','Model it','Say it and tap it yourself: “cow SAYS moo”. Then carry on with the game. Your child doesn’t have to copy.'],
-  ['➕','Respond and add one','Every attempt counts. Say it back and add one word: “dog” → “dog says woof”. Even a “wrong” button is a chance to talk.']];
+// least help first: four steps of rising help, then the same response to every answer
+const AG_STEPS=g=>[
+  ['Wait','Look at your child with an expectant face and count slowly to ten. Gaze and switch users often need 20 to 30 seconds.'],
+  ['Wonder aloud',`“${g.wonder}” A comment invites an answer. A question like “Find it” turns play into a test.`],
+  ['Point to the area','Gesture towards the part of the board where the word lives. Leave the pressing to your child.'],
+  ['Model it',`Say it while you tap it: “${g.model[0]}”. Then carry on playing. Your child doesn’t have to copy you.`]];
+const KIND_CLS={Song:'k1',Game:'k2',Temptation:'k3',Choice:'k3',Request:'k4',Routine:'k4',Book:'k1',Tip:'k2'};
 const ACT_GUIDE={
- sounds:{aim:'Comment and join two or three words: animal + says + sound.',targets:['says','What is it?','my turn','again'],model:['cow says moo','What is it?','my turn','again'],ideas:[
+ sounds:{wonder:'Hmm… I wonder what the horse says.',recast:['dog', 'dog says woof'],kinds:['Song', 'Game', 'Temptation', 'Temptation'],aim:'Comment and join two or three words: animal + says + sound.',targets:['says','What is it?','my turn','again'],model:['cow says moo','What is it?','my turn','again'],ideas:[
   ['🎵','Old MacDonald','Sing, and stop just before the sound (“and on that farm he had a … ”). Look, wait, and let your child fill the gap. Model it if needed and keep singing.'],
   ['👜','Mystery bag','Hide toy animals or pictures in a bag or pillowcase. Shake it, model “What is it?”, wait, then pull one out together: “It’s a … horse! Horse says neigh.”'],
   ['🙃','Silly mistakes','Make the cow say “woof”. Look surprised and wait. Children love fixing the adult. Model “cow says moo” if they need help.'],
   ['🔁','Again and my turn','Make one sound loud and funny, then stop. Wait for “again”. Take turns pulling animals: model “my turn”, then pass it back.']]},
- vroom:{aim:'Request and direct play with go, stop, fast and slow.',targets:['go','stop','fast','slow'],model:['car goes vroom','go!','stop','fast'],ideas:[
+ vroom:{wonder:'Hmm… I wonder where the car is going.',recast:['car', 'car goes fast'],kinds:['Temptation', 'Temptation', 'Song', 'Choice'],aim:'Request and direct play with go, stop, fast and slow.',targets:['go','stop','fast','slow'],model:['car goes vroom','go!','stop','fast'],ideas:[
   ['🏁','Ready, steady … ','Line up cars on a ramp: “Ready, steady …” then stop and wait for GO. The pause is the temptation.'],
   ['🚦','Stop and go','Push a car across the table and suddenly stop halfway. Wait. Model “go” and off it goes.'],
   ['🎵','Wheels on the bus','Sing and pause before “beep beep” or “swish swish”. Swap verses for the vehicles on the board.'],
   ['🐢','Fast or slow?','Let your child choose how the car goes. Model “fast” and race it, then “slow” and creep it. Act out exactly what they choose, even if it was by accident.']]},
- colours:{aim:'Describe and request using colour words in short sentences.',targets:['I see','I like','I want','What colour?'],model:['I see red','I want blue','What colour?'],ideas:[
+ colours:{wonder:'Ooh, I see something… I wonder what colour it is.',recast:['red', 'I want red'],kinds:['Request', 'Game', 'Game', 'Temptation'],aim:'Describe and request using colour words in short sentences.',targets:['I see','I like','I want','What colour?'],model:['I see red','I want blue','What colour?'],ideas:[
   ['🖍️','Colouring with a helper','Keep the crayons. Your child asks “I want red” to get one. Give exactly the colour they chose and talk about it.'],
   ['👀','I spy','Walk around the house or garden. Model “I see green … a green leaf!” Then wait for your child to spot something.'],
   ['🧱','Sort it','Sort blocks, pegs or socks into colour piles. Model “red” as each one goes on its pile.'],
   ['🙃','Wrong colour','Ask what colour they want, then hand over a different one. Wait. Model “not”, “I want blue” if needed. Use this sparingly and keep it playful.']]},
- feel:{aim:'Name feelings and give a reason with because.',targets:['I','feel','because','not'],model:['I feel happy','I feel tired because …','you look sad'],ideas:[
+ feel:{wonder:'Hmm… I wonder how you feel today.',recast:['sad', 'you feel sad'],kinds:['Game', 'Book', 'Routine', 'Tip'],aim:'Name feelings and give a reason with because.',targets:['I','feel','because','not'],model:['I feel happy','I feel tired because …','you look sad'],ideas:[
   ['🪞','Feelings faces','Make faces in a mirror or on a phone camera. Model “I feel angry!” with a big face and laugh together.'],
   ['📖','Feelings in books','While reading, stop and wonder: “How does he feel?” Model an answer, then accept your child’s answer. There is no wrong feeling.'],
   ['☀️','Daily check-in','Each morning and after school: “I feel … ” Model your own feeling first, honestly, with a reason.'],
   ['💛','Validate, don’t test','Never quiz feelings (“Show me sad”). If your child says angry, believe them and respond: “You feel angry. I can help.”']]},
- doing:{aim:'Describe actions with is or are, and ask “What is it doing?”.',targets:['is','are','What is it doing?','not'],model:['the dog is running','What is it doing?','we are playing'],ideas:[
+ doing:{wonder:'Look! I wonder what the dog is doing.',recast:['run', 'the dog is running'],kinds:['Book', 'Game', 'Routine', 'Temptation'],aim:'Describe actions with is or are, and ask “What is it doing?”.',targets:['is','are','What is it doing?','not'],model:['the dog is running','What is it doing?','we are playing'],ideas:[
   ['📖','Shared reading','On each page model one or two words (“dog … running”), then pause so your child can comment. Read with your child, not to them.'],
   ['🎭','Act it out','You or a teddy do an action (jumping, sleeping, eating). Wait for your child to tell you what is happening.'],
   ['📸','Photos of today','Use photos from their day. Model “I am eating”, “we are playing”.'],
   ['🙃','Is it really?','Point to a sleeping cat: “The cat is flying!” Wait for “not”. Then model “The cat is not flying. The cat is sleeping.”']]},
- touch:{aim:'Follow and give instructions: touch + your/my + body part.',targets:['touch','show me','your','my'],model:['touch your nose','touch my head','show me eyes'],ideas:[
+ touch:{wonder:'Uh-oh, where is teddy’s nose?',recast:['nose', 'touch your nose'],kinds:['Song', 'Game', 'Game', 'Routine'],aim:'Follow and give instructions: touch + your/my + body part.',targets:['touch','show me','your','my'],model:['touch your nose','touch my head','show me eyes'],ideas:[
   ['🎵','Head, shoulders, knees and toes','Sing slowly and stop before a body part. Wait. Model it on the board and touch it together.'],
   ['🧸','Teddy says','Your child gives teddy (or you) instructions: “touch your nose”. Do exactly what they say, even a funny accident.'],
   ['🔄','Swap the boss','Play Simon says, then swap so your child is the boss. Giving instructions is more powerful than following them.'],
@@ -6048,21 +6139,48 @@ function sesLine(s){
   const lv=LV_ORDER.filter(v=>s.lv[v]).map(v=>`${lvName(v).toLowerCase()} ${s.lv[v]}`).join(', ');
   return `${agName(s.id)} · ${new Date(s.t).toLocaleDateString('en-ZA',{day:'numeric',month:'short'})} · ${s.min} min. Child: ${s.words} word${s.words===1?'':'s'}, ${s.tw} target${hits?` (${hits})`:''}. Partner modelled ${s.models}.${lv?' Responses: '+lv+'.':''}`;
 }
+function agTile(k){ const it=getItem(k); if(!it) return ''; return `<span class="ag-tile fk-${it.c}"><b>${esc(word(it))}</b><i aria-hidden="true">${picHTML(it)}</i></span>`; }
+function agChart(list){
+  if(!list.length) return `<div class="ag-empty"><p><b>No sessions yet.</b> Start one when you sit down to play. Khuluma counts your child’s words and every word you model, and you tap how much help each answer needed.</p><p>After a few sessions you’ll see here whether your child needs less help over time.</p></div>`;
+  const max=Math.max(1,...list.map(s=>s.lv.reduce((a,b)=>a+b,0)));
+  const bars=list.map(s=>{ const tot=s.lv.reduce((a,b)=>a+b,0);
+    const seg=LV_ORDER.map(v=>s.lv[v]?`<i class="lv${v}" style="flex:${s.lv[v]}" title="${esc(lvName(v))}: ${s.lv[v]}"></i>`:'').join('');
+    return `<div class="ag-bar"><span class="ag-col" style="height:${Math.max(6,Math.round(tot/max*100))}%">${seg||'<i class="lvnone" style="flex:1"></i>'}</span><small>${new Date(s.t).toLocaleDateString('en-ZA',{day:'numeric',month:'short'})}</small><small class="w">${s.words} words</small></div>`; }).join('');
+  return `<div class="ag-chart" role="img" aria-label="Answers by amount of help in the last ${list.length} sessions">${bars}</div>
+    <div class="ag-key">${LV_ORDER.map(v=>`<span><i class="lv${v}"></i>${esc(lvName(v))}</span>`).join('')}</div>
+`;
+}
 function openGuide(id,summary){
   const g=ACT_GUIDE[id]; if(!g) return; agId=id; stopScan(); startDwell(null);
-  const mine=sessions.filter(s=>s.id===id).slice(-6).reverse();
-  $('#agTitle').textContent=`${(ACTIVITIES.find(x=>x.id===id)||{}).e||''} ${agName(id)}`;
-  $('#agStart').textContent=SES?'■ End session':'▶ Start session';
-  $('#agBody').innerHTML=`${summary?`<div class="card ag-sum"><b>Session saved</b><p>${esc(sesLine(summary))}</p><div class="btns"><button class="btn" id="agCopy">Copy summary</button></div></div>`:''}
-    <p class="ag-aim"><b>Aim:</b> ${esc(g.aim)}</p>
-    <h3>Target words</h3><p class="note-text">Model these again and again during the activity. They light up with a gold ring while a session runs.</p>
-    <div class="ag-chips">${g.targets.map(w=>`<span>${esc(w)}</span>`).join('')}</div>
-    <p class="note-text">Try modelling: ${g.model.map(m=>`“${esc(m)}”`).join(' · ')}</p>
-    <h3>Least help first</h3><ol class="ag-ladder">${AG_LADDER.map(([e,t,d])=>`<li><span aria-hidden="true">${e}</span><div><b>${esc(t)}</b><small>${esc(d)}</small></div></li>`).join('')}</ol>
-    <h3>Games, songs and temptations</h3><div class="ag-ideas">${g.ideas.map(([e,t,d])=>`<div class="card"><b>${e} ${esc(t)}</b><p>${esc(d)}</p></div>`).join('')}</div>
-    <h3>Sessions on this device</h3>${mine.length?`<ul class="ag-hist">${mine.map(s=>`<li>${esc(sesLine(s))}</li>`).join('')}</ul>`:'<p class="note-text">No sessions yet. Start one: Khuluma counts your child’s words and your modelling, and you tap how much help each answer needed.</p>'}
-    <p class="note-text">Sessions stay on this device and appear in the Insights report, so a speech therapist can see them. Keep it fun: 5–10 minutes is plenty.</p>`;
-  $('#actOv').hidden=false; $('#toast').classList.remove('on');
+  const a=ACTIVITIES.find(x=>x.id===id)||{}, mine=sessions.filter(s=>s.id===id).slice(-8);
+  $('#agStart').textContent=SES?'End session':'Start session';
+  $('#agStart').classList.toggle('on',!!SES);
+  $('#agBody').innerHTML=`
+   <section class="ag-hero">
+     <div class="ag-disc" aria-hidden="true">${a.e||''}</div>
+     <div class="ag-hd"><h1 id="agTitle">${esc(agName(id))}</h1><p class="ag-aim">${esc(g.aim)}</p></div>
+     <div class="ag-words">
+       <h2>Words to model</h2><div class="ag-tiles">${agKeys(id).map(agTile).join('')}</div>
+       <h2>Try saying</h2><div class="ag-say">${g.model.map(m=>`<span>${esc(m)}</span>`).join('')}</div>
+     </div>
+   </section>
+   ${summary?`<section class="ag-done" aria-live="polite"><div><h2>Session saved</h2><p>${esc(sesLine(summary))}</p></div><button class="btn" id="agCopy">Copy summary</button></section>`:''}
+   <section class="ag-sec">
+     <h2>How much help to give</h2>
+     <p class="ag-lede">Start on the lowest step. Climb only when your child needs more help, and start low again next time.</p>
+     <ol class="ag-stairs">${AG_STEPS(g).map(([t,d],i)=>`<li style="--h:${i+1}"><div class="ag-st"><b>${esc(t)}</b><p>${esc(d)}</p></div><span class="ag-step" aria-hidden="true">${i+1}</span></li>`).join('')}</ol>
+     <p class="ag-every"><b>Whatever your child says, it counts.</b> Say it back and add one word: “${esc(g.recast[0])}” becomes “${esc(g.recast[1])}”. A button pressed by accident is still something to talk about.</p>
+   </section>
+   <section class="ag-sec">
+     <h2>Ways to play</h2>
+     <ul class="ag-play">${g.ideas.map(([e,t,d],i)=>`<li><span class="ag-ic" aria-hidden="true">${e}</span><div><em class="${KIND_CLS[g.kinds[i]]||'k2'}">${esc(g.kinds[i]||'Game')}</em><b>${esc(t)}</b><p>${esc(d)}</p></div></li>`).join('')}</ul>
+   </section>
+   <section class="ag-sec">
+     <h2>Your sessions</h2>
+     ${agChart(mine)}
+     <p class="ag-foot">Sessions stay on this device and are listed in the Insights report for your speech therapist. Five to ten minutes of play is plenty.</p>
+   </section>`;
+  $('#actOv').hidden=false; $('#actOv').scrollTop=0; $('#toast').classList.remove('on');
   const c=$('#agCopy'); if(c) c.addEventListener('click',async()=>{ try{ await navigator.clipboard.writeText(sesLine(summary)); toast('Summary copied'); }catch(e){ toast(sesLine(summary)); } });
 }
 function closeGuide(){ $('#actOv').hidden=true; if(settings.mode==='scan') startScan(); }

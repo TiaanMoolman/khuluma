@@ -1803,39 +1803,40 @@ $('#wStop').addEventListener('click',stopWait);
 // Speech activity guides and sessions — the way speech therapists run an activity board:
 // a few target words, model–wait–prompt (least help first), recast and add one word,
 // communication temptations, songs and books with pauses, and a quick tally of how much help each answer needed.
-const AG_LADDER=[
-  ['⏳','Wait','Look at your child with an expectant face and count slowly to 10 (longer for eye gaze or switches). Many children need 10–30 seconds.'],
-  ['💬','Comment or wonder','“Hmm… I wonder what the cow says.” A comment invites; “Find MOO” tests. Then wait again.'],
-  ['👉','Point to the area','Gesture towards the part of the board. Don’t press the button for them.'],
-  ['👆','Model it','Say it and tap it yourself: “cow SAYS moo”. Then carry on with the game. Your child doesn’t have to copy.'],
-  ['➕','Respond and add one','Every attempt counts. Say it back and add one word: “dog” → “dog says woof”. Even a “wrong” button is a chance to talk.']];
+// least help first: four steps of rising help, then the same response to every answer
+const AG_STEPS=g=>[
+  ['Wait','Look at your child with an expectant face and count slowly to ten. Gaze and switch users often need 20 to 30 seconds.'],
+  ['Wonder aloud',`“${g.wonder}” A comment invites an answer. A question like “Find it” turns play into a test.`],
+  ['Point to the area','Gesture towards the part of the board where the word lives. Leave the pressing to your child.'],
+  ['Model it',`Say it while you tap it: “${g.model[0]}”. Then carry on playing. Your child doesn’t have to copy you.`]];
+const KIND_CLS={Song:'k1',Game:'k2',Temptation:'k3',Choice:'k3',Request:'k4',Routine:'k4',Book:'k1',Tip:'k2'};
 const ACT_GUIDE={
- sounds:{aim:'Comment and join two or three words: animal + says + sound.',targets:['says','What is it?','my turn','again'],model:['cow says moo','What is it?','my turn','again'],ideas:[
+ sounds:{wonder:'Hmm… I wonder what the horse says.',recast:['dog', 'dog says woof'],kinds:['Song', 'Game', 'Temptation', 'Temptation'],aim:'Comment and join two or three words: animal + says + sound.',targets:['says','What is it?','my turn','again'],model:['cow says moo','What is it?','my turn','again'],ideas:[
   ['🎵','Old MacDonald','Sing, and stop just before the sound (“and on that farm he had a … ”). Look, wait, and let your child fill the gap. Model it if needed and keep singing.'],
   ['👜','Mystery bag','Hide toy animals or pictures in a bag or pillowcase. Shake it, model “What is it?”, wait, then pull one out together: “It’s a … horse! Horse says neigh.”'],
   ['🙃','Silly mistakes','Make the cow say “woof”. Look surprised and wait. Children love fixing the adult. Model “cow says moo” if they need help.'],
   ['🔁','Again and my turn','Make one sound loud and funny, then stop. Wait for “again”. Take turns pulling animals: model “my turn”, then pass it back.']]},
- vroom:{aim:'Request and direct play with go, stop, fast and slow.',targets:['go','stop','fast','slow'],model:['car goes vroom','go!','stop','fast'],ideas:[
+ vroom:{wonder:'Hmm… I wonder where the car is going.',recast:['car', 'car goes fast'],kinds:['Temptation', 'Temptation', 'Song', 'Choice'],aim:'Request and direct play with go, stop, fast and slow.',targets:['go','stop','fast','slow'],model:['car goes vroom','go!','stop','fast'],ideas:[
   ['🏁','Ready, steady … ','Line up cars on a ramp: “Ready, steady …” then stop and wait for GO. The pause is the temptation.'],
   ['🚦','Stop and go','Push a car across the table and suddenly stop halfway. Wait. Model “go” and off it goes.'],
   ['🎵','Wheels on the bus','Sing and pause before “beep beep” or “swish swish”. Swap verses for the vehicles on the board.'],
   ['🐢','Fast or slow?','Let your child choose how the car goes. Model “fast” and race it, then “slow” and creep it. Act out exactly what they choose, even if it was by accident.']]},
- colours:{aim:'Describe and request using colour words in short sentences.',targets:['I see','I like','I want','What colour?'],model:['I see red','I want blue','What colour?'],ideas:[
+ colours:{wonder:'Ooh, I see something… I wonder what colour it is.',recast:['red', 'I want red'],kinds:['Request', 'Game', 'Game', 'Temptation'],aim:'Describe and request using colour words in short sentences.',targets:['I see','I like','I want','What colour?'],model:['I see red','I want blue','What colour?'],ideas:[
   ['🖍️','Colouring with a helper','Keep the crayons. Your child asks “I want red” to get one. Give exactly the colour they chose and talk about it.'],
   ['👀','I spy','Walk around the house or garden. Model “I see green … a green leaf!” Then wait for your child to spot something.'],
   ['🧱','Sort it','Sort blocks, pegs or socks into colour piles. Model “red” as each one goes on its pile.'],
   ['🙃','Wrong colour','Ask what colour they want, then hand over a different one. Wait. Model “not”, “I want blue” if needed. Use this sparingly and keep it playful.']]},
- feel:{aim:'Name feelings and give a reason with because.',targets:['I','feel','because','not'],model:['I feel happy','I feel tired because …','you look sad'],ideas:[
+ feel:{wonder:'Hmm… I wonder how you feel today.',recast:['sad', 'you feel sad'],kinds:['Game', 'Book', 'Routine', 'Tip'],aim:'Name feelings and give a reason with because.',targets:['I','feel','because','not'],model:['I feel happy','I feel tired because …','you look sad'],ideas:[
   ['🪞','Feelings faces','Make faces in a mirror or on a phone camera. Model “I feel angry!” with a big face and laugh together.'],
   ['📖','Feelings in books','While reading, stop and wonder: “How does he feel?” Model an answer, then accept your child’s answer. There is no wrong feeling.'],
   ['☀️','Daily check-in','Each morning and after school: “I feel … ” Model your own feeling first, honestly, with a reason.'],
   ['💛','Validate, don’t test','Never quiz feelings (“Show me sad”). If your child says angry, believe them and respond: “You feel angry. I can help.”']]},
- doing:{aim:'Describe actions with is or are, and ask “What is it doing?”.',targets:['is','are','What is it doing?','not'],model:['the dog is running','What is it doing?','we are playing'],ideas:[
+ doing:{wonder:'Look! I wonder what the dog is doing.',recast:['run', 'the dog is running'],kinds:['Book', 'Game', 'Routine', 'Temptation'],aim:'Describe actions with is or are, and ask “What is it doing?”.',targets:['is','are','What is it doing?','not'],model:['the dog is running','What is it doing?','we are playing'],ideas:[
   ['📖','Shared reading','On each page model one or two words (“dog … running”), then pause so your child can comment. Read with your child, not to them.'],
   ['🎭','Act it out','You or a teddy do an action (jumping, sleeping, eating). Wait for your child to tell you what is happening.'],
   ['📸','Photos of today','Use photos from their day. Model “I am eating”, “we are playing”.'],
   ['🙃','Is it really?','Point to a sleeping cat: “The cat is flying!” Wait for “not”. Then model “The cat is not flying. The cat is sleeping.”']]},
- touch:{aim:'Follow and give instructions: touch + your/my + body part.',targets:['touch','show me','your','my'],model:['touch your nose','touch my head','show me eyes'],ideas:[
+ touch:{wonder:'Uh-oh, where is teddy’s nose?',recast:['nose', 'touch your nose'],kinds:['Song', 'Game', 'Game', 'Routine'],aim:'Follow and give instructions: touch + your/my + body part.',targets:['touch','show me','your','my'],model:['touch your nose','touch my head','show me eyes'],ideas:[
   ['🎵','Head, shoulders, knees and toes','Sing slowly and stop before a body part. Wait. Model it on the board and touch it together.'],
   ['🧸','Teddy says','Your child gives teddy (or you) instructions: “touch your nose”. Do exactly what they say, even a funny accident.'],
   ['🔄','Swap the boss','Play Simon says, then swap so your child is the boss. Giving instructions is more powerful than following them.'],
@@ -1850,21 +1851,48 @@ function sesLine(s){
   const lv=LV_ORDER.filter(v=>s.lv[v]).map(v=>`${lvName(v).toLowerCase()} ${s.lv[v]}`).join(', ');
   return `${agName(s.id)} · ${new Date(s.t).toLocaleDateString('en-ZA',{day:'numeric',month:'short'})} · ${s.min} min. Child: ${s.words} word${s.words===1?'':'s'}, ${s.tw} target${hits?` (${hits})`:''}. Partner modelled ${s.models}.${lv?' Responses: '+lv+'.':''}`;
 }
+function agTile(k){ const it=getItem(k); if(!it) return ''; return `<span class="ag-tile fk-${it.c}"><b>${esc(word(it))}</b><i aria-hidden="true">${picHTML(it)}</i></span>`; }
+function agChart(list){
+  if(!list.length) return `<div class="ag-empty"><p><b>No sessions yet.</b> Start one when you sit down to play. Khuluma counts your child’s words and every word you model, and you tap how much help each answer needed.</p><p>After a few sessions you’ll see here whether your child needs less help over time.</p></div>`;
+  const max=Math.max(1,...list.map(s=>s.lv.reduce((a,b)=>a+b,0)));
+  const bars=list.map(s=>{ const tot=s.lv.reduce((a,b)=>a+b,0);
+    const seg=LV_ORDER.map(v=>s.lv[v]?`<i class="lv${v}" style="flex:${s.lv[v]}" title="${esc(lvName(v))}: ${s.lv[v]}"></i>`:'').join('');
+    return `<div class="ag-bar"><span class="ag-col" style="height:${Math.max(6,Math.round(tot/max*100))}%">${seg||'<i class="lvnone" style="flex:1"></i>'}</span><small>${new Date(s.t).toLocaleDateString('en-ZA',{day:'numeric',month:'short'})}</small><small class="w">${s.words} words</small></div>`; }).join('');
+  return `<div class="ag-chart" role="img" aria-label="Answers by amount of help in the last ${list.length} sessions">${bars}</div>
+    <div class="ag-key">${LV_ORDER.map(v=>`<span><i class="lv${v}"></i>${esc(lvName(v))}</span>`).join('')}</div>
+`;
+}
 function openGuide(id,summary){
   const g=ACT_GUIDE[id]; if(!g) return; agId=id; stopScan(); startDwell(null);
-  const mine=sessions.filter(s=>s.id===id).slice(-6).reverse();
-  $('#agTitle').textContent=`${(ACTIVITIES.find(x=>x.id===id)||{}).e||''} ${agName(id)}`;
-  $('#agStart').textContent=SES?'■ End session':'▶ Start session';
-  $('#agBody').innerHTML=`${summary?`<div class="card ag-sum"><b>Session saved</b><p>${esc(sesLine(summary))}</p><div class="btns"><button class="btn" id="agCopy">Copy summary</button></div></div>`:''}
-    <p class="ag-aim"><b>Aim:</b> ${esc(g.aim)}</p>
-    <h3>Target words</h3><p class="note-text">Model these again and again during the activity. They light up with a gold ring while a session runs.</p>
-    <div class="ag-chips">${g.targets.map(w=>`<span>${esc(w)}</span>`).join('')}</div>
-    <p class="note-text">Try modelling: ${g.model.map(m=>`“${esc(m)}”`).join(' · ')}</p>
-    <h3>Least help first</h3><ol class="ag-ladder">${AG_LADDER.map(([e,t,d])=>`<li><span aria-hidden="true">${e}</span><div><b>${esc(t)}</b><small>${esc(d)}</small></div></li>`).join('')}</ol>
-    <h3>Games, songs and temptations</h3><div class="ag-ideas">${g.ideas.map(([e,t,d])=>`<div class="card"><b>${e} ${esc(t)}</b><p>${esc(d)}</p></div>`).join('')}</div>
-    <h3>Sessions on this device</h3>${mine.length?`<ul class="ag-hist">${mine.map(s=>`<li>${esc(sesLine(s))}</li>`).join('')}</ul>`:'<p class="note-text">No sessions yet. Start one: Khuluma counts your child’s words and your modelling, and you tap how much help each answer needed.</p>'}
-    <p class="note-text">Sessions stay on this device and appear in the Insights report, so a speech therapist can see them. Keep it fun: 5–10 minutes is plenty.</p>`;
-  $('#actOv').hidden=false; $('#toast').classList.remove('on');
+  const a=ACTIVITIES.find(x=>x.id===id)||{}, mine=sessions.filter(s=>s.id===id).slice(-8);
+  $('#agStart').textContent=SES?'End session':'Start session';
+  $('#agStart').classList.toggle('on',!!SES);
+  $('#agBody').innerHTML=`
+   <section class="ag-hero">
+     <div class="ag-disc" aria-hidden="true">${a.e||''}</div>
+     <div class="ag-hd"><h1 id="agTitle">${esc(agName(id))}</h1><p class="ag-aim">${esc(g.aim)}</p></div>
+     <div class="ag-words">
+       <h2>Words to model</h2><div class="ag-tiles">${agKeys(id).map(agTile).join('')}</div>
+       <h2>Try saying</h2><div class="ag-say">${g.model.map(m=>`<span>${esc(m)}</span>`).join('')}</div>
+     </div>
+   </section>
+   ${summary?`<section class="ag-done" aria-live="polite"><div><h2>Session saved</h2><p>${esc(sesLine(summary))}</p></div><button class="btn" id="agCopy">Copy summary</button></section>`:''}
+   <section class="ag-sec">
+     <h2>How much help to give</h2>
+     <p class="ag-lede">Start on the lowest step. Climb only when your child needs more help, and start low again next time.</p>
+     <ol class="ag-stairs">${AG_STEPS(g).map(([t,d],i)=>`<li style="--h:${i+1}"><div class="ag-st"><b>${esc(t)}</b><p>${esc(d)}</p></div><span class="ag-step" aria-hidden="true">${i+1}</span></li>`).join('')}</ol>
+     <p class="ag-every"><b>Whatever your child says, it counts.</b> Say it back and add one word: “${esc(g.recast[0])}” becomes “${esc(g.recast[1])}”. A button pressed by accident is still something to talk about.</p>
+   </section>
+   <section class="ag-sec">
+     <h2>Ways to play</h2>
+     <ul class="ag-play">${g.ideas.map(([e,t,d],i)=>`<li><span class="ag-ic" aria-hidden="true">${e}</span><div><em class="${KIND_CLS[g.kinds[i]]||'k2'}">${esc(g.kinds[i]||'Game')}</em><b>${esc(t)}</b><p>${esc(d)}</p></div></li>`).join('')}</ul>
+   </section>
+   <section class="ag-sec">
+     <h2>Your sessions</h2>
+     ${agChart(mine)}
+     <p class="ag-foot">Sessions stay on this device and are listed in the Insights report for your speech therapist. Five to ten minutes of play is plenty.</p>
+   </section>`;
+  $('#actOv').hidden=false; $('#actOv').scrollTop=0; $('#toast').classList.remove('on');
   const c=$('#agCopy'); if(c) c.addEventListener('click',async()=>{ try{ await navigator.clipboard.writeText(sesLine(summary)); toast('Summary copied'); }catch(e){ toast(sesLine(summary)); } });
 }
 function closeGuide(){ $('#actOv').hidden=true; if(settings.mode==='scan') startScan(); }

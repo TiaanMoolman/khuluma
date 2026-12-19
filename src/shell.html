@@ -1067,6 +1067,96 @@ html[data-model="1"] #board{outline:6px solid #8e6ee0;outline-offset:-6px}
 #actOv .ag-ideas{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:8px}#actOv .ag-ideas .card p{margin:4px 0 0;font-size:.9rem;line-height:1.45}
 #actOv .ag-hist{padding-left:18px;font-size:.88rem;line-height:1.5}#actOv .ag-sum{border-left:5px solid #2f8f5b}
 #coachOv .ag-list{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 12px}
+
+/* ===== Activity guide: a therapist's activity card. Bold element = the help staircase ===== */
+#actOv.overlay{padding:0;background:var(--k-ivory);overflow-x:hidden}
+#actOv .ag{min-height:100%;display:flex;flex-direction:column}
+#actOv .ag-top{position:sticky;top:0;z-index:2;border-bottom:1px solid rgba(255,255,255,.08);display:flex;justify-content:space-between;align-items:center;gap:12px;
+  padding:calc(10px + env(safe-area-inset-top,0px)) max(20px,env(safe-area-inset-right,0px)) 10px max(20px,env(safe-area-inset-left,0px));background:var(--k-forest)}
+#actOv .ag-top button{font:700 .95rem var(--f-ws);border:0;border-radius:999px;padding:11px 20px;cursor:pointer}
+#actOv .ag-back{background:transparent;color:#DCE6E0;padding-left:4px!important}
+#actOv .ag-back:hover{color:#fff}
+#actOv .ag-go{background:var(--k-gold);color:var(--k-forest)}
+#actOv .ag-go.on{background:#fff}
+#actOv .ag-go:hover{filter:brightness(1.06)}
+#agBody{width:100%;max-width:1040px;margin:0 auto;padding:0 max(20px,env(safe-area-inset-right,0px)) 56px max(20px,env(safe-area-inset-left,0px));display:flex;flex-direction:column;gap:44px;box-sizing:border-box}
+#actOv h1,#actOv h2{font-family:var(--f-ws);color:var(--k-ink);margin:0;text-wrap:balance}
+#actOv .ag-hero{margin:0;padding:26px 0 40px;
+  background:var(--k-forest);color:#fff;display:grid;grid-template-columns:auto minmax(0,1fr);gap:8px 26px;align-items:center;box-shadow:0 0 0 100vmax var(--k-forest);clip-path:inset(0 -100vmax)}
+#actOv .ag-disc{width:112px;height:112px;border-radius:50%;background:var(--k-ivory);display:grid;place-items:center;font-size:62px;line-height:1;box-shadow:0 0 0 8px rgba(213,188,131,.35)}
+#actOv .ag-hero h1{color:#fff;font-size:clamp(2rem,4.4vw,3rem);font-weight:800;letter-spacing:-.025em;line-height:1.02}
+#actOv .ag-aim{margin:10px 0 0;font-size:1.12rem;line-height:1.45;color:#D7E3DC;max-width:42ch}
+#actOv .ag-words{grid-column:1/-1;display:grid;grid-template-columns:auto minmax(0,1fr);gap:12px 20px;align-items:center;margin-top:22px;padding-top:22px;border-top:1px solid rgba(255,255,255,.14)}
+#actOv .ag-words h2{color:#AFC6BA;font-size:.92rem;font-weight:600}
+#actOv .ag-tiles{display:flex;flex-wrap:wrap;gap:10px}
+#actOv .ag-tile{width:96px;height:96px;border-radius:14px;background:color-mix(in srgb,var(--fk) 26%,#fff);border:3px solid var(--k-gold);display:flex;flex-direction:column;align-items:center;justify-content:space-between;padding:7px 4px 6px;box-sizing:border-box;color:#1d2622}
+#actOv .ag-tile b{font:800 .86rem/1.1 var(--f-ws);text-align:center}
+#actOv .ag-tile i{font-style:normal;font-size:38px;line-height:1}#actOv .ag-tile img{width:44px;height:44px;object-fit:contain}
+#actOv .ag-say{display:flex;flex-wrap:wrap;gap:8px}
+#actOv .ag-say span{background:#fff;color:var(--k-ink);font-weight:700;padding:8px 14px;border-radius:16px 16px 16px 4px}
+#actOv .ag-done{display:flex;gap:16px;align-items:center;justify-content:space-between;flex-wrap:wrap;padding:18px 20px;border-radius:16px;background:#fff;border-left:6px solid var(--k-gold);margin-top:-14px}
+#actOv .ag-done h2{font-size:1.1rem}#actOv .ag-done p{margin:4px 0 0;color:var(--k-muted);line-height:1.5;max-width:70ch}
+#actOv .ag-sec>h2{font-size:1.55rem;font-weight:800;letter-spacing:-.015em}
+#actOv .ag-lede{margin:6px 0 22px;color:var(--k-muted);font-size:1.02rem;max-width:60ch;line-height:1.5}
+#actOv .ag-stairs{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:0;align-items:end}
+#actOv .ag-stairs li{display:flex;flex-direction:column;justify-content:flex-end;min-width:0}
+#actOv .ag-st{padding:0 14px 14px 2px}
+#actOv .ag-st b{display:block;font-size:1.08rem;font-weight:800;color:var(--k-ink)}
+#actOv .ag-st p{margin:5px 0 0;font-size:.9rem;line-height:1.45;color:var(--k-muted)}
+#actOv .ag-step{display:flex;align-items:flex-start;padding:12px 14px;font:800 1.6rem var(--f-ws);height:calc(var(--h) * 34px + 22px);box-sizing:border-box;
+  background:#CFE3D7;color:var(--k-forest);border-radius:0}
+#actOv .ag-stairs li:nth-child(2) .ag-step{background:#9DC4AF}#actOv .ag-stairs li:nth-child(3) .ag-step{background:#4F8A72}#actOv .ag-stairs li:nth-child(4) .ag-step{background:#1F4D42}
+#actOv .ag-stairs li:first-child .ag-step{border-radius:14px 0 0 14px}
+#actOv .ag-stairs li:last-child .ag-step{border-radius:0 14px 14px 0}
+#actOv .ag-stairs li:nth-child(n+3) .ag-step{color:#fff}
+#actOv .ag-every{margin:18px 0 0;padding:16px 18px;border-radius:14px;background:#fff;line-height:1.5;border:2px dashed var(--k-gold)}
+#actOv .ag-play{list-style:none;margin:16px 0 0;padding:0;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:4px 34px}
+#actOv .ag-play li{display:flex;gap:16px;padding:18px 0;border-top:1px solid var(--k-line)}
+#actOv .ag-ic{flex:none;width:52px;height:52px;border-radius:14px;background:#fff;display:grid;place-items:center;font-size:28px}
+#actOv .ag-play em{font-style:normal;font-size:.78rem;font-weight:700;padding:2px 9px;border-radius:99px;display:inline-block;margin-bottom:4px}
+#actOv .k1{background:#F4EAD0;color:#6B5414}#actOv .k2{background:#DCE8E1;color:#1F4D42}#actOv .k3{background:#F6DCE6;color:#8A2D52}#actOv .k4{background:#DDE6F4;color:#274C80}
+#actOv .ag-play b{display:block;font-size:1.05rem;font-weight:800}
+#actOv .ag-play p{margin:4px 0 0;font-size:.93rem;line-height:1.5;color:var(--k-muted);max-width:52ch}
+#actOv .ag-chart{display:flex;align-items:flex-end;gap:10px;height:220px;margin-top:18px;padding-bottom:4px;border-bottom:2px solid var(--k-ink);overflow-x:auto}
+#actOv .ag-bar{display:flex;flex-direction:column;align-items:center;justify-content:flex-end;height:100%;flex:0 0 72px;gap:4px;padding-bottom:36px;position:relative}
+#actOv .ag-col{display:flex;flex-direction:column-reverse;width:54px;border-radius:8px 8px 0 0;overflow:hidden}
+#actOv .ag-col i{display:block;min-height:4px}
+#actOv .ag-bar small{position:absolute;bottom:18px;font-size:.78rem;color:var(--k-ink);font-weight:700;white-space:nowrap}
+#actOv .ag-bar small.w{bottom:2px;font-weight:500;color:var(--k-muted)}
+#actOv i.lv4{background:var(--k-gold)}#actOv i.lv3{background:#9DC0AE}#actOv i.lv2{background:#5E937C}#actOv i.lv1{background:var(--k-forest)}#actOv i.lv0{background:#C9CFCB}#actOv i.lvnone{background:#E4E8E5}
+#actOv .ag-key{display:flex;flex-wrap:wrap;gap:6px 18px;margin-top:12px;font-size:.86rem;color:var(--k-muted)}
+#actOv .ag-key span{display:flex;align-items:center;gap:6px}#actOv .ag-key i{width:12px;height:12px;border-radius:3px;display:inline-block}
+#actOv .ag-hist{margin:14px 0 0;padding-left:18px;color:var(--k-muted);font-size:.9rem;line-height:1.55}
+#actOv .ag-empty{margin-top:14px;padding:22px;border-radius:16px;background:#fff;max-width:62ch;line-height:1.55}
+#actOv .ag-empty p{margin:0}#actOv .ag-empty p+p{margin-top:8px;color:var(--k-muted)}
+#actOv .ag-foot{margin:18px 0 0;font-size:.88rem;color:var(--k-muted)}
+@media (max-width:720px){
+  #actOv .ag-hero{grid-template-columns:1fr}
+  #actOv .ag-disc{width:84px;height:84px;font-size:46px}
+  #actOv .ag-words{grid-template-columns:1fr}
+  #actOv .ag-tiles{gap:8px}#actOv .ag-tile{width:calc((100% - 24px)/4);height:auto;aspect-ratio:1;max-width:96px}#actOv .ag-tile i{font-size:30px}
+  #actOv .ag-stairs{grid-template-columns:1fr;gap:8px}
+  #actOv .ag-stairs li{flex-direction:row-reverse;align-items:stretch;justify-content:flex-end}
+  #actOv .ag-step{height:auto;width:calc(var(--h) * 14px + 34px);flex:none;border-radius:12px!important;justify-content:center;align-items:center;font-size:1.2rem}
+  #actOv .ag-st{padding:6px 0 6px 14px}
+  #actOv .ag-play{grid-template-columns:1fr}
+}
+@media (prefers-reduced-motion:no-preference){ #actOv .ag-done{animation:agIn .35s ease-out} @keyframes agIn{from{opacity:0;transform:translateY(-6px)}} }
+/* session bar uses the same help colours as the staircase */
+#sesBar .lv4{background:#D5BC83;color:#173E35}#sesBar .lv3{background:#9DC0AE;color:#173E35}#sesBar .lv2{background:#5E937C}#sesBar .lv1{background:#2c6656}#sesBar .lv0{background:transparent;box-shadow:inset 0 0 0 1.5px rgba(255,255,255,.4)}
+#sesBar{background:#173E35}
+/* ===== Settings polish: no template tells ===== */
+.ws-grp{text-transform:none;letter-spacing:0;font-size:.82rem;font-weight:600;color:#9DB6AA}
+.ws .ladder .grp>span,#settings .ladder .grp>span{text-transform:none;letter-spacing:0;font-size:.85rem;font-weight:600;color:var(--k-muted)}
+.lprev span[class^="fk-"]{background:color-mix(in srgb,var(--fk) 24%,#fff);border-color:color-mix(in srgb,var(--fk) 60%,#fff);font-size:1.05rem;padding:9px 4px}
+#settings .ws-main .card{border:0;border-radius:20px;box-shadow:0 1px 0 rgba(23,62,53,.06)}
+#settings .ws-main .card h2{font-size:1.2rem;font-weight:800;letter-spacing:-.01em;margin-bottom:6px}
+#settings .lad[aria-checked="true"]{box-shadow:0 0 0 3px var(--k-gold)}
+
+@media (min-width:900px){ .ws-main{margin:0;max-width:1040px;padding-left:48px} }
+.ws-top{border-bottom:0;padding-bottom:4px}
+.ws-top h1{font-size:clamp(1.9rem,3vw,2.4rem);letter-spacing:-.03em;line-height:1.05}
+.ws-crumb{color:var(--k-sage)}
 </style>
 
 <div id="planBar" hidden role="status"></div>
@@ -1485,9 +1575,9 @@ html[data-model="1"] #board{outline:6px solid #8e6ee0;outline-offset:-6px}
   </div>
 </section>
 
-<section id="actOv" class="overlay" hidden aria-label="Activity guide">
-  <div class="sheet">
-    <header><h1 id="agTitle">Activity guide</h1><div class="btns"><button class="btn primary" id="agStart">▶ Start session</button><button class="btn" id="agClose">Close</button></div></header>
+<section id="actOv" class="overlay ws" hidden aria-labelledby="agTitle">
+  <div class="ag">
+    <header class="ag-top"><button id="agClose" class="ag-back">← Back to the board</button><button id="agStart" class="ag-go">Start session</button></header>
     <div id="agBody"></div>
   </div>
 </section>

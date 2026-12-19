@@ -225,7 +225,7 @@ async def main():
         st=await pg.evaluate("JSON.parse(localStorage.getItem('khuluma.sessions')||'[]')")
         ok=len(st)==1 and st[0]['words']==3 and st[0]['tw']==1 and st[0]['models']==1 and st[0]['lv'][4]==1
         check('session: words, targets, modelling and answers are saved',ok,str(st))
-        check('session: summary shown after ending',await pg.locator('#actOv .ag-sum').is_visible())
+        check('session: summary shown after ending',await pg.locator('#actOv .ag-done').is_visible())
         rep=await pg.evaluate("document.querySelector('#gearNav')&&1") 
         check('no script errors (sessions)',not errs,'; '.join(errs)); await ctx.close()
         # 6. offline: the app opens with no internet after one visit
