@@ -1162,30 +1162,45 @@ function langStats(k){ const m=(log.month||{})[k]||{msgs:0,words:0,multi:0,max:0
 const KIND_N={v:'actions (verbs)',n:'things (nouns)',d:'describing words',p:'people words',q:'questions',s:'social words and phrases',w:'little words',x:'self-advocacy',t:'time words'};
 function prevMonth(){ const d=new Date(); d.setDate(1); d.setMonth(d.getMonth()-1); return monthKey(d.getTime()); }
 function renderLangGrowth(){ const box=$('#langGrowth'); if(!box) return; const now=langStats(monthKey()), was=langStats(prevMonth());
-  const arrow=(a,b,dec)=>b?(a>b?` <small class="up">▲ ${dec?(a-b).toFixed(1):a-b}</small>`:a<b?` <small class="down">▼ ${dec?(b-a).toFixed(1):b-a}</small>`:''):'';
-  const cell=(v,l,p,dec)=>`<div class="stat"><b>${dec?v.toFixed(1):v}${arrow(v,p,dec)}</b><span>${l}</span></div>`;
-  const month=new Date().toLocaleDateString('en-ZA',{month:'long'});
-  box.innerHTML=`<div class="stats">${cell(now.ndw,'different words used',was.ndw)}${cell(now.msgs,'messages spoken',was.msgs)}${cell(now.mlu,'words per message (average)',was.mlu,true)}${cell(now.comb,'% messages with 2+ words',was.comb)}${cell(now.max,'longest message (words)',was.max)}${cell(now.fresh.length,'new words this month',was.fresh.length)}</div>
-    <p class="note-text" style="margin:10px 0 4px"><b>${esc(month)}</b>, compared with last month (▲▼). New words: ${now.fresh.length?now.fresh.slice(0,25).map(k=>esc(keyLabel(k))).join(', '):'none yet this month'}.</p>
-    ${Object.keys(now.kinds).length?`<p class="note-text" style="margin:0">Kinds of words: ${Object.entries(now.kinds).sort((a,b)=>b[1]-a[1]).map(([c,n])=>`${n} ${KIND_N[c]||c}`).join(' · ')}.</p>`:''}
-    <p class="note-text" style="margin:8px 0 0">These numbers show how the child uses the board, not everything they can communicate. Use them alongside observations in Goals.</p>`; }
+  const d=new Date(), month=d.toLocaleDateString('en-ZA',{month:'long'}), last=new Date(d.getFullYear(),d.getMonth()-1,1).toLocaleDateString('en-ZA',{month:'long'});
+  const row=(l,a,b,dec,unit='')=>{ const f=v=>(dec?v.toFixed(1):v)+unit, diff=a-b; const ch=!b&&!a?'':diff>0?`<span class="up">up ${dec?diff.toFixed(1):diff}</span>`:diff<0?`<span class="down">down ${dec?(-diff).toFixed(1):-diff}</span>`:'<span class="same">same</span>';
+    return `<tr><th scope="row">${l}</th><td>${f(b)}</td><td><b>${f(a)}</b></td><td>${ch}</td></tr>`; };
+  const kinds=Object.entries(now.kinds).sort((a,b)=>b[1]-a[1]), kt=kinds.reduce((a,[,n])=>a+n,0);
+  box.innerHTML=`<div class="lg-wrap"><table class="lg"><thead><tr><th></th><td>${esc(last)}</td><td>${esc(month)}</td><td></td></tr></thead><tbody>
+    ${row('Different words',now.ndw,was.ndw)}${row('Messages spoken',now.msgs,was.msgs)}${row('Words per message',now.mlu,was.mlu,true)}${row('Messages with 2 or more words',now.comb,was.comb,false,'%')}${row('Longest message, in words',now.max,was.max)}${row('New words',now.fresh.length,was.fresh.length)}</tbody></table></div>
+    ${now.fresh.length?`<h3 class="lg-h">New words in ${esc(month)}</h3><div class="lg-new">${now.fresh.slice(0,30).map(k=>{ const it=getItem(k)||{c:'w',e:''}; return `<span class="fk-${it.c}"><i aria-hidden="true">${esc(it.e||'')}</i>${esc(keyLabel(k))}</span>`; }).join('')}</div>`:''}
+    ${kt?`<h3 class="lg-h">Kinds of words</h3><div class="lg-kinds" role="img" aria-label="${kinds.map(([c,n])=>`${n} ${KIND_N[c]||c}`).join(', ')}">${kinds.map(([c,n])=>`<i class="fk-${c}" style="flex:${n}" title="${n} ${esc(KIND_N[c]||c)}"></i>`).join('')}</div>
+      <div class="lg-key">${kinds.map(([c,n])=>`<span><i class="fk-${c}"></i>${n} ${esc(KIND_N[c]||c)}</span>`).join('')}</div>`:''}
+    <p class="bm-note">These numbers show how the child uses the board, not everything they can communicate. Read them alongside your observations in Goals.</p>`; }
 function langReport(){ const n=langStats(monthKey()), p=langStats(prevMonth());
   return [`Language this month (last month): different words ${n.ndw} (${p.ndw}); messages ${n.msgs} (${p.msgs}); words per message ${n.mlu.toFixed(1)} (${p.mlu.toFixed(1)}); messages with 2+ words ${n.comb}% (${p.comb}%); longest message ${n.max} (${p.max}) words; new words ${n.fresh.length}${n.fresh.length?': '+n.fresh.slice(0,25).map(keyLabel).join(', '):''}`]; }
+// where on the core board choices come from: helps check reach, positioning and gaze calibration
+function renderBoardMap(){
+  const box=$('#boardMap'); if(!box) return; const B=boardKeys(), c=B.c, keys=B.keys.filter((k,i)=>B.shown[i]);
+  const cols=Math.min(c,dims()[0]); const n=keys.map(k=>log.sel[k]||0), max=Math.max(1,...n), tot=n.reduce((a,b)=>a+b,0);
+  const third=[0,0,0]; keys.forEach((k,i)=>{ const col=i%cols; third[Math.min(2,Math.floor(col/cols*3))]+=n[i]; });
+  const pct=v=>tot?Math.round(v/tot*100):0, unused=n.filter(v=>!v).length;
+  box.innerHTML=`<div class="bm-grid" style="grid-template-columns:repeat(${cols},minmax(0,1fr))">${keys.map((k,i)=>{ const it=getItem(k); if(!it) return '<span></span>';
+      const h=n[i]/max; return `<span class="bm-c fk-${it.c}${n[i]?'':' zero'}" style="--u:${(h*100).toFixed(0)}%" title="${esc(word(it))}: ${n[i]}"><i aria-hidden="true">${esc(it.e||'')}</i><b>${esc(word(it))}</b>${n[i]?`<em>${n[i]}</em>`:''}</span>`; }).join('')}</div>
+    ${tot?`<div class="bm-sides" aria-label="Choices by side of the board">${['Left','Middle','Right'].map((l,i)=>`<div style="flex:${Math.max(pct(third[i]),6)}"><b>${pct(third[i])}%</b><span>${l}</span></div>`).join('')}</div>
+    <p class="bm-note">${unused} of ${keys.length} buttons have not been used yet. ${Math.max(...third.map(pct))>=60?'Most choices come from one side. If the child uses eye gaze or has a visual field difficulty, check the iPad position and recalibrate, or ask the therapist whether the board layout suits them.':'Choices come from across the board.'}</p>`
+    :'<p class="bm-note">As the child uses the Core words page, the buttons they choose fill in here. Darker means used more often. Buttons that stay empty may be hard to reach or not known yet.</p>'}`;
+}
 function renderInsights(){
   const days=Object.keys(log.days).length, tot=Object.values(log.sel).reduce((a,b)=>a+b,0), acc=tot?Math.round(log.undo/tot*100):0;
-  $('#statGrid').innerHTML=[[log.selections,'selections'],[log.spoken,'messages spoken'],[days,'days used'],[log.pain.length,'pain reports'],[acc+'%','deleted within 3 s']]
-    .map(([v,l])=>`<div class="stat"><b>${v}</b><span>${l}</span></div>`).join('');
+  $('#statGrid').innerHTML=`<p class="ins-sum"><b>${log.selections}</b> choices and <b>${log.spoken}</b> spoken messages over <b>${days}</b> day${days===1?'':'s'}. <b>${acc}%</b> of words were deleted within 3 seconds${log.pain.length?`, and there ${log.pain.length===1?'is':'are'} <b>${log.pain.length}</b> pain report${log.pain.length===1?'':'s'}`:''}.</p>`;
   $('#accNote').textContent= acc>=20&&tot>=20 ? 'Many words are deleted straight after being chosen. Try a longer dwell time or a smaller grid.' :
-    `Tracking since ${new Date(log.since).toLocaleDateString('en-ZA',{day:'numeric',month:'long',year:'numeric'})}.`;
+    `Counting since ${new Date(log.since).toLocaleDateString('en-ZA',{day:'numeric',month:'long',year:'numeric'})}.`;
   const top=Object.entries(log.sel).sort((a,b)=>b[1]-a[1]).slice(0,10);
-  $('#topWords').innerHTML= top.length ? `<div class="bars">${top.map(([k,n])=>`<div class="bar"><span>${esc(keyLabel(k))}</span><i style="width:${Math.max(4,n/top[0][1]*100)}%"></i><em>${n}</em></div>`).join('')}</div>` :
+  $('#topWords').innerHTML= top.length ? `<ol class="tw">${top.map(([k,n])=>{ const it=getItem(k)||{c:'w',e:''}; return `<li class="fk-${it.c}"><span class="tw-e" aria-hidden="true">${esc(it.e||'')}</span><b>${esc(keyLabel(k))}</b><i style="width:${Math.max(4,n/top[0][1]*100)}%"></i><em>${n}</em></li>`; }).join('')}</ol>` :
     '<div class="empty-state">Words the child chooses will appear here, most used first.</div>';
-  $('#recent').innerHTML= log.recent.length ? `<table class="diary"><tbody>${log.recent.slice(0,15).map(r=>`<tr><td style="width:120px">${fmtDate(r.t)}</td><td>${esc(r.s)}</td></tr>`).join('')}</tbody></table>` :
+  $('#recent').innerHTML= log.recent.length ? `<ul class="rs">${log.recent.slice(0,12).map(r=>`<li><span class="rs-b">${esc(r.s)}</span><time>${fmtDate(r.t)}</time></li>`).join('')}</ul>` :
     '<div class="empty-state">Each message the child speaks is listed here, showing how sentence length grows over time.</div>';
   $('#diary').innerHTML= log.pain.length ? `<table class="diary"><thead><tr><th>When</th><th>Where</th><th>How much</th></tr></thead><tbody>${log.pain.slice(0,30).map(p=>
     `<tr><td>${fmtDate(p.t)}</td><td>${esc(painLabel(p))}</td><td><span class="dot" style="background:var(${LEVELS[p.level].col})"></span>${esc(LEVELS[p.level].lbl[0])}</td></tr>`).join('')}</tbody></table>` :
     '<div class="empty-state">When the child uses “Where it hurts”, each report is listed here with the date, body area and pain level.</div>';
-  $('#reportText').value=reportText(); renderLangGrowth();
+  const sb=$('#sesInsights'); if(sb) sb.innerHTML=agChart(sessions.slice(-10),true)+(sessions.length?'<p class="bm-note">Each bar is one speech activity session. More gold over time means the child needs less help.</p>':'');
+  $('#reportText').value=reportText(); renderLangGrowth(); renderBoardMap();
 }
 function reportText(){
   const words=log.recent.map(r=>r.s.split(/\s+/).length), mlu=words.length?(words.reduce((a,b)=>a+b,0)/words.length).toFixed(1):'–';
@@ -1735,9 +1750,10 @@ const COACH=[
 const COACH_ALL=COACH.flatMap(([c,,,tips])=>tips.map(t=>({c,t})));
 let coachCat='start', coachI=0;
 function tipHTML(t){ const [e,title,why,dO,tRy,avoid]=t;
-  return `<div class="ct-e">${e}</div><h2>${esc(title)}</h2><p class="ct-why">${esc(why)}</p><div class="ct-box ct-do"><b>Do</b>${esc(dO)}</div><div class="ct-box ct-try"><b>Try today</b>${esc(tRy)}</div><div class="ct-box ct-no"><b>Avoid</b>${esc(avoid)}</div>`; }
+  return `<header class="cx-th"><span class="cx-te" aria-hidden="true">${e}</span><h2>${esc(title)}</h2></header><p class="cx-why">${esc(why)}</p>
+  <dl class="cx-dl"><div class="do"><dt>Do</dt><dd>${esc(dO)}</dd></div><div class="try"><dt>Try today</dt><dd>${esc(tRy)}</dd></div><div class="no"><dt>Avoid</dt><dd>${esc(avoid)}</dd></div></dl>`; }
 function renderCoach(){
-  $('#coachCats').innerHTML=COACH.map(([id,e,n])=>`<button class="pchip" role="tab" data-cc="${id}" aria-selected="${id===coachCat}">${e} ${esc(n)}</button>`).join('');
+  $('#coachCats').innerHTML=COACH.map(([id,e,n,tp])=>`<button class="cx-cat" role="tab" data-cc="${id}" aria-selected="${id===coachCat}"><span aria-hidden="true">${e}</span><b>${esc(n)}</b><small>${tp.length} tips</small></button>`).join('');
   const tips=COACH.find(c=>c[0]===coachCat)[3]; coachI=(coachI+tips.length)%tips.length;
   $('#coachTip').innerHTML=tipHTML(tips[coachI]); $('#coachPos').textContent=`${coachI+1} of ${tips.length}`;
 }
@@ -1852,12 +1868,12 @@ function sesLine(s){
   return `${agName(s.id)} · ${new Date(s.t).toLocaleDateString('en-ZA',{day:'numeric',month:'short'})} · ${s.min} min. Child: ${s.words} word${s.words===1?'':'s'}, ${s.tw} target${hits?` (${hits})`:''}. Partner modelled ${s.models}.${lv?' Responses: '+lv+'.':''}`;
 }
 function agTile(k){ const it=getItem(k); if(!it) return ''; return `<span class="ag-tile fk-${it.c}"><b>${esc(word(it))}</b><i aria-hidden="true">${picHTML(it)}</i></span>`; }
-function agChart(list){
-  if(!list.length) return `<div class="ag-empty"><p><b>No sessions yet.</b> Start one when you sit down to play. Khuluma counts your child’s words and every word you model, and you tap how much help each answer needed.</p><p>After a few sessions you’ll see here whether your child needs less help over time.</p></div>`;
+function agChart(list,showAct){
+  if(!list.length) return showAct?'<div class="empty-state">Speech activity sessions appear here. Open an activity in the Library, hold 🎓 and start a session.</div>':`<div class="ag-empty"><p><b>No sessions yet.</b> Start one when you sit down to play. Khuluma counts your child’s words and every word you model, and you tap how much help each answer needed.</p><p>After a few sessions you’ll see here whether your child needs less help over time.</p></div>`;
   const max=Math.max(1,...list.map(s=>s.lv.reduce((a,b)=>a+b,0)));
   const bars=list.map(s=>{ const tot=s.lv.reduce((a,b)=>a+b,0);
     const seg=LV_ORDER.map(v=>s.lv[v]?`<i class="lv${v}" style="flex:${s.lv[v]}" title="${esc(lvName(v))}: ${s.lv[v]}"></i>`:'').join('');
-    return `<div class="ag-bar"><span class="ag-col" style="height:${Math.max(6,Math.round(tot/max*100))}%">${seg||'<i class="lvnone" style="flex:1"></i>'}</span><small>${new Date(s.t).toLocaleDateString('en-ZA',{day:'numeric',month:'short'})}</small><small class="w">${s.words} words</small></div>`; }).join('');
+    return `<div class="ag-bar">${showAct?`<span class="ag-act" aria-hidden="true">${(ACTIVITIES.find(x=>x.id===s.id)||{}).e||''}</span>`:''}<span class="ag-col" style="height:${Math.max(6,Math.round(tot/max*100))}%">${seg||'<i class="lvnone" style="flex:1"></i>'}</span><small>${new Date(s.t).toLocaleDateString('en-ZA',{day:'numeric',month:'short'})}</small><small class="w">${s.words} words</small></div>`; }).join('');
   return `<div class="ag-chart" role="img" aria-label="Answers by amount of help in the last ${list.length} sessions">${bars}</div>
     <div class="ag-key">${LV_ORDER.map(v=>`<span><i class="lv${v}"></i>${esc(lvName(v))}</span>`).join('')}</div>
 `;
@@ -1930,7 +1946,7 @@ $('#sesBar').addEventListener('click',e=>{
 });
 $('#agClose').addEventListener('click',closeGuide);
 $('#agStart').addEventListener('click',()=>{ if(SES) endSession(); else startSession(agId); });
-function renderAgList(){ const el=$('#agList'); if(el) el.innerHTML=ACTIVITIES.map(a=>`<button class="btn" data-ag="${a.id}">${a.e} ${esc(agName(a.id))}</button>`).join(''); }
+function renderAgList(){ const el=$('#agList'); if(el) el.innerHTML=ACTIVITIES.map(a=>`<button class="cx-act" data-ag="${a.id}"><span aria-hidden="true">${a.e}</span><b>${esc(agName(a.id))}</b><small>${esc((ACT_GUIDE[a.id]||{}).aim||'')}</small></button>`).join(''); }
 $('#agList').addEventListener('click',e=>{ const b=e.target.closest('[data-ag]'); if(!b) return; $('#coachOv').hidden=true; openGuide(b.dataset.ag); });
 renderAgList();
 function sessionReport(){ if(!sessions.length) return []; return ['','Speech activity sessions (latest first):',...sessions.slice(-10).reverse().map(s=>'  '+sesLine(s))]; }

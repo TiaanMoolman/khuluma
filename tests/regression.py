@@ -169,8 +169,9 @@ async def main():
         for k in ['core:i','core:want','core:more']: await pg.locator(f'#grid [data-id="{k}"]').first.click()
         await pg.locator('#msgbar .ctl.speak').click(); await pg.wait_for_timeout(200)
         await pg.evaluate("window.__khulumaApp.openSettings('insights')"); await pg.wait_for_timeout(300)
-        g=await pg.locator('#langGrowth .stat b').all_inner_texts()
+        g=await pg.locator('#langGrowth .lg tbody td b').all_inner_texts()
         check('language growth counts different words and words per message',g[0].startswith('3') and g[2].startswith('3.0'),str(g))
+        check('board map shows used buttons',await pg.locator('#boardMap .bm-c:not(.zero)').count()==3)
         check('no script errors (My day, growth)',not errs,'; '.join(errs)); await ctx.close()
         # 21. bigger vocabulary, teen look, approved review words applied
         ctx,pg,errs=await page(b,{'mode':'touch','layout':'core','teen':True})

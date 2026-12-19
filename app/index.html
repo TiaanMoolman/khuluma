@@ -1125,15 +1125,6 @@ html[data-model="1"] #board{outline:6px solid #8e6ee0;outline-offset:-6px}
 #actOv .k1{background:#F4EAD0;color:#6B5414}#actOv .k2{background:#DCE8E1;color:#1F4D42}#actOv .k3{background:#F6DCE6;color:#8A2D52}#actOv .k4{background:#DDE6F4;color:#274C80}
 #actOv .ag-play b{display:block;font-size:1.05rem;font-weight:800}
 #actOv .ag-play p{margin:4px 0 0;font-size:.93rem;line-height:1.5;color:var(--k-muted);max-width:52ch}
-#actOv .ag-chart{display:flex;align-items:flex-end;gap:10px;height:220px;margin-top:18px;padding-bottom:4px;border-bottom:2px solid var(--k-ink);overflow-x:auto}
-#actOv .ag-bar{display:flex;flex-direction:column;align-items:center;justify-content:flex-end;height:100%;flex:0 0 72px;gap:4px;padding-bottom:36px;position:relative}
-#actOv .ag-col{display:flex;flex-direction:column-reverse;width:54px;border-radius:8px 8px 0 0;overflow:hidden}
-#actOv .ag-col i{display:block;min-height:4px}
-#actOv .ag-bar small{position:absolute;bottom:18px;font-size:.78rem;color:var(--k-ink);font-weight:700;white-space:nowrap}
-#actOv .ag-bar small.w{bottom:2px;font-weight:500;color:var(--k-muted)}
-#actOv i.lv4{background:var(--k-gold)}#actOv i.lv3{background:#9DC0AE}#actOv i.lv2{background:#5E937C}#actOv i.lv1{background:var(--k-forest)}#actOv i.lv0{background:#C9CFCB}#actOv i.lvnone{background:#E4E8E5}
-#actOv .ag-key{display:flex;flex-wrap:wrap;gap:6px 18px;margin-top:12px;font-size:.86rem;color:var(--k-muted)}
-#actOv .ag-key span{display:flex;align-items:center;gap:6px}#actOv .ag-key i{width:12px;height:12px;border-radius:3px;display:inline-block}
 #actOv .ag-hist{margin:14px 0 0;padding-left:18px;color:var(--k-muted);font-size:.9rem;line-height:1.55}
 #actOv .ag-empty{margin-top:14px;padding:22px;border-radius:16px;background:#fff;max-width:62ch;line-height:1.55}
 #actOv .ag-empty p{margin:0}#actOv .ag-empty p+p{margin-top:8px;color:var(--k-muted)}
@@ -1165,6 +1156,110 @@ html[data-model="1"] #board{outline:6px solid #8e6ee0;outline-offset:-6px}
 .ws-top{border-bottom:0;padding-bottom:4px}
 .ws-top h1{font-size:clamp(1.9rem,3vw,2.4rem);letter-spacing:-.03em;line-height:1.05}
 .ws-crumb{color:var(--k-sage)}
+
+/* ===== shared session chart (guide + Insights) ===== */
+.ag-act{font-size:20px;line-height:1;margin-bottom:2px}
+/* ===== Insights ===== */
+#settings .ins-lead{background:var(--k-forest);color:#fff}
+#settings .ins-lead .ins-sum{margin:0;font-size:clamp(1.15rem,2vw,1.45rem);line-height:1.45;font-weight:500;max-width:46ch;color:#DCE6E0}
+#settings .ins-lead .ins-sum b{color:#fff;font-weight:800;font-size:1.15em}
+#settings .ins-lead .note-text{color:#AFC6BA;margin:10px 0 0}
+#boardMap{margin-top:14px}
+.bm-grid{display:grid;gap:4px;max-width:760px}
+.bm-c{position:relative;aspect-ratio:1.15;border-radius:8px;overflow:hidden;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;
+  background:linear-gradient(color-mix(in srgb,var(--fk) 18%,#fff),color-mix(in srgb,var(--fk) 18%,#fff)) ,#fff;
+  background:color-mix(in srgb,var(--fk) calc(14% + var(--u) * .78),#fff);border:1px solid color-mix(in srgb,var(--fk) 45%,#fff);color:#1d2622;min-width:0}
+.bm-c i{font-style:normal;font-size:clamp(12px,1.6vw,20px);line-height:1}
+.bm-c b{font-size:clamp(9px,.85vw,12px);font-weight:700;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;padding:0 2px}
+.bm-c em{position:absolute;top:2px;right:3px;font-style:normal;font-size:10px;font-weight:800;background:#fff;border-radius:99px;padding:0 4px;color:#1d2622}
+.bm-c.zero{background:#fff;border-style:dashed;border-color:#C9D2CC;color:#8A978F}.bm-c.zero i{opacity:.45}
+.bm-sides{display:flex;gap:3px;max-width:760px;margin-top:10px}
+.bm-sides div{background:var(--k-forest);color:#fff;border-radius:6px;padding:6px 10px;display:flex;gap:6px;align-items:baseline;min-width:0;overflow:hidden;white-space:nowrap}
+.bm-sides div:nth-child(2){background:#4F8A72}.bm-sides div:nth-child(3){background:#9DC4AF;color:var(--k-forest)}
+.bm-sides span{font-size:.8rem;opacity:.85}
+.bm-note{margin:12px 0 0;color:var(--k-muted);font-size:.9rem;line-height:1.5;max-width:70ch}
+.lg-wrap{overflow-x:auto}
+.lg{border-collapse:collapse;width:100%;max-width:640px;font-variant-numeric:tabular-nums}
+.lg thead td{font-size:.85rem;color:var(--k-muted);font-weight:600;padding:0 12px 6px;text-align:right}
+.lg th{text-align:left;font-weight:600;padding:10px 12px 10px 0;border-top:1px solid var(--k-line)}
+.lg td{text-align:right;padding:10px 12px;border-top:1px solid var(--k-line);color:var(--k-muted)}
+.lg td b{color:var(--k-ink);font-size:1.15rem}
+.lg .up{color:#1F6B4F;font-weight:700}.lg .down{color:#9A4B2E;font-weight:700}.lg .same{color:var(--k-muted)}
+.lg-h{font:700 .95rem var(--f-ws);margin:20px 0 8px;color:var(--k-ink)}
+.lg-new{display:flex;flex-wrap:wrap;gap:6px}
+.lg-new span{display:inline-flex;gap:5px;align-items:center;padding:4px 10px 4px 6px;border-radius:8px;font-weight:700;font-size:.9rem;background:color-mix(in srgb,var(--fk) 22%,#fff);border:1px solid color-mix(in srgb,var(--fk) 50%,#fff)}
+.lg-new i{font-style:normal}
+.lg-kinds{display:flex;height:18px;border-radius:6px;overflow:hidden;gap:2px;max-width:640px}.lg-kinds i{background:var(--fk)}
+.lg-key{display:flex;flex-wrap:wrap;gap:6px 16px;margin-top:8px;font-size:.86rem;color:var(--k-muted)}.lg-key span{display:flex;gap:6px;align-items:center}.lg-key i{width:12px;height:12px;border-radius:3px;background:var(--fk)}
+.ins-two{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:18px}
+.tw{list-style:none;margin:8px 0 0;padding:0;display:grid;gap:6px}
+.tw li{display:grid;grid-template-columns:28px 90px minmax(0,1fr) 28px;align-items:center;gap:8px}
+.tw .tw-e{font-size:20px;text-align:center}.tw b{font-weight:700;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.tw i{height:12px;border-radius:99px;background:var(--fk)}.tw em{font-style:normal;text-align:right;color:var(--k-muted);font-variant-numeric:tabular-nums}
+.rs{list-style:none;margin:8px 0 0;padding:0;display:flex;flex-direction:column;gap:8px;align-items:flex-start}
+.rs li{display:flex;flex-direction:column;gap:2px;max-width:100%}
+.rs-b{background:var(--k-forest);color:#fff;padding:8px 13px;border-radius:16px 16px 16px 4px;font-weight:600;line-height:1.35}
+.rs time{font-size:.76rem;color:var(--k-muted);padding-left:6px}
+.ag-chart{display:flex;align-items:flex-end;gap:10px;height:220px;margin-top:18px;padding-bottom:4px;border-bottom:2px solid var(--k-ink);overflow-x:auto}
+.ag-bar{display:flex;flex-direction:column;align-items:center;justify-content:flex-end;height:100%;flex:0 0 72px;gap:4px;padding-bottom:36px;position:relative}
+.ag-col{display:flex;flex-direction:column-reverse;width:54px;border-radius:8px 8px 0 0;overflow:hidden}
+.ag-col i{display:block;min-height:4px}
+.ag-bar small{position:absolute;bottom:18px;font-size:.78rem;color:var(--k-ink);font-weight:700;white-space:nowrap}
+.ag-bar small.w{bottom:2px;font-weight:500;color:var(--k-muted)}
+.ag-chart i.lv4,.ag-key i.lv4{background:var(--k-gold)}.ag-chart i.lv3,.ag-key i.lv3{background:#9DC0AE}.ag-chart i.lv2,.ag-key i.lv2{background:#5E937C}.ag-chart i.lv1,.ag-key i.lv1{background:var(--k-forest)}.ag-chart i.lv0,.ag-key i.lv0{background:#C9CFCB}.ag-chart i.lvnone{background:#E4E8E5}
+.ag-key{display:flex;flex-wrap:wrap;gap:6px 18px;margin-top:12px;font-size:.86rem;color:var(--k-muted)}
+.ag-key span{display:flex;align-items:center;gap:6px}.ag-key i{width:12px;height:12px;border-radius:3px;display:inline-block}
+/* ===== Partner coach ===== */
+#coachOv.overlay{padding:0;background:var(--k-ivory);overflow-x:hidden}
+#coachOv .ag-top,#actOv .ag-top{display:flex;justify-content:space-between;align-items:center;gap:12px;position:sticky;top:0;z-index:2;background:var(--k-forest);border-bottom:1px solid rgba(255,255,255,.08);
+  padding:calc(10px + env(safe-area-inset-top,0px)) max(20px,env(safe-area-inset-right,0px)) 10px max(20px,env(safe-area-inset-left,0px))}
+#coachOv .ag-top button{font:700 .95rem var(--f-ws);border:0;border-radius:999px;padding:11px 20px;cursor:pointer}
+#coachOv .ag-back{background:transparent;color:#DCE6E0;padding-left:4px!important}#coachOv .ag-back:hover{color:#fff}
+#coachOv .ag-go{background:var(--k-gold);color:var(--k-forest)}
+.cx-hero{background:var(--k-forest);color:#fff}
+.cx-in,.cx-body{max-width:1040px;margin:0 auto;padding-left:max(20px,env(safe-area-inset-left,0px));padding-right:max(20px,env(safe-area-inset-right,0px));box-sizing:border-box}
+.cx-in{padding-block:22px 34px}
+#coachOv h1{font:800 clamp(2rem,4.4vw,3rem)/1.02 var(--f-ws);letter-spacing:-.025em;margin:0;color:#fff}
+.cx-sub{margin:10px 0 0;font-size:1.08rem;line-height:1.5;color:#D7E3DC;max-width:58ch}
+.cx-in h2{font:600 .92rem var(--f-ws);color:#AFC6BA;margin:26px 0 10px}
+.cx-acts{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px}
+.cx-act{all:unset;box-sizing:border-box;cursor:pointer;background:rgba(255,255,255,.07);border:1px solid rgba(255,255,255,.12);border-radius:16px;padding:14px;display:flex;flex-direction:column;gap:4px;min-width:0}
+.cx-act:hover{background:rgba(255,255,255,.13)}.cx-act:focus-visible{outline:3px solid var(--k-gold);outline-offset:2px}
+.cx-act span{width:48px;height:48px;border-radius:50%;background:var(--k-ivory);display:grid;place-items:center;font-size:26px;margin-bottom:6px}
+.cx-act b{font:800 1rem var(--f-ws);color:#fff}.cx-act small{font-size:.8rem;line-height:1.35;color:#AFC6BA}
+.cx-body{display:grid;grid-template-columns:240px minmax(0,1fr);gap:40px;padding-block:36px 56px;align-items:start}
+.cx-cats{display:flex;flex-direction:column;gap:2px;position:sticky;top:76px}
+.cx-cat{all:unset;box-sizing:border-box;cursor:pointer;display:grid;grid-template-columns:30px 1fr;align-items:center;padding:10px 12px;border-radius:12px;color:var(--k-ink)}
+.cx-cat span{grid-row:span 2;font-size:20px}.cx-cat b{font:700 .97rem var(--f-ws)}.cx-cat small{color:var(--k-muted);font-size:.78rem}
+.cx-cat:hover{background:#fff}.cx-cat[aria-selected="true"]{background:#fff;box-shadow:inset 4px 0 0 var(--k-gold)}
+.cx-cat:focus-visible{outline:3px solid var(--k-gold)}
+.cx-tip{min-width:0}
+.cx-th{display:flex;gap:16px;align-items:center}
+.cx-te{flex:none;width:72px;height:72px;border-radius:50%;background:#fff;display:grid;place-items:center;font-size:38px}
+.cx-th h2{font:800 clamp(1.5rem,2.6vw,2rem)/1.12 var(--f-ws);letter-spacing:-.02em;color:var(--k-ink);margin:0;text-wrap:balance}
+.cx-why{font-size:1.12rem;line-height:1.6;margin:18px 0 22px;max-width:62ch;color:var(--k-ink)}
+.cx-dl{margin:0;display:grid;gap:0;border-top:1px solid var(--k-line)}
+.cx-dl div{display:grid;grid-template-columns:120px minmax(0,1fr);gap:16px;padding:16px 0;border-bottom:1px solid var(--k-line)}
+.cx-dl dt{font-weight:800;display:flex;align-items:center;gap:8px}
+.cx-dl dt::before{content:"";width:10px;height:10px;border-radius:3px;background:var(--k-forest)}
+.cx-dl .try dt::before{background:var(--k-gold)}.cx-dl .no dt::before{background:#C2664A}
+.cx-dl dd{margin:0;line-height:1.55;font-size:1.02rem}
+.cx-nav{display:flex;justify-content:space-between;align-items:center;margin-top:22px;gap:10px}
+.cx-nav button{font:700 .95rem var(--f-ws);background:#fff;border:1px solid var(--k-line);color:var(--k-ink);border-radius:999px;padding:10px 18px;cursor:pointer}
+.cx-nav button:hover{border-color:var(--k-sage)}#coachPos{color:var(--k-muted);font-size:.9rem}
+@media (max-width:760px){
+  .cx-body{grid-template-columns:1fr;gap:20px;padding-block:22px 40px}
+  .cx-cats{position:static;flex-direction:row;overflow-x:auto;gap:6px;padding-bottom:4px}
+  .cx-cat{grid-template-columns:auto auto;gap:0 6px;background:#fff;white-space:nowrap;border-radius:99px;padding:8px 14px}
+  .cx-cat small{display:none}.cx-cat span{grid-row:auto;font-size:16px}
+  .cx-cat[aria-selected="true"]{background:var(--k-forest);color:#fff;box-shadow:none}
+  .cx-acts{display:flex;overflow-x:auto;scroll-snap-type:x mandatory;margin-right:calc(-1 * max(20px,env(safe-area-inset-right,0px)));padding-right:20px}
+  .cx-act{flex:0 0 62%;scroll-snap-align:start}
+  .bm-sides div{flex-direction:column;gap:0;padding:5px 8px}.bm-sides span{font-size:.72rem}
+  .cx-dl div{grid-template-columns:1fr;gap:4px}
+  .tw li{grid-template-columns:24px 76px minmax(0,1fr) 24px}
+  .bm-c b{display:none}
+}
 </style>
 
 <div id="planBar" hidden role="status"></div>
@@ -1502,10 +1597,12 @@ html[data-model="1"] #board{outline:6px solid #8e6ee0;outline-offset:-6px}
     </div>
 
     <div data-panel="insights" class="panel" hidden>
+      <div class="card ins-lead"><div id="statGrid"></div><p class="note-text" id="accNote"></p></div>
+      <div class="card ins-map"><h2>Where on the board</h2><p class="note-text">The Core words page as your child sees it. Darker buttons are chosen more often.</p><div id="boardMap"></div></div>
       <div class="card"><h2>Language growth</h2><div id="langGrowth"></div></div>
-      <div class="card"><h2>Overview</h2><div id="statGrid" class="stats"></div><p class="note-text" id="accNote"></p></div>
-      <div class="card"><h2>Most-used words</h2><div id="topWords"></div></div>
-      <div class="card"><h2>Recent sentences</h2><div id="recent"></div></div>
+      <div class="ins-two"><div class="card"><h2>Most-used words</h2><div id="topWords"></div></div>
+      <div class="card"><h2>Recent messages</h2><div id="recent"></div></div></div>
+      <div class="card"><h2>Speech activity sessions</h2><div id="sesInsights"></div></div>
       <div class="card"><h2>Pain diary</h2><div id="diary" class="scroll-x"></div></div>
       <div class="card">
         <h2>Share with the therapy team</h2>
@@ -1589,14 +1686,18 @@ html[data-model="1"] #board{outline:6px solid #8e6ee0;outline-offset:-6px}
     <div id="agBody"></div>
   </div>
 </section>
-<section id="coachOv" class="overlay" hidden aria-label="Partner coach">
-  <div class="sheet">
-    <header><h1>Partner coach</h1><div class="btns"><button class="btn primary" id="coachModel">👆 Start modelling</button><button class="btn" id="coachClose">Close</button></div></header>
-    <p class="note-text" style="margin:0 0 12px">Short tips for parents, grandparents, teachers, carers and therapy assistants. Share this with everyone who spends time with your child.</p>
-    <p class="note-text" style="margin:0 0 6px"><b>Speech activity guides</b>: how a speech therapist runs each activity board, with a session counter.</p><div class="ag-list" id="agList"></div>
-    <div class="coach-cats" id="coachCats" role="tablist"></div>
-    <div class="coach-tip card" id="coachTip" aria-live="polite"></div>
-    <div class="coach-nav"><button class="btn" id="coachPrev">‹ Previous</button><span id="coachPos" class="note-text"></span><button class="btn" id="coachNext">Next ›</button></div>
+<section id="coachOv" class="overlay ws" hidden aria-labelledby="cxTitle">
+  <header class="ag-top"><button class="ag-back" id="coachClose">← Back</button><button class="ag-go" id="coachModel">Start modelling</button></header>
+  <div class="cx-hero"><div class="cx-in">
+    <h1 id="cxTitle">Partner coach</h1>
+    <p class="cx-sub">How to help your child talk with the board. Share it with everyone who spends time with your child: parents, grandparents, teachers, carers and therapy assistants.</p>
+    <h2>Play a speech activity</h2>
+    <div class="cx-acts" id="agList"></div>
+  </div></div>
+  <div class="cx-body">
+    <nav class="cx-cats" id="coachCats" role="tablist" aria-label="Tip topics"></nav>
+    <article class="cx-tip"><div id="coachTip" aria-live="polite"></div>
+      <div class="cx-nav"><button id="coachPrev">← Previous tip</button><span id="coachPos"></span><button id="coachNext">Next tip →</button></div></article>
   </div>
 </section>
 
@@ -5450,30 +5551,45 @@ function langStats(k){ const m=(log.month||{})[k]||{msgs:0,words:0,multi:0,max:0
 const KIND_N={v:'actions (verbs)',n:'things (nouns)',d:'describing words',p:'people words',q:'questions',s:'social words and phrases',w:'little words',x:'self-advocacy',t:'time words'};
 function prevMonth(){ const d=new Date(); d.setDate(1); d.setMonth(d.getMonth()-1); return monthKey(d.getTime()); }
 function renderLangGrowth(){ const box=$('#langGrowth'); if(!box) return; const now=langStats(monthKey()), was=langStats(prevMonth());
-  const arrow=(a,b,dec)=>b?(a>b?` <small class="up">▲ ${dec?(a-b).toFixed(1):a-b}</small>`:a<b?` <small class="down">▼ ${dec?(b-a).toFixed(1):b-a}</small>`:''):'';
-  const cell=(v,l,p,dec)=>`<div class="stat"><b>${dec?v.toFixed(1):v}${arrow(v,p,dec)}</b><span>${l}</span></div>`;
-  const month=new Date().toLocaleDateString('en-ZA',{month:'long'});
-  box.innerHTML=`<div class="stats">${cell(now.ndw,'different words used',was.ndw)}${cell(now.msgs,'messages spoken',was.msgs)}${cell(now.mlu,'words per message (average)',was.mlu,true)}${cell(now.comb,'% messages with 2+ words',was.comb)}${cell(now.max,'longest message (words)',was.max)}${cell(now.fresh.length,'new words this month',was.fresh.length)}</div>
-    <p class="note-text" style="margin:10px 0 4px"><b>${esc(month)}</b>, compared with last month (▲▼). New words: ${now.fresh.length?now.fresh.slice(0,25).map(k=>esc(keyLabel(k))).join(', '):'none yet this month'}.</p>
-    ${Object.keys(now.kinds).length?`<p class="note-text" style="margin:0">Kinds of words: ${Object.entries(now.kinds).sort((a,b)=>b[1]-a[1]).map(([c,n])=>`${n} ${KIND_N[c]||c}`).join(' · ')}.</p>`:''}
-    <p class="note-text" style="margin:8px 0 0">These numbers show how the child uses the board, not everything they can communicate. Use them alongside observations in Goals.</p>`; }
+  const d=new Date(), month=d.toLocaleDateString('en-ZA',{month:'long'}), last=new Date(d.getFullYear(),d.getMonth()-1,1).toLocaleDateString('en-ZA',{month:'long'});
+  const row=(l,a,b,dec,unit='')=>{ const f=v=>(dec?v.toFixed(1):v)+unit, diff=a-b; const ch=!b&&!a?'':diff>0?`<span class="up">up ${dec?diff.toFixed(1):diff}</span>`:diff<0?`<span class="down">down ${dec?(-diff).toFixed(1):-diff}</span>`:'<span class="same">same</span>';
+    return `<tr><th scope="row">${l}</th><td>${f(b)}</td><td><b>${f(a)}</b></td><td>${ch}</td></tr>`; };
+  const kinds=Object.entries(now.kinds).sort((a,b)=>b[1]-a[1]), kt=kinds.reduce((a,[,n])=>a+n,0);
+  box.innerHTML=`<div class="lg-wrap"><table class="lg"><thead><tr><th></th><td>${esc(last)}</td><td>${esc(month)}</td><td></td></tr></thead><tbody>
+    ${row('Different words',now.ndw,was.ndw)}${row('Messages spoken',now.msgs,was.msgs)}${row('Words per message',now.mlu,was.mlu,true)}${row('Messages with 2 or more words',now.comb,was.comb,false,'%')}${row('Longest message, in words',now.max,was.max)}${row('New words',now.fresh.length,was.fresh.length)}</tbody></table></div>
+    ${now.fresh.length?`<h3 class="lg-h">New words in ${esc(month)}</h3><div class="lg-new">${now.fresh.slice(0,30).map(k=>{ const it=getItem(k)||{c:'w',e:''}; return `<span class="fk-${it.c}"><i aria-hidden="true">${esc(it.e||'')}</i>${esc(keyLabel(k))}</span>`; }).join('')}</div>`:''}
+    ${kt?`<h3 class="lg-h">Kinds of words</h3><div class="lg-kinds" role="img" aria-label="${kinds.map(([c,n])=>`${n} ${KIND_N[c]||c}`).join(', ')}">${kinds.map(([c,n])=>`<i class="fk-${c}" style="flex:${n}" title="${n} ${esc(KIND_N[c]||c)}"></i>`).join('')}</div>
+      <div class="lg-key">${kinds.map(([c,n])=>`<span><i class="fk-${c}"></i>${n} ${esc(KIND_N[c]||c)}</span>`).join('')}</div>`:''}
+    <p class="bm-note">These numbers show how the child uses the board, not everything they can communicate. Read them alongside your observations in Goals.</p>`; }
 function langReport(){ const n=langStats(monthKey()), p=langStats(prevMonth());
   return [`Language this month (last month): different words ${n.ndw} (${p.ndw}); messages ${n.msgs} (${p.msgs}); words per message ${n.mlu.toFixed(1)} (${p.mlu.toFixed(1)}); messages with 2+ words ${n.comb}% (${p.comb}%); longest message ${n.max} (${p.max}) words; new words ${n.fresh.length}${n.fresh.length?': '+n.fresh.slice(0,25).map(keyLabel).join(', '):''}`]; }
+// where on the core board choices come from: helps check reach, positioning and gaze calibration
+function renderBoardMap(){
+  const box=$('#boardMap'); if(!box) return; const B=boardKeys(), c=B.c, keys=B.keys.filter((k,i)=>B.shown[i]);
+  const cols=Math.min(c,dims()[0]); const n=keys.map(k=>log.sel[k]||0), max=Math.max(1,...n), tot=n.reduce((a,b)=>a+b,0);
+  const third=[0,0,0]; keys.forEach((k,i)=>{ const col=i%cols; third[Math.min(2,Math.floor(col/cols*3))]+=n[i]; });
+  const pct=v=>tot?Math.round(v/tot*100):0, unused=n.filter(v=>!v).length;
+  box.innerHTML=`<div class="bm-grid" style="grid-template-columns:repeat(${cols},minmax(0,1fr))">${keys.map((k,i)=>{ const it=getItem(k); if(!it) return '<span></span>';
+      const h=n[i]/max; return `<span class="bm-c fk-${it.c}${n[i]?'':' zero'}" style="--u:${(h*100).toFixed(0)}%" title="${esc(word(it))}: ${n[i]}"><i aria-hidden="true">${esc(it.e||'')}</i><b>${esc(word(it))}</b>${n[i]?`<em>${n[i]}</em>`:''}</span>`; }).join('')}</div>
+    ${tot?`<div class="bm-sides" aria-label="Choices by side of the board">${['Left','Middle','Right'].map((l,i)=>`<div style="flex:${Math.max(pct(third[i]),6)}"><b>${pct(third[i])}%</b><span>${l}</span></div>`).join('')}</div>
+    <p class="bm-note">${unused} of ${keys.length} buttons have not been used yet. ${Math.max(...third.map(pct))>=60?'Most choices come from one side. If the child uses eye gaze or has a visual field difficulty, check the iPad position and recalibrate, or ask the therapist whether the board layout suits them.':'Choices come from across the board.'}</p>`
+    :'<p class="bm-note">As the child uses the Core words page, the buttons they choose fill in here. Darker means used more often. Buttons that stay empty may be hard to reach or not known yet.</p>'}`;
+}
 function renderInsights(){
   const days=Object.keys(log.days).length, tot=Object.values(log.sel).reduce((a,b)=>a+b,0), acc=tot?Math.round(log.undo/tot*100):0;
-  $('#statGrid').innerHTML=[[log.selections,'selections'],[log.spoken,'messages spoken'],[days,'days used'],[log.pain.length,'pain reports'],[acc+'%','deleted within 3 s']]
-    .map(([v,l])=>`<div class="stat"><b>${v}</b><span>${l}</span></div>`).join('');
+  $('#statGrid').innerHTML=`<p class="ins-sum"><b>${log.selections}</b> choices and <b>${log.spoken}</b> spoken messages over <b>${days}</b> day${days===1?'':'s'}. <b>${acc}%</b> of words were deleted within 3 seconds${log.pain.length?`, and there ${log.pain.length===1?'is':'are'} <b>${log.pain.length}</b> pain report${log.pain.length===1?'':'s'}`:''}.</p>`;
   $('#accNote').textContent= acc>=20&&tot>=20 ? 'Many words are deleted straight after being chosen. Try a longer dwell time or a smaller grid.' :
-    `Tracking since ${new Date(log.since).toLocaleDateString('en-ZA',{day:'numeric',month:'long',year:'numeric'})}.`;
+    `Counting since ${new Date(log.since).toLocaleDateString('en-ZA',{day:'numeric',month:'long',year:'numeric'})}.`;
   const top=Object.entries(log.sel).sort((a,b)=>b[1]-a[1]).slice(0,10);
-  $('#topWords').innerHTML= top.length ? `<div class="bars">${top.map(([k,n])=>`<div class="bar"><span>${esc(keyLabel(k))}</span><i style="width:${Math.max(4,n/top[0][1]*100)}%"></i><em>${n}</em></div>`).join('')}</div>` :
+  $('#topWords').innerHTML= top.length ? `<ol class="tw">${top.map(([k,n])=>{ const it=getItem(k)||{c:'w',e:''}; return `<li class="fk-${it.c}"><span class="tw-e" aria-hidden="true">${esc(it.e||'')}</span><b>${esc(keyLabel(k))}</b><i style="width:${Math.max(4,n/top[0][1]*100)}%"></i><em>${n}</em></li>`; }).join('')}</ol>` :
     '<div class="empty-state">Words the child chooses will appear here, most used first.</div>';
-  $('#recent').innerHTML= log.recent.length ? `<table class="diary"><tbody>${log.recent.slice(0,15).map(r=>`<tr><td style="width:120px">${fmtDate(r.t)}</td><td>${esc(r.s)}</td></tr>`).join('')}</tbody></table>` :
+  $('#recent').innerHTML= log.recent.length ? `<ul class="rs">${log.recent.slice(0,12).map(r=>`<li><span class="rs-b">${esc(r.s)}</span><time>${fmtDate(r.t)}</time></li>`).join('')}</ul>` :
     '<div class="empty-state">Each message the child speaks is listed here, showing how sentence length grows over time.</div>';
   $('#diary').innerHTML= log.pain.length ? `<table class="diary"><thead><tr><th>When</th><th>Where</th><th>How much</th></tr></thead><tbody>${log.pain.slice(0,30).map(p=>
     `<tr><td>${fmtDate(p.t)}</td><td>${esc(painLabel(p))}</td><td><span class="dot" style="background:var(${LEVELS[p.level].col})"></span>${esc(LEVELS[p.level].lbl[0])}</td></tr>`).join('')}</tbody></table>` :
     '<div class="empty-state">When the child uses “Where it hurts”, each report is listed here with the date, body area and pain level.</div>';
-  $('#reportText').value=reportText(); renderLangGrowth();
+  const sb=$('#sesInsights'); if(sb) sb.innerHTML=agChart(sessions.slice(-10),true)+(sessions.length?'<p class="bm-note">Each bar is one speech activity session. More gold over time means the child needs less help.</p>':'');
+  $('#reportText').value=reportText(); renderLangGrowth(); renderBoardMap();
 }
 function reportText(){
   const words=log.recent.map(r=>r.s.split(/\s+/).length), mlu=words.length?(words.reduce((a,b)=>a+b,0)/words.length).toFixed(1):'–';
@@ -6023,9 +6139,10 @@ const COACH=[
 const COACH_ALL=COACH.flatMap(([c,,,tips])=>tips.map(t=>({c,t})));
 let coachCat='start', coachI=0;
 function tipHTML(t){ const [e,title,why,dO,tRy,avoid]=t;
-  return `<div class="ct-e">${e}</div><h2>${esc(title)}</h2><p class="ct-why">${esc(why)}</p><div class="ct-box ct-do"><b>Do</b>${esc(dO)}</div><div class="ct-box ct-try"><b>Try today</b>${esc(tRy)}</div><div class="ct-box ct-no"><b>Avoid</b>${esc(avoid)}</div>`; }
+  return `<header class="cx-th"><span class="cx-te" aria-hidden="true">${e}</span><h2>${esc(title)}</h2></header><p class="cx-why">${esc(why)}</p>
+  <dl class="cx-dl"><div class="do"><dt>Do</dt><dd>${esc(dO)}</dd></div><div class="try"><dt>Try today</dt><dd>${esc(tRy)}</dd></div><div class="no"><dt>Avoid</dt><dd>${esc(avoid)}</dd></div></dl>`; }
 function renderCoach(){
-  $('#coachCats').innerHTML=COACH.map(([id,e,n])=>`<button class="pchip" role="tab" data-cc="${id}" aria-selected="${id===coachCat}">${e} ${esc(n)}</button>`).join('');
+  $('#coachCats').innerHTML=COACH.map(([id,e,n,tp])=>`<button class="cx-cat" role="tab" data-cc="${id}" aria-selected="${id===coachCat}"><span aria-hidden="true">${e}</span><b>${esc(n)}</b><small>${tp.length} tips</small></button>`).join('');
   const tips=COACH.find(c=>c[0]===coachCat)[3]; coachI=(coachI+tips.length)%tips.length;
   $('#coachTip').innerHTML=tipHTML(tips[coachI]); $('#coachPos').textContent=`${coachI+1} of ${tips.length}`;
 }
@@ -6140,12 +6257,12 @@ function sesLine(s){
   return `${agName(s.id)} · ${new Date(s.t).toLocaleDateString('en-ZA',{day:'numeric',month:'short'})} · ${s.min} min. Child: ${s.words} word${s.words===1?'':'s'}, ${s.tw} target${hits?` (${hits})`:''}. Partner modelled ${s.models}.${lv?' Responses: '+lv+'.':''}`;
 }
 function agTile(k){ const it=getItem(k); if(!it) return ''; return `<span class="ag-tile fk-${it.c}"><b>${esc(word(it))}</b><i aria-hidden="true">${picHTML(it)}</i></span>`; }
-function agChart(list){
-  if(!list.length) return `<div class="ag-empty"><p><b>No sessions yet.</b> Start one when you sit down to play. Khuluma counts your child’s words and every word you model, and you tap how much help each answer needed.</p><p>After a few sessions you’ll see here whether your child needs less help over time.</p></div>`;
+function agChart(list,showAct){
+  if(!list.length) return showAct?'<div class="empty-state">Speech activity sessions appear here. Open an activity in the Library, hold 🎓 and start a session.</div>':`<div class="ag-empty"><p><b>No sessions yet.</b> Start one when you sit down to play. Khuluma counts your child’s words and every word you model, and you tap how much help each answer needed.</p><p>After a few sessions you’ll see here whether your child needs less help over time.</p></div>`;
   const max=Math.max(1,...list.map(s=>s.lv.reduce((a,b)=>a+b,0)));
   const bars=list.map(s=>{ const tot=s.lv.reduce((a,b)=>a+b,0);
     const seg=LV_ORDER.map(v=>s.lv[v]?`<i class="lv${v}" style="flex:${s.lv[v]}" title="${esc(lvName(v))}: ${s.lv[v]}"></i>`:'').join('');
-    return `<div class="ag-bar"><span class="ag-col" style="height:${Math.max(6,Math.round(tot/max*100))}%">${seg||'<i class="lvnone" style="flex:1"></i>'}</span><small>${new Date(s.t).toLocaleDateString('en-ZA',{day:'numeric',month:'short'})}</small><small class="w">${s.words} words</small></div>`; }).join('');
+    return `<div class="ag-bar">${showAct?`<span class="ag-act" aria-hidden="true">${(ACTIVITIES.find(x=>x.id===s.id)||{}).e||''}</span>`:''}<span class="ag-col" style="height:${Math.max(6,Math.round(tot/max*100))}%">${seg||'<i class="lvnone" style="flex:1"></i>'}</span><small>${new Date(s.t).toLocaleDateString('en-ZA',{day:'numeric',month:'short'})}</small><small class="w">${s.words} words</small></div>`; }).join('');
   return `<div class="ag-chart" role="img" aria-label="Answers by amount of help in the last ${list.length} sessions">${bars}</div>
     <div class="ag-key">${LV_ORDER.map(v=>`<span><i class="lv${v}"></i>${esc(lvName(v))}</span>`).join('')}</div>
 `;
@@ -6218,7 +6335,7 @@ $('#sesBar').addEventListener('click',e=>{
 });
 $('#agClose').addEventListener('click',closeGuide);
 $('#agStart').addEventListener('click',()=>{ if(SES) endSession(); else startSession(agId); });
-function renderAgList(){ const el=$('#agList'); if(el) el.innerHTML=ACTIVITIES.map(a=>`<button class="btn" data-ag="${a.id}">${a.e} ${esc(agName(a.id))}</button>`).join(''); }
+function renderAgList(){ const el=$('#agList'); if(el) el.innerHTML=ACTIVITIES.map(a=>`<button class="cx-act" data-ag="${a.id}"><span aria-hidden="true">${a.e}</span><b>${esc(agName(a.id))}</b><small>${esc((ACT_GUIDE[a.id]||{}).aim||'')}</small></button>`).join(''); }
 $('#agList').addEventListener('click',e=>{ const b=e.target.closest('[data-ag]'); if(!b) return; $('#coachOv').hidden=true; openGuide(b.dataset.ag); });
 renderAgList();
 function sessionReport(){ if(!sessions.length) return []; return ['','Speech activity sessions (latest first):',...sessions.slice(-10).reverse().map(s=>'  '+sesLine(s))]; }
