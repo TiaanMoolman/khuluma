@@ -1,7 +1,7 @@
 // Khuluma offline support. build.py copies this file to /sw.js and stamps the version.
 // Pages: network first (always the newest Khuluma when online), the saved copy when offline.
 // Fonts and the Supabase library: saved after first use. Account, payment and sync calls are never cached.
-const VERSION='f26c7c0564';
+const VERSION='c3346badae';
 const CACHE='khuluma-'+VERSION;
 const CORE=['/app/','/','/manifest.webmanifest','/icons/icon-192.png','/icons/apple-touch-icon.png'];
 const LIB='https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.4/dist/umd/supabase.js';
@@ -17,6 +17,8 @@ self.addEventListener('activate',e=>{
 });
 
 const NEVER=/supabase\.co|paystack|resend|\/functions\/v1\//i;
+// Symbol pictures live in their own store that survives app updates (they never change name)
+const SYMC='ksym-1';
 const SAVED=/^https:\/\/(fonts\.googleapis\.com|fonts\.gstatic\.com|cdn\.jsdelivr\.net)\//;
 
 // Safari refuses saved pages that came through a redirect: store a clean copy
@@ -32,6 +34,11 @@ self.addEventListener('fetch',e=>{
       try{ const res=await Promise.race([fetch(req),timeout(5000)]); if(res&&res.ok){ const ok=await clean(res); c.put(url.pathname==='/app'?'/app/':req,ok.clone()); return ok; } return res; }
       catch(err){ return clean((await c.match(req,{ignoreSearch:true}))||(url.pathname.startsWith('/app')?await c.match('/app/'):await c.match('/'))||(await c.match('/app/'))||Response.error()); }
     })());
+    return;
+  }
+  if(url.origin===self.location.origin&&url.pathname.startsWith('/sym/')){
+    e.respondWith((async()=>{ const c=await caches.open(SYMC), hit=await c.match(req); if(hit) return hit;
+      try{ const res=await fetch(req); if(res&&res.ok) c.put(req,res.clone()); return res; }catch(err){ return Response.error(); } })());
     return;
   }
   if(SAVED.test(req.url)||url.origin===self.location.origin){

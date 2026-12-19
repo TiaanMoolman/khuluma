@@ -1219,3 +1219,8 @@ html[data-model="1"] #board{outline:6px solid #8e6ee0;outline-offset:-6px}
   .tw li{grid-template-columns:24px 76px minmax(0,1fr) 24px}
   .bm-c b{display:none}
 }
+
+/* bundled symbols: an image in the emoji's place, sized by the same font-size rules */
+img.se{width:1em;height:1em;object-fit:contain;display:inline-block;vertical-align:-.12em;border-radius:0;pointer-events:none;-webkit-user-drag:none}
+.tile .pic .sym img.se,#app.ts-classic .tile .pic .sym img.se{width:1em;height:1em;object-fit:contain;border-radius:0}
+.skin-prev{display:flex;gap:6px;font-size:28px;margin-top:8px}

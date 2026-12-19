@@ -83,7 +83,7 @@ const GRID_IDS=GRIDS.map(g=>g[0]);
 const validGrid=g=>{ const m=/^(\d+)x(\d+)$/.exec(g||''); return !!m&&+m[1]>=1&&+m[1]<=10&&+m[2]>=1&&+m[2]<=6; };
 const DEF={grow:'fixed',finalGrid:'8x6',touchAct:'release',holdMs:0,scanMode:'auto',scanFirst:0,scanLoops:2,swMove:' ',swSel:'Enter',profiles:[],audScan:'off',ynPos:'',mode:'ipad',dwell:1200,scan:1500,guard:700,grid:'8x6',lang:'en',lang2:'',showL2:false,labels:true,speakEach:true,hc:false,voice:'',rate:0.9,
   psize:'220',restBtn:true,skipWeak:false,partner:false,simpleBody:false,mirror:true,grammar:true,hs:'124',layout:'core',
-  cvi:false,cviGrid:'2x1',cviColour:'#ffd400',sil:false,motion:'gentle',spotMs:3500,field:'centre',lookSpeak:false,suggest:true,forms:true,teen:false,tileSize:100,tileStyle:'classic',tint:'bright',vocab:'standard',words:'core',wordSize:100,bubble:false,bOut:8,bGap:5,bLight:false,bHide:false,cviFont:'nunito',cviText:110,gChoices:3,gTopic:'mix'};
+  cvi:false,cviGrid:'2x1',cviColour:'#ffd400',sil:false,motion:'gentle',spotMs:3500,field:'centre',lookSpeak:false,suggest:true,forms:true,teen:false,tileSize:100,tileStyle:'classic',tint:'bright',symbols:'fluent',skin:0,vocab:'standard',words:'core',wordSize:100,bubble:false,bOut:8,bGap:5,bLight:false,bHide:false,cviFont:'nunito',cviText:110,gChoices:3,gTopic:'mix'};
 const CVI_FONTS={nunito:'"Nunito","Apple Color Emoji","Segoe UI Emoji","Noto Color Emoji",system-ui,sans-serif',varela:'"Varela Round","Apple Color Emoji","Segoe UI Emoji","Noto Color Emoji",system-ui,sans-serif',andika:'"Andika","Apple Color Emoji","Segoe UI Emoji","Noto Color Emoji",system-ui,sans-serif',atkinson:'"Atkinson Hyperlegible","Apple Color Emoji","Segoe UI Emoji","Noto Color Emoji",system-ui,sans-serif'};
 // Word bubbling: copies of the word stacked in rings. The gap ring (background colour) sits on top of the outline ring (highlight colour).
 function bubbleShadow(gap,out,col,bg){
@@ -222,14 +222,32 @@ const listOf=id=>LISTS[id]||TOPICS[id];
 
 // ---------- rendering ----------
 const app=$('#app'), grid=$('#grid'), msgEl=$('#msg'), painEl=$('#pain'), sceneEl=$('#scene'), kbdEl=$('#kbd');
-function picHTML(it){ const u=it.img&&urls.get(it.img); return u?`<img src="${u}" alt="">`:`<span class="sym" aria-hidden="true">${esc(it.e)}</span>`; }
+// ---------- symbols: the same drawn pictures on every device (Fluent Flat by default, Twemoji optional, or the device's own emoji) ----------
+const SYM={}; for(const k in SYM_MAN) SYM[k]=new Set(SYM_MAN[k].split(' '));
+const symKey=e=>[...String(e||'')].filter(c=>c!=='\ufe0f').map(c=>c.codePointAt(0).toString(16)).join('-');
+function symSrc(e){
+  const m=settings.symbols||'fluent'; if(m==='device'||settings.cvi||!e) return '';
+  const k=symKey(e); let set=m==='twemoji'?'tw':'fl';
+  if(set==='fl'&&!SYM.fl.has(k)) set='tw';            // the few Fluent doesn't draw (number keys, flag) come from Twemoji
+  if(!SYM[set].has(k)) return '';
+  const t=+settings.skin||0; return `../sym/${set}/${k}${t&&SYM[set+'t'].has(k)?'~'+t:''}.svg`;
+}
+// a symbol sits where the emoji was, at 1em, so every existing size rule still applies
+function E(e){ const s=symSrc(e); return s?`<img class="se" src="${s}" alt="" draggable="false" data-e="${esc(e)}">`:esc(e); }
+// no picture file (offline before it was ever shown): fall back to the emoji so the button still works
+window.addEventListener('error',ev=>{ const t=ev.target; if(t&&t.tagName==='IMG'&&t.classList&&t.classList.contains('se')) t.replaceWith(document.createTextNode(t.dataset.e||'')); },true);
+function warmSyms(){ if(settings.symbols==='device'||!navigator.onLine) return; const go=()=>{ const seen=new Set();
+  for(const k in ITEMS){ if(!k.startsWith('core:')) continue; const s=symSrc(ITEMS[k].e); if(s&&!seen.has(s)){ seen.add(s); new Image().src=s; } }
+  [...Object.values(TOPICS)].forEach(t=>{ const s=symSrc(t.e); if(s&&!seen.has(s)){ seen.add(s); new Image().src=s; } }); };
+  setTimeout(()=>(window.requestIdleCallback||setTimeout)(go),3000); }
+function picHTML(it){ const u=it.img&&urls.get(it.img); return u?`<img src="${u}" alt="">`:`<span class="sym" aria-hidden="true">${E(it.e)}</span>`; }
 function tileHTML(it,extra='',act='tile'){
   const l2=settings.showL2&&settings.lang2&&!it.label&&!it.custom?`<small>${esc(it.w[L(settings.lang2)])}</small>`:'';
   const vo=it.audio&&urls.get(it.audio)?'<span class="vo" aria-hidden="true">🎙️</span>':'';
   return `<button class="tile dwell fk-${it.c} ${extra}" data-act="${act}" data-id="${esc(it.key)}">${vo}<span class="pic">${picHTML(it)}</span><span class="lbl">${esc(word(it))}${l2}</span></button>`;
 }
-const folderHTML=(id,e,n,count,img)=>`<button class="tile dwell folder" data-act="go" data-id="${esc(id)}">${count!=null?`<span class="cnt">${count}</span>`:''}<span class="pic">${img?`<img src="${img}" alt="">`:`<span class="sym" aria-hidden="true">${e}</span>`}</span><span class="lbl">${esc(n)}</span></button>`;
-const noteHTML=(e,t)=>`<div class="tile note"><span class="sym" aria-hidden="true">${e}</span><span class="lbl">${t}</span></div>`;
+const folderHTML=(id,e,n,count,img)=>`<button class="tile dwell folder" data-act="go" data-id="${esc(id)}">${count!=null?`<span class="cnt">${count}</span>`:''}<span class="pic">${img?`<img src="${img}" alt="">`:`<span class="sym" aria-hidden="true">${E(e)}</span>`}</span><span class="lbl">${esc(n)}</span></button>`;
+const noteHTML=(e,t)=>`<div class="tile note"><span class="sym" aria-hidden="true">${E(e)}</span><span class="lbl">${t}</span></div>`;
 function zoneOf(x,y){ return Math.min(2,Math.max(0,Math.floor(x/innerWidth*3)))+3*Math.min(2,Math.max(0,Math.floor(y/innerHeight*3))); }
 function zoneStats(){ return log.zones.map(z=>z.n>=2?z.sum/z.n:null); }
 function weakZones(){ const av=zoneStats(), have=av.filter(v=>v!=null); if(have.length<5) return av.map(()=>false);
@@ -363,11 +381,11 @@ function renderNav(){
 function section(){ const v=view; if(v.startsWith('scene:')) return 'scenes';
   if(v.startsWith('pgroup:')||v.startsWith('list:')||v.startsWith('act')||v==='personal'||v==='topics') return 'library'; return v; }
 function renderYesNo(){
-  $('#yesno').innerHTML=['core:yes','core:no'].map(k=>{const it=getItem(k); return `<button class="yn dwell fk-${it.c}" data-act="tile" data-id="${k}" aria-label="${esc(word(it))}"><span class="sym" aria-hidden="true">${esc(it.e)}</span><span class="lbl">${esc(word(it))}</span></button>`;}).join('');
+  $('#yesno').innerHTML=['core:yes','core:no'].map(k=>{const it=getItem(k); return `<button class="yn dwell fk-${it.c}" data-act="tile" data-id="${k}" aria-label="${esc(word(it))}"><span class="sym" aria-hidden="true">${E(it.e)}</span><span class="lbl">${esc(word(it))}</span></button>`;}).join('');
 }
 function chipHTML(it){
   const u=it.img&&urls.get(it.img);
-  return `<span class="chip fk-${it.c}">${u?`<img src="${u}" alt="">`:`<span class="e" aria-hidden="true">${esc(it.e)}</span>`}<span class="w">${esc(word(it))}</span></span>`;
+  return `<span class="chip fk-${it.c}">${u?`<img src="${u}" alt="">`:`<span class="e" aria-hidden="true">${E(it.e)}</span>`}<span class="w">${esc(word(it))}</span></span>`;
 }
 // ---------- Next row: grammar-aware suggestions plus the child's own learned word pairs ----------
 const NEXT_LISTS={want:['drinks','food','toys'],need:['drinks','food','body'],like:['food','toys','animals'],get:['drinks','food','toys'],have:['food','toys'],
@@ -400,7 +418,7 @@ function renderNext(){
   const s=suggestions();
   nx.querySelector('.nrow').innerHTML=fx.join('')+Array.from({length:6-fx.length},(_,i)=>{ const it=s[i]; if(!it) return '<div class="nx blank" aria-hidden="true"></div>';
     const u=it.img&&urls.get(it.img);
-    return `<button class="nx dwell fk-${it.c}" data-act="tile" data-id="${esc(it.key)}"><span class="e" aria-hidden="true">${u?`<img src="${u}" alt="" style="width:1.6em;height:1.6em;object-fit:cover;border-radius:50%">`:esc(it.e)}</span><span class="w">${esc(word(it))}</span></button>`; }).join('');
+    return `<button class="nx dwell fk-${it.c}" data-act="tile" data-id="${esc(it.key)}"><span class="e" aria-hidden="true">${u?`<img src="${u}" alt="" style="width:1.6em;height:1.6em;object-fit:cover;border-radius:50%">`:E(it.e)}</span><span class="w">${esc(word(it))}</span></button>`; }).join('');
 }
 function learnPair(prev,it){ const a=prev?prev.key:'^', b=it.key; if(!b||b==='pain'||b.startsWith('typed:')||(a!=='^'&&(a==='pain'||a.startsWith('typed:')))) return;
   const m=log.next[a]=log.next[a]||{}; m[b]=(m[b]||0)+1;
@@ -472,7 +490,7 @@ function renderScene(id){
   if(!b&&!c){ back(); return; }
   const hs=+settings.hs; let inner='', cls='', style='';
   if(b){ cls='sc-'+b.id; inner=b.hot.map((h,i)=>{ const it=getItem(`scn:${b.id}:${i}`); const u=it.img&&urls.get(it.img);
-      return `<button class="hot dwell fk-${it.c}" data-act="tile" data-id="scn:${b.id}:${i}" style="left:${h.x}%;top:${h.y}%"><span class="sym" aria-hidden="true">${u?`<img src="${u}" alt="" style="width:${hs*.6}px;height:${hs*.6}px;object-fit:cover;border-radius:50%">`:esc(it.e)}</span><span class="lbl">${esc(word(it))}</span></button>`; }).join(''); }
+      return `<button class="hot dwell fk-${it.c}" data-act="tile" data-id="scn:${b.id}:${i}" style="left:${h.x}%;top:${h.y}%"><span class="sym" aria-hidden="true">${u?`<img src="${u}" alt="" style="width:${hs*.6}px;height:${hs*.6}px;object-fit:cover;border-radius:50%">`:E(it.e)}</span><span class="lbl">${esc(word(it))}</span></button>`; }).join(''); }
   else { cls='photo'; const u=urls.get(c.img)||'';
     inner=`<img class="bgimg" src="${u}" alt="">`+c.hot.map((h,i)=>`<button class="hot dwell" data-act="tile" data-id="scn:${c.id}:${i}" style="left:${h.x}%;top:${h.y}%"><span class="lbl">${esc(h.label)}</span></button>`).join(''); }
   sceneEl.innerHTML=`<div class="sbox ${cls}" style="${style};--hs:${hs}px">${inner}</div>`;
@@ -837,7 +855,7 @@ function syncSettings(){
   $('#lang').value=settings.lang;
   $('#lang2').innerHTML='<option value="">None</option>'+Object.entries(LANGS).filter(([k])=>k!==settings.lang).map(([k,v])=>`<option value="${k}">${v.name}</option>`).join('');
   $('#lang2').value=settings.lang2; $('#gridSize').value=GRID_IDS.includes(settings.grid)?settings.grid:'custom'; syncGridCustom();
-  $('#vocab').value=settings.vocab; $('#tileStyle').value=settings.tileStyle; $('#tint').value=settings.tint||'bright'; $('#wordSize').value=settings.wordSize; $('#wordSizeOut').textContent=settings.wordSize+'%'; $('#tileSize').value=settings.tileSize; $('#tileSizeOut').textContent=settings.tileSize>=100?'Fill the space':settings.tileSize+'%'; $('#layout').value=settings.layout; $('#hs').value=settings.hs;
+  $('#vocab').value=settings.vocab; $('#tileStyle').value=settings.tileStyle; $('#tint').value=settings.tint||'bright'; $('#symSet').value=settings.symbols||'fluent'; $('#skin').value=String(settings.skin||0); renderSkin(); $('#wordSize').value=settings.wordSize; $('#wordSizeOut').textContent=settings.wordSize+'%'; $('#tileSize').value=settings.tileSize; $('#tileSizeOut').textContent=settings.tileSize>=100?'Fill the space':settings.tileSize+'%'; $('#layout').value=settings.layout; $('#hs').value=settings.hs;
   BOOLS.forEach(k=>$('#'+k).checked=!!settings[k]);
   $('#partnerOn').checked=settings.partner;
   $('#cvi').checked=!!settings.cvi; $('#cviGrid').value=settings.cviGrid; $('#ynPos').value=settings.ynPos||''; $('#motion').value=settings.motion; $('#field').value=settings.field;
@@ -879,6 +897,11 @@ $('#wordSize').addEventListener('input',e=>{ settings.wordSize=+e.target.value; 
 $('#vocab').addEventListener('change',e=>{ settings.vocab=e.target.value; save(); });
 $('#tileStyle').addEventListener('change',e=>{ settings.tileStyle=e.target.value; save(); });
 $('#tint').addEventListener('change',e=>{ settings.tint=e.target.value; save(); });
+$('#symSet').addEventListener('change',e=>{ settings.symbols=e.target.value; save(); renderAll(); renderNext(); renderSkin(); warmSyms(); });
+$('#skin').addEventListener('change',e=>{ settings.skin=+e.target.value; save(); renderAll(); renderNext(); renderSkin(); });
+// a row of the people symbols in each skin tone, so parents can see the choice
+function renderSkin(){ const box=$('#skinPrev'); if(!box) return; const off=settings.symbols==='device';
+  $('#skin').disabled=off; box.innerHTML=off?'':['🙋','👩','👨','👧','🧒'].map(e=>E(e)).join(''); }
 $('#tileSize').addEventListener('input',e=>{ settings.tileSize=+e.target.value; $('#tileSizeOut').textContent=settings.tileSize>=100?'Fill the space':settings.tileSize+'%'; save(); });
 $('#layout').addEventListener('change',e=>{ settings.layout=e.target.value; hist=[]; page=0;
   if(settings.layout==='yesno'){ view='yesno'; } else if(gaze()){ view=homeView(); if(['8x6','10x6','6x5'].includes(settings.grid)) settings.grid='4x4'; } else { view='core'; }
@@ -1168,7 +1191,7 @@ function renderLangGrowth(){ const box=$('#langGrowth'); if(!box) return; const 
   const kinds=Object.entries(now.kinds).sort((a,b)=>b[1]-a[1]), kt=kinds.reduce((a,[,n])=>a+n,0);
   box.innerHTML=`<div class="lg-wrap"><table class="lg"><thead><tr><th></th><td>${esc(last)}</td><td>${esc(month)}</td><td></td></tr></thead><tbody>
     ${row('Different words',now.ndw,was.ndw)}${row('Messages spoken',now.msgs,was.msgs)}${row('Words per message',now.mlu,was.mlu,true)}${row('Messages with 2 or more words',now.comb,was.comb,false,'%')}${row('Longest message, in words',now.max,was.max)}${row('New words',now.fresh.length,was.fresh.length)}</tbody></table></div>
-    ${now.fresh.length?`<h3 class="lg-h">New words in ${esc(month)}</h3><div class="lg-new">${now.fresh.slice(0,30).map(k=>{ const it=getItem(k)||{c:'w',e:''}; return `<span class="fk-${it.c}"><i aria-hidden="true">${esc(it.e||'')}</i>${esc(keyLabel(k))}</span>`; }).join('')}</div>`:''}
+    ${now.fresh.length?`<h3 class="lg-h">New words in ${esc(month)}</h3><div class="lg-new">${now.fresh.slice(0,30).map(k=>{ const it=getItem(k)||{c:'w',e:''}; return `<span class="fk-${it.c}"><i aria-hidden="true">${E(it.e||'')}</i>${esc(keyLabel(k))}</span>`; }).join('')}</div>`:''}
     ${kt?`<h3 class="lg-h">Kinds of words</h3><div class="lg-kinds" role="img" aria-label="${kinds.map(([c,n])=>`${n} ${KIND_N[c]||c}`).join(', ')}">${kinds.map(([c,n])=>`<i class="fk-${c}" style="flex:${n}" title="${n} ${esc(KIND_N[c]||c)}"></i>`).join('')}</div>
       <div class="lg-key">${kinds.map(([c,n])=>`<span><i class="fk-${c}"></i>${n} ${esc(KIND_N[c]||c)}</span>`).join('')}</div>`:''}
     <p class="bm-note">These numbers show how the child uses the board, not everything they can communicate. Read them alongside your observations in Goals.</p>`; }
@@ -1181,7 +1204,7 @@ function renderBoardMap(){
   const third=[0,0,0]; keys.forEach((k,i)=>{ const col=i%cols; third[Math.min(2,Math.floor(col/cols*3))]+=n[i]; });
   const pct=v=>tot?Math.round(v/tot*100):0, unused=n.filter(v=>!v).length;
   box.innerHTML=`<div class="bm-grid" style="grid-template-columns:repeat(${cols},minmax(0,1fr))">${keys.map((k,i)=>{ const it=getItem(k); if(!it) return '<span></span>';
-      const h=n[i]/max; return `<span class="bm-c fk-${it.c}${n[i]?'':' zero'}" style="--u:${(h*100).toFixed(0)}%" title="${esc(word(it))}: ${n[i]}"><i aria-hidden="true">${esc(it.e||'')}</i><b>${esc(word(it))}</b>${n[i]?`<em>${n[i]}</em>`:''}</span>`; }).join('')}</div>
+      const h=n[i]/max; return `<span class="bm-c fk-${it.c}${n[i]?'':' zero'}" style="--u:${(h*100).toFixed(0)}%" title="${esc(word(it))}: ${n[i]}"><i aria-hidden="true">${E(it.e||'')}</i><b>${esc(word(it))}</b>${n[i]?`<em>${n[i]}</em>`:''}</span>`; }).join('')}</div>
     ${tot?`<div class="bm-sides" aria-label="Choices by side of the board">${['Left','Middle','Right'].map((l,i)=>`<div style="flex:${Math.max(pct(third[i]),6)}"><b>${pct(third[i])}%</b><span>${l}</span></div>`).join('')}</div>
     <p class="bm-note">${unused} of ${keys.length} buttons have not been used yet. ${Math.max(...third.map(pct))>=60?'Most choices come from one side. If the child uses eye gaze or has a visual field difficulty, check the iPad position and recalibrate, or ask the therapist whether the board layout suits them.':'Choices come from across the board.'}</p>`
     :'<p class="bm-note">As the child uses the Core words page, the buttons they choose fill in here. Darker means used more often. Buttons that stay empty may be hard to reach or not known yet.</p>'}`;
@@ -1192,7 +1215,7 @@ function renderInsights(){
   $('#accNote').textContent= acc>=20&&tot>=20 ? 'Many words are deleted straight after being chosen. Try a longer dwell time or a smaller grid.' :
     `Counting since ${new Date(log.since).toLocaleDateString('en-ZA',{day:'numeric',month:'long',year:'numeric'})}.`;
   const top=Object.entries(log.sel).sort((a,b)=>b[1]-a[1]).slice(0,10);
-  $('#topWords').innerHTML= top.length ? `<ol class="tw">${top.map(([k,n])=>{ const it=getItem(k)||{c:'w',e:''}; return `<li class="fk-${it.c}"><span class="tw-e" aria-hidden="true">${esc(it.e||'')}</span><b>${esc(keyLabel(k))}</b><i style="width:${Math.max(4,n/top[0][1]*100)}%"></i><em>${n}</em></li>`; }).join('')}</ol>` :
+  $('#topWords').innerHTML= top.length ? `<ol class="tw">${top.map(([k,n])=>{ const it=getItem(k)||{c:'w',e:''}; return `<li class="fk-${it.c}"><span class="tw-e" aria-hidden="true">${E(it.e||'')}</span><b>${esc(keyLabel(k))}</b><i style="width:${Math.max(4,n/top[0][1]*100)}%"></i><em>${n}</em></li>`; }).join('')}</ol>` :
     '<div class="empty-state">Words the child chooses will appear here, most used first.</div>';
   $('#recent').innerHTML= log.recent.length ? `<ul class="rs">${log.recent.slice(0,12).map(r=>`<li><span class="rs-b">${esc(r.s)}</span><time>${fmtDate(r.t)}</time></li>`).join('')}</ul>` :
     '<div class="empty-state">Each message the child speaks is listed here, showing how sentence length grows over time.</div>';
@@ -1506,14 +1529,14 @@ const SCH_T={schedule:['My day','My dag'],firstthen:['First, then','Eers, dan']}
 const SW={first:['First','Eers'],then:['Then','Dan'],now:['Now','Nou'],done:['Finished','Klaar'],next:['Finished! What’s next?','Klaar! Wat’s volgende?'],timer:['Timer','Tydhouer']};
 const sw=k=>SW[k][settings.lang==='af'?1:0];
 function schedTile(st,i){ const cls=i<sched.now?' sch-done':i===sched.now?' sch-now':'';
-  return `<button class="tile dwell sch fk-p${cls}" data-act="schsay" data-id="${i}">${i<sched.now?'<span class="vo" aria-hidden="true">✅</span>':''}<span class="pic"><span class="sym" aria-hidden="true">${esc(st.e)}</span></span><span class="lbl">${i===sched.now?`<small class="when">${sw('now')}</small>`:''}${esc(schL(st))}</span></button>`; }
+  return `<button class="tile dwell sch fk-p${cls}" data-act="schsay" data-id="${i}">${i<sched.now?'<span class="vo" aria-hidden="true">✅</span>':''}<span class="pic"><span class="sym" aria-hidden="true">${E(st.e)}</span></span><span class="lbl">${i===sched.now?`<small class="when">${sw('now')}</small>`:''}${esc(schL(st))}</span></button>`; }
 function scheduleCells(){ if(!sched.steps.length) return [noteHTML('🗓️','Add the steps of the day: hold the gear › My day')];
   return [...sched.steps.map(schedTile),
     `<button class="tile dwell fk-v sch-next" data-act="schnext"><span class="pic"><span class="sym" aria-hidden="true">✅</span></span><span class="lbl">${sw('next')}</span></button>`,
     folderHTML('firstthen','👉',SCH_T.firstthen[settings.lang==='af'?1:0]),
     `<button class="tile dwell fk-x" data-act="timer"><span class="pic"><span class="sym" aria-hidden="true">⏳</span></span><span class="lbl">${sw('timer')}</span></button>`]; }
 function firstThenCells(){ const a=sched.steps[sched.now], b=sched.steps[sched.now+1]; if(!a) return [noteHTML('🎉',settings.lang==='af'?'Die dag is klaar':'The day is done')];
-  const big=(st,w,act)=>`<button class="tile dwell ft fk-p" data-act="${act}" data-id="${act==='schsay'?sched.steps.indexOf(st):''}"><span class="lbl"><small class="when">${w}</small>${esc(schL(st))}</span><span class="pic"><span class="sym" aria-hidden="true">${esc(st.e)}</span></span></button>`;
+  const big=(st,w,act)=>`<button class="tile dwell ft fk-p" data-act="${act}" data-id="${act==='schsay'?sched.steps.indexOf(st):''}"><span class="lbl"><small class="when">${w}</small>${esc(schL(st))}</span><span class="pic"><span class="sym" aria-hidden="true">${E(st.e)}</span></span></button>`;
   return [big(a,sw('first'),'schsay'),...(b?[big(b,sw('then'),'schsay')]:[]),`<button class="tile dwell fk-v sch-next" data-act="schnext"><span class="pic"><span class="sym" aria-hidden="true">✅</span></span><span class="lbl">${sw('done')}</span></button>`]; }
 function schedSay(i){ const st=sched.steps[+i]; if(!st) return; const w=+i===sched.now?sw('now'):+i===sched.now+1?sw('then'):'';
   tts((w?w+', ':'')+schL(st)); }
@@ -2624,3 +2647,5 @@ function wsChild(){ const el=$('#wsChild'); if(!el) return; const nm=window.khul
   const ini=(nm||'K').split(/\s+/).map(x=>x[0]).join('').slice(0,2).toUpperCase(), r=role==='parent'?'You are on the family team':nm?'Child’s board':'Board on this device';
   el.innerHTML=`<span class="av">${ph?`<img src="${ph}" alt="">`:esc(ini)}</span><span><b>${esc(nm||'This board')}</b><small>${esc(r)}</small></span>`; }
 $$('[data-wsopen]').forEach(b=>b.addEventListener('click',()=>{ const k=b.dataset.wsopen; if(k==='print') openPrint('board'); else if(k==='academy') openAcad(); else if(k==='coach') openCoach(); }));
+
+warmSyms();

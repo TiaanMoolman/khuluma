@@ -4,6 +4,7 @@ South African AAC web app for children (eye gaze, switch, touch, CVI). Live at h
 
 ## Build and test
 - Edit sources in `src/`, then run `python3 src/build.py` → writes `app/index.html` (app), `index.html` (landing) and `privacy/index.html` (from `src/privacy.html`). Never edit those two outputs by hand.
+- Pictures: `/sym/fl` (Fluent Emoji Flat, default) and `/sym/tw` (Twemoji); `src/symbols.js` lists what exists. After adding vocabulary with new emoji, rerun `tools/symbols.py` (see its docstring) so the new pictures are bundled.
 - Academy lesson text lives in `src/academy.js`; extra vocabulary (Dec 2026 topics) in `src/vocab2.js` (both inlined by build.py).
 - Approved word corrections from Language review (`supabase/language.sql`) are fetched at start and applied over ITEMS; the review CSV export is how corrections get merged back into `src/langs.js`.
 - CSS lives in `src/shell.html` (real) and is mirrored in `src/style.css`; change both.

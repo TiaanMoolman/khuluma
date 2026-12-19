@@ -1252,6 +1252,11 @@ html[data-model="1"] #board{outline:6px solid #8e6ee0;outline-offset:-6px}
   .tw li{grid-template-columns:24px 76px minmax(0,1fr) 24px}
   .bm-c b{display:none}
 }
+
+/* bundled symbols: an image in the emoji's place, sized by the same font-size rules */
+img.se{width:1em;height:1em;object-fit:contain;display:inline-block;vertical-align:-.12em;border-radius:0;pointer-events:none;-webkit-user-drag:none}
+.tile .pic .sym img.se,#app.ts-classic .tile .pic .sym img.se{width:1em;height:1em;object-fit:contain;border-radius:0}
+.skin-prev{display:flex;gap:6px;font-size:28px;margin-top:8px}
 </style>
 
 <div id="planBar" hidden role="status"></div>
@@ -1475,6 +1480,8 @@ html[data-model="1"] #board{outline:6px solid #8e6ee0;outline-offset:-6px}
         <div class="row"><label for="vocab">Vocabulary<small>Advanced adds 20 more themed pages to the Library: kitchen, shopping, safety, months, school subjects, sensory, more actions and more.</small></label><select id="vocab"><option value="standard">Standard</option><option value="advanced">Advanced</option></select><span></span></div>
         <div class="row"><label for="tileStyle">Button style<small>Classic: the word on top and a large picture below, on raised buttons. Picture card: the picture on top and the word in a coloured band below.</small></label><select id="tileStyle"><option value="classic">Classic (word on top)</option><option value="card">Picture card (word below)</option></select><span></span></div>
         <div class="row"><label for="tint">Colours<small>Bright: strong word colours, easy to tell apart (people yellow, actions green, describing blue, things orange). Soft: gentle pastel colours.</small></label><select id="tint"><option value="bright">Bright</option><option value="soft">Soft</option></select></div>
+        <div class="row"><label for="symSet">Pictures<small>Fluent: clear drawn pictures that look the same on every iPad, tablet and computer. Twemoji: bold, simple pictures. This device: the emoji built into this device, which look different on Apple, Android and Windows. CVI mode always uses its own high-contrast settings. Pictures: Fluent Emoji by Microsoft (MIT licence); Twemoji by Twitter and contributors (CC BY 4.0).</small></label><select id="symSet"><option value="fluent">Fluent (recommended)</option><option value="twemoji">Twemoji</option><option value="device">This device’s emoji</option></select></div>
+        <div class="row"><label for="skin">Skin tone for people<small>Choose the skin tone of the people pictures, so mum, dad and friends can look like your family.</small><span id="skinPrev" class="skin-prev" aria-hidden="true"></span></label><select id="skin"><option value="0">Yellow (neutral)</option><option value="1">Light</option><option value="2">Medium-light</option><option value="3">Medium</option><option value="4">Medium-dark</option><option value="5">Dark</option></select></div>
         <div class="row"><label for="wordSize">Word size<small>How big the words on the buttons are</small></label><input type="range" id="wordSize" min="70" max="150" step="10"><output id="wordSizeOut"></output></div>
         <div class="row"><label for="tileSize">Button size<small>Make the buttons smaller to leave more space between them. Space helps eye gaze and children who touch the wrong button.</small></label><input type="range" id="tileSize" min="50" max="100" step="5"><output id="tileSizeOut"></output></div>
         <div id="coreMap"></div>
