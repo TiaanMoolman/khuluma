@@ -83,7 +83,7 @@ const GRID_IDS=GRIDS.map(g=>g[0]);
 const validGrid=g=>{ const m=/^(\d+)x(\d+)$/.exec(g||''); return !!m&&+m[1]>=1&&+m[1]<=10&&+m[2]>=1&&+m[2]<=6; };
 const DEF={grow:'fixed',finalGrid:'8x6',touchAct:'release',holdMs:0,scanMode:'auto',scanFirst:0,scanLoops:2,swMove:' ',swSel:'Enter',profiles:[],audScan:'off',ynPos:'',mode:'ipad',dwell:1200,scan:1500,guard:700,grid:'8x6',lang:'en',lang2:'',showL2:false,labels:true,speakEach:true,hc:false,voice:'',rate:0.9,
   psize:'220',restBtn:true,skipWeak:false,partner:false,simpleBody:false,mirror:true,grammar:true,hs:'124',layout:'core',
-  cvi:false,cviGrid:'2x1',cviColour:'#ffd400',sil:false,motion:'gentle',spotMs:3500,field:'centre',lookSpeak:false,suggest:true,forms:true,teen:false,tileSize:100,tileStyle:'classic',tint:'bright',symbols:'fluent',skin:0,cviPics:'hc',plate:false,look:'notebook',clickSound:false,vocab:'standard',words:'core',wordSize:100,bubble:false,bOut:8,bGap:5,bLight:false,bHide:false,cviFont:'nunito',cviText:110,gChoices:3,gTopic:'mix'};
+  cvi:false,cviGrid:'2x1',cviColour:'#ffd400',sil:false,motion:'gentle',spotMs:3500,field:'centre',lookSpeak:false,suggest:true,forms:true,teen:false,tileSize:100,tileStyle:'classic',tint:'bright',symbols:'fluent',skin:0,cviPics:'hc',plate:false,look:'device',clickSound:false,vocab:'standard',words:'core',wordSize:100,bubble:false,bOut:8,bGap:5,bLight:false,bHide:false,cviFont:'nunito',cviText:110,gChoices:3,gTopic:'mix'};
 const CVI_FONTS={nunito:'"Nunito","Apple Color Emoji","Segoe UI Emoji","Noto Color Emoji",system-ui,sans-serif',varela:'"Varela Round","Apple Color Emoji","Segoe UI Emoji","Noto Color Emoji",system-ui,sans-serif',andika:'"Andika","Apple Color Emoji","Segoe UI Emoji","Noto Color Emoji",system-ui,sans-serif',atkinson:'"Atkinson Hyperlegible","Apple Color Emoji","Segoe UI Emoji","Noto Color Emoji",system-ui,sans-serif'};
 // Word bubbling: copies of the word stacked in rings. The gap ring (background colour) sits on top of the outline ring (highlight colour).
 function bubbleShadow(gap,out,col,bg){
@@ -97,7 +97,7 @@ const CVI_COLOURS=[['#ff2a2a','Red'],['#ffd400','Yellow'],['#ff8c00','Orange'],[
 const ls={get(k,d){try{const v=localStorage.getItem(k);return v?JSON.parse(v):d;}catch(e){return d;}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v));}catch(e){}}};
 const firstRun=!ls.get('khuluma.v1',null);
 // boards saved before "words stay in place" existed keep resizing, so no child's word positions ever change without the therapist choosing it
-function normSettings(raw){ const s=Object.assign({},DEF,raw||{}); if(raw&&Object.keys(raw).length&&!('grow' in raw)) s.grow='classic'; if(raw&&!('cviPics' in raw)&&raw.cvi) s.cviPics='emoji'; if(!validGrid(s.finalGrid)) s.finalGrid='8x6'; return s; }
+function normSettings(raw){ const s=Object.assign({},DEF,raw||{}); if(raw&&Object.keys(raw).length&&!('grow' in raw)) s.grow='classic'; if(raw&&!('cviPics' in raw)&&raw.cvi) s.cviPics='emoji'; if(!s.lookSet) s.look='device'; if(!validGrid(s.finalGrid)) s.finalGrid='8x6'; return s; }
 // approved corrections from Language review (fetched by cloud.js, kept on the device so they also work offline)
 function applyLangWords(){ Object.entries(LI).forEach(([lang,i])=>{ const m=ls.get('khuluma.lw.'+lang,null); if(!m) return;
   Object.entries(m).forEach(([k,t])=>{ if(k.startsWith('topic:')){ const tp=TOPICS[k.slice(6)]||LISTS[k.slice(6)]; if(tp){ tp.n0=tp.n0||[...tp.n]; tp.n[i]=t; } }
@@ -445,7 +445,7 @@ function renderUI(){
   if(settings.lang2) $('#langCodes').textContent=`${LANGS[settings.lang].code} ⇄ ${LANGS[settings.lang2].code}`;
   app.classList.toggle('gaze',gaze()&&settings.layout!=='yesno'); app.classList.toggle('yesno-only',settings.layout==='yesno'); if(settings.ynPos==='split'&&!settings.ynSet) settings.ynPos='';   // undo yesterday's default for boards that never chose
   app.dataset.yn=settings.ynPos||(settings.cvi?'split':'right');
-  app.classList.toggle('cvi',!!settings.cvi); app.classList.toggle('ts-classic',settings.tileStyle==='classic'&&!settings.cvi&&!settings.teen); app.classList.toggle('teen',!!settings.teen&&!settings.cvi); app.classList.toggle('bright',settings.tint!=='soft'); app.classList.toggle('plate',!!settings.plate); ['notebook','device'].forEach(l=>app.classList.toggle('look-'+l,settings.look===l)); document.documentElement.dataset.look=settings.look||'classic'; app.style.setProperty('--word-scale',(settings.wordSize||100)/100); document.body.classList.toggle('cvi-on',!!settings.cvi);
+  app.classList.toggle('cvi',!!settings.cvi); app.classList.toggle('ts-classic',settings.tileStyle==='classic'&&!settings.cvi&&!settings.teen); app.classList.toggle('teen',!!settings.teen&&!settings.cvi); app.classList.toggle('bright',settings.tint!=='soft'); app.classList.toggle('plate',!!settings.plate); ['notebook','device'].forEach(l=>app.classList.toggle('look-'+l,settings.look===l)); document.documentElement.dataset.look=settings.look||'device'; app.style.setProperty('--word-scale',(settings.wordSize||100)/100); document.body.classList.toggle('cvi-on',!!settings.cvi);
   app.classList.toggle('sil',!!settings.sil); ['gentle','spotlight'].forEach(m=>app.classList.toggle('motion-'+m,settings.cvi&&settings.motion===m));
   ['left','right','lower','centre'].forEach(f=>app.classList.toggle('field-'+f,settings.cvi&&settings.field===f));
   app.style.setProperty('--cvi',settings.cviColour); applyCviText(app); app.classList.toggle('nolabels',!settings.labels); app.classList.toggle('hc',settings.hc); app.classList.toggle('editing',editing);
@@ -876,7 +876,7 @@ function syncSettings(){
   $('#lang').value=settings.lang;
   $('#lang2').innerHTML='<option value="">None</option>'+Object.entries(LANGS).filter(([k])=>k!==settings.lang).map(([k,v])=>`<option value="${k}">${v.name}</option>`).join('');
   $('#lang2').value=settings.lang2; $('#gridSize').value=GRID_IDS.includes(settings.grid)?settings.grid:'custom'; syncGridCustom();
-  $('#vocab').value=settings.vocab; $('#tileStyle').value=settings.tileStyle; $('#tint').value=settings.tint||'bright'; $('#look').value=settings.look||'notebook'; $('#symSet').value=settings.symbols||'fluent'; $('#cviPics').value=settings.cviPics||'hc'; $('#sil').disabled=settings.cviPics!=='emoji'; $('#skin').value=String(settings.skin||0); renderSkin(); $('#wordSize').value=settings.wordSize; $('#wordSizeOut').textContent=settings.wordSize+'%'; $('#tileSize').value=settings.tileSize; $('#tileSizeOut').textContent=settings.tileSize>=100?'Fill the space':settings.tileSize+'%'; $('#layout').value=settings.layout; $('#hs').value=settings.hs;
+  $('#vocab').value=settings.vocab; $('#tileStyle').value=settings.tileStyle; $('#tint').value=settings.tint||'bright'; $('#look').value=settings.look||'device'; $('#symSet').value=settings.symbols||'fluent'; $('#cviPics').value=settings.cviPics||'hc'; $('#sil').disabled=settings.cviPics!=='emoji'; $('#skin').value=String(settings.skin||0); renderSkin(); $('#wordSize').value=settings.wordSize; $('#wordSizeOut').textContent=settings.wordSize+'%'; $('#tileSize').value=settings.tileSize; $('#tileSizeOut').textContent=settings.tileSize>=100?'Fill the space':settings.tileSize+'%'; $('#layout').value=settings.layout; $('#hs').value=settings.hs;
   BOOLS.forEach(k=>$('#'+k).checked=!!settings[k]);
   $('#partnerOn').checked=settings.partner;
   $('#cvi').checked=!!settings.cvi; $('#cviGrid').value=settings.cviGrid; $('#ynPos').value=settings.ynPos||''; $('#motion').value=settings.motion; $('#field').value=settings.field;
@@ -918,7 +918,7 @@ $('#wordSize').addEventListener('input',e=>{ settings.wordSize=+e.target.value; 
 $('#vocab').addEventListener('change',e=>{ settings.vocab=e.target.value; save(); });
 $('#tileStyle').addEventListener('change',e=>{ settings.tileStyle=e.target.value; save(); });
 $('#tint').addEventListener('change',e=>{ settings.tint=e.target.value; save(); });
-$('#look').addEventListener('change',e=>{ settings.look=e.target.value; save(); applyMode(); renderAll(); });
+$('#look').addEventListener('change',e=>{ settings.look=e.target.value; settings.lookSet=true; save(); applyMode(); renderAll(); });
 $('#cviPics').addEventListener('change',e=>{ settings.cviPics=e.target.value; $('#sil').disabled=settings.cviPics!=='emoji'; save(); renderAll(); renderNext(); renderPreview(); warmSyms(); });
 $('#symSet').addEventListener('change',e=>{ settings.symbols=e.target.value; save(); renderAll(); renderNext(); renderSkin(); warmSyms(); });
 $('#skin').addEventListener('change',e=>{ settings.skin=+e.target.value; save(); renderAll(); renderNext(); renderSkin(); });
