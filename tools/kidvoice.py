@@ -19,7 +19,7 @@ If the voices themselves change, raise VERSION so devices fetch the new files (t
 """
 import json, os, re, subprocess, sys
 
-VERSION = 'v1'
+VERSION = 'v2'
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 OUT = os.path.join(ROOT, 'voice', VERSION)
 TEXTS = os.path.join(ROOT, 'tools', 'kidtexts.json')
@@ -72,11 +72,9 @@ def make(only=None):
             out = os.path.join(OUT, who, slug(t) + '.mp3')
             if os.path.exists(out): continue
             say = re.sub(r"\bi\b", 'I', t); say = say[:1].upper() + say[1:] + '.'
-            a, sr = k.create(say, voice=style, speed=1.0, lang='en-us'); sf.write('/tmp/kv.wav', a, sr)
-            af = (f'asetrate={int(sr * pitch)},aresample=24000,atempo={1 / pitch:.4f},highpass=f=90,'
-                  'silenceremove=start_periods=1:start_threshold=-50dB,areverse,silenceremove=start_periods=1:start_threshold=-50dB,areverse,'
-                  'acompressor=threshold=-18dB:ratio=3,volume=5dB,alimiter=limit=0.9,apad=pad_dur=0.04')
-            subprocess.run(['ffmpeg', '-y', '-loglevel', 'error', '-i', '/tmp/kv.wav', '-af', af, '-ac', '1', '-c:a', 'libmp3lame', '-b:a', '48k', out + '.tmp.mp3'])
+            a, sr = k.create(say, voice=style, speed=1.08, lang='en-us'); sf.write('/tmp/kv.wav', a, sr)   # same speed as the videos
+            af = f'asetrate={int(sr * pitch)},aresample=24000,atempo={1 / pitch:.4f},highpass=f=90,acompressor=threshold=-18dB:ratio=3,loudnorm=I=-16:TP=-1.5,aresample=24000'   # same sound as the videos
+            subprocess.run(['ffmpeg', '-y', '-loglevel', 'error', '-i', '/tmp/kv.wav', '-af', af, '-ac', '1', '-c:a', 'libmp3lame', '-b:a', '64k', out + '.tmp.mp3'])
             if os.path.exists(out + '.tmp.mp3'): os.replace(out + '.tmp.mp3', out)
     os.makedirs(os.path.join(OUT, 'girl'), exist_ok=True)
     for f in os.listdir(os.path.join(OUT, 'boy')):
@@ -84,7 +82,7 @@ def make(only=None):
         if not f.endswith('.mp3') or '.tmp.' in f or os.path.exists(g): continue
         subprocess.run(['ffmpeg', '-y', '-loglevel', 'error', '-i', os.path.join(OUT, 'boy', f), '-af',
                         f'asetrate={int(24000 * GIRL)},aresample=24000,atempo={1 / GIRL:.4f},highpass=f=100,alimiter=limit=0.9',
-                        '-ac', '1', '-c:a', 'libmp3lame', '-b:a', '48k', g])
+                        '-ac', '1', '-c:a', 'libmp3lame', '-b:a', '64k', g])
 
 def manifest():
     parts = []

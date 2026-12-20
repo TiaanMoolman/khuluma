@@ -596,17 +596,30 @@ function kidWarm(){ const who=kidWho(); if(!who) return; const ws=[...new Set($$
   ws.forEach(w=>{ const pl=kidPlan(w); if(pl) pl.parts.forEach(p=>kidBuf(pl.who,p.k).catch(()=>{})); }); }
 function speakU(text,onend,hk){ const plan=kidPlan(text); if(!plan) return speakDev(text,onend,hk);
   const tok=speakTok; let done=false; const fin=()=>{ if(!done){ done=true; hk&&hk.end&&hk.end(); onend&&onend(); } };
-  Promise.all(plan.parts.map(p=>kidBuf(plan.who,p.k))).then(async bufs=>{
+  Promise.all(plan.parts.map(p=>kidBuf(plan.who,p.k))).then(bufs=>{
     if(tok!==speakTok) return fin(); hk&&hk.start&&hk.start();
-    for(let i=0;i<bufs.length;i++){ if(tok!==speakTok) break; hk&&hk.word&&hk.word(plan.parts[i].ci); await playBuffer(bufs[i]); }
-    fin(); }).catch(()=>{ if(tok===speakTok&&!done) speakDev(text,onend,hk); }); }
+    // line the words up on the audio clock: silence at each edge cut off, a short natural gap between words
+    const ctx=audioCtx(); let t=ctx.currentTime+0.03, last=null; kidStop();
+    plan.parts.forEach((p,i)=>{ const [off,dur]=kidTrim(bufs[i]); const src=ctx.createBufferSource(); src.buffer=bufs[i]; src.connect(ctx.destination);
+      src.start(t,off,dur); kidSrcs.push(src); last=src; const at=(t-ctx.currentTime)*1000;
+      setTimeout(()=>{ if(tok===speakTok&&hk&&hk.word) hk.word(p.ci); },Math.max(0,at)); t+=dur+(i<plan.parts.length-1?KID_GAP:0); });
+    curSrc=last; last.onended=()=>{ if(curSrc===last) curSrc=null; };
+    setTimeout(()=>{ if(tok===speakTok) kidSrcs=[]; fin(); },(t-ctx.currentTime)*1000+20);
+  }).catch(()=>{ if(tok===speakTok&&!done) speakDev(text,onend,hk); }); }
+const KID_GAP=0.07;
+let kidSrcs=[];
+function kidStop(){ kidSrcs.forEach(x=>{ try{ x.stop(); }catch(e){} }); kidSrcs=[]; }
+// where the sound in a recording starts and ends (MP3 files carry a little silence at both ends)
+function kidTrim(buf){ if(buf._t) return buf._t; const d=buf.getChannelData(0), th=0.01, sr=buf.sampleRate; let a=0,b=d.length-1;
+  while(a<b&&Math.abs(d[a])<th) a++; while(b>a&&Math.abs(d[b])<th) b--;
+  const st=Math.max(0,a/sr-0.01), en=Math.min(buf.duration,b/sr+0.035); return buf._t=[st,Math.max(0.05,en-st)]; }
 function speakDev(text,onend,hk){ let started=false, done=false; const fin=()=>{ if(!done){ done=true; hk&&hk.end&&hk.end(); onend&&onend(); } };
   const go=(plain)=>{ const u=utter(text,plain); u.onstart=()=>{ started=true; hk&&hk.start&&hk.start(); }; if(hk&&hk.word) u.onboundary=e=>{ if(!e.name||e.name==='word') hk.word(e.charIndex); }; u.onend=fin; u.onerror=e=>{ const er=e&&e.error; if(er==='not-allowed'){ speechBlocked(); fin(); return; } if(!plain&&!started&&u._voice&&er!=='interrupted'&&er!=='canceled') retry(u); else fin(); };
     try{ if(speechSynthesis.paused) speechSynthesis.resume(); speechSynthesis.speak(u); }catch(e){ fin(); } return u; };
   const retry=u=>{ if(started||done) return; badVoices.add(u._voice); ls.set('khuluma.badVoices',[...badVoices]); try{ speechSynthesis.cancel(); }catch(e){} setTimeout(()=>go(true),60); };
   const u=go(false); if(u._voice) setTimeout(()=>{ if(!started&&!done&&!speechSynthesis.speaking&&speechOn) retry(u); },2500); }
 let curAudio=null, speakTok=0;
-function stopAll(){ speakTok++; try{speechSynthesis.cancel();}catch(e){} if(curAudio){ try{curAudio.pause();}catch(e){} curAudio=null; } if(curSrc){ try{curSrc.stop();}catch(e){} curSrc=null; } }
+function stopAll(){ speakTok++; kidStop(); try{speechSynthesis.cancel();}catch(e){} if(curAudio){ try{curAudio.pause();}catch(e){} curAudio=null; } if(curSrc){ try{curSrc.stop();}catch(e){} curSrc=null; } }
 let curSrc=null;
 function audioCtx(){ actx=actx||new (window.AudioContext||window.webkitAudioContext)(); if(actx.state==='suspended') actx.resume(); return actx; }
 document.addEventListener('pointerdown',()=>{ try{ audioCtx(); }catch(e){} },{capture:true,passive:true});

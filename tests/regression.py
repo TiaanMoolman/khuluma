@@ -319,7 +319,7 @@ async def main():
         got=[]; pg.on('request',lambda r: got.append(r.url) if '/voice/' in r.url else None)
         await pg.evaluate("window.__said=[]"); await pg.locator('#grid .tile.dwell:has(.lbl:text-is("want"))').first.click(); await pg.wait_for_timeout(1200)
         res=await pg.evaluate("performance.getEntriesByType('resource').map(e=>e.name).filter(n=>n.includes('/voice/'))")
-        check('child voice: board words load their recordings',any(u.endswith('/voice/v1/girl/want.mp3') for u in res+got),str(res[-3:]))
+        check('child voice: board words load their recordings',any(u.endswith('/voice/v2/girl/want.mp3') for u in res+got),str(res[-3:]))
         check('child voice: the device voice stays quiet',not any('want' in x for x in await pg.evaluate('__said')),str(await pg.evaluate('__said')))
         for w in ['I','want','play']: await pg.locator(f'#grid .tile.dwell:has(.lbl:text-is("{w}"))').first.click(); await pg.wait_for_timeout(700)
         await pg.evaluate("window.__said=[]"); await pg.click('[data-act="speak"]'); await pg.wait_for_timeout(2500)
