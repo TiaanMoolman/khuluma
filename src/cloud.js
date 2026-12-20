@@ -53,7 +53,7 @@ async function start(){
     sb.auth.signUp=async a=>{ const r=await su(a); if(!r.error&&r.data&&r.data.session) pendingPw=a.password; return r; }; }
   sb.auth.onAuthStateChange((ev,s)=>{ session=s;
     if(ev==='PASSWORD_RECOVERY'){ recovering=true; showAuth('recover'); }
-    if(ev==='SIGNED_OUT'){ const was=!!profile; profile=null; kids=[]; A.setRole(''); renderAccount();
+    if(ev==='SIGNED_OUT'){ const was=!!profile; profile=null; kids=[]; A.setRole(''); A.setAdmin&&A.setAdmin(false); renderAccount();
       if(was&&$('#auth').hidden){ toast('This device was signed out. Sign in again to keep syncing.'); showAuth('welcome'); } } });
   const {data}=await sb.auth.getSession(); session=data.session; ready=true; await loadPublic(); loadLangWords();
   window.addEventListener('online',()=>{ online=true; push().then(()=>pull()); });
@@ -97,7 +97,8 @@ async function afterSignIn(){
   renderAccount();
 }
 
-let acct=LS.get('khuluma.cloud.acct',null);       // plans, prices, trial length (from billing.sql)
+let acct=LS.get('khuluma.cloud.acct',null);
+if(acct&&acct.profile&&acct.profile.is_admin&&A.setAdmin) setTimeout(()=>A.setAdmin(true),0);   // remembered from last time, so it shows straight away (also offline)       // plans, prices, trial length (from billing.sql)
 async function loadMe(){
   if(!session) return;
   const uid=session.user.id;
@@ -109,6 +110,7 @@ async function loadMe(){
     const m=await sb.from('child_members').select('child_id,role,children(display_name)').eq('user_id',uid);
     if(!m.error) kids=(m.data||[]).map(r=>({id:r.child_id,role:r.role,name:(r.children||{}).display_name||'Child',has_therapist:true,licence:{state:'active'}})).sort((a,b)=>a.name.localeCompare(b.name)); }
   LS.set('khuluma.cloud.kids',kids);
+  A.setAdmin&&A.setAdmin(!!(profile&&profile.is_admin));   // the administrator gets the Administrator button as soon as the account is known
   if(pendingPw){ const pw=pendingPw; pendingPw=''; try{ await V.setup(pw); }catch(e){} }
   await loadOrgs();
   loadReviewer();

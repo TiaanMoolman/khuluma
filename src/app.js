@@ -382,10 +382,10 @@ function renderNav(){
   if(ctl.on) nav.push(['control','🏠','control']);
   const sec=section();
   let h=`<button class="nv hold" id="gearNav" aria-label="Carer settings, press and hold"><span class="i" aria-hidden="true">⚙︎</span><span>${esc(ui('hold'))}</span></button>`;
+  if(isAdmin) h+=`<a class="nv util adm-nv" href="/admin/" aria-label="Open the administrator page"><span class="i" aria-hidden="true">🛡️</span><span>Administrator</span></a>`;   // top of the menu, always in view
   h+=nav.map(([id,e,k])=>`<button class="nv dwell" data-act="${id==='back'?'back':'go'}" data-id="${id}" aria-current="${id===sec}"><span class="i" aria-hidden="true">${e}</span><span>${esc(ui(k))}</span></button>`).join('');
   if(view.startsWith('act:')&&!SES) h+=`<button class="nv hold" id="guideNav" aria-label="Adult guide and session, press and hold"><span class="i" aria-hidden="true">🎓</span><span>Hold: guide</span></button>`;
   if(settings.restBtn&&(settings.mode==='dwell'||settings.mode==='ipad')) h+=`<button id="restNav" class="nv util dwell" data-act="pause" aria-pressed="${paused}"><span class="i" aria-hidden="true">${paused?'▶️':'😌'}</span><span>${esc(paused?ui('resume'):ui('rest'))}</span></button>`;
-  if(isAdmin) h+=`<a class="nv util adm-nv" href="/admin/" aria-label="Open the administrator page"><span class="i" aria-hidden="true">🛡️</span><span>Administrator</span></a>`;
   $('#nav').innerHTML=h; hold($('#gearNav'),1500,openSettings); if($('#guideNav')){ hold($('#guideNav'),1000,()=>openGuide(view.slice(4))); $('#guideNav').addEventListener('click',()=>toast('Press and hold for the adult guide')); }
   $('#gearNav').addEventListener('click',()=>toast('Press and hold for 1.5 seconds to open carer settings'));
 }
