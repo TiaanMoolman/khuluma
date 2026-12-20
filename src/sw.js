@@ -36,7 +36,7 @@ self.addEventListener('fetch',e=>{
     })());
     return;
   }
-  if(url.origin===self.location.origin&&url.pathname.startsWith('/sym/')){
+  if(url.origin===self.location.origin&&(url.pathname.startsWith('/sym/')||url.pathname.startsWith('/voice/'))){   // pictures and child-voice recordings never change once published: keep them
     e.respondWith((async()=>{ const c=await caches.open(SYMC), hit=await c.match(req); if(hit) return hit;
       try{ const res=await fetch(req); if(res&&res.ok) c.put(req,res.clone()); return res; }catch(err){ return Response.error(); } })());
     return;

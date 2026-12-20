@@ -324,7 +324,7 @@ const EMERG_EN=['yes','no','help','stop','Wait','I need the toilet',"I'm hungry"
 function emergKeys(){ const N=s=>String(s).replace(/[’‘]/g,"'").toLowerCase(), seen=new Set(); return EMERG_EN.map(w=>Object.keys(ITEMS).find(k=>N(ITEMS[k].w[0])===N(w)&&!seen.has(w)&&(seen.add(w),true))).filter(Boolean); }
 function setLock(on){ lockMode=!!on; document.documentElement.classList.toggle('locked',lockMode); if(lockMode&&view!=='pain') view='core'; renderBoard(); renderNav&&renderNav(); }
 function setBanner(html){ const b=$('#planBar'); if(!b) return; b.innerHTML=html||''; b.hidden=!html; if(!html) b.classList.remove('warn'); document.documentElement.classList.toggle('has-plan',!!html); }
-function renderBoard(){
+function renderBoard(){ setTimeout(()=>{ try{ kidWarm(); }catch(e){} },400);
   app.classList.toggle('ynpage',view==='yesno');
   grid.hidden=true; painEl.hidden=true; sceneEl.hidden=true; kbdEl.hidden=true; $('#pager').hidden=true;
   if(settings.layout==='yesno'&&!lockMode) view='yesno';
@@ -576,7 +576,31 @@ function speechBlocked(){ speechOn=false; if(warnedBlocked) return; warnedBlocke
   toast('The browser has blocked the voice until someone clicks or taps on the page once. Click anywhere on the board, then try again.'); }
 if(ls.get('khuluma.badVoicesV',0)<2){ badVoices=new Set(); ls.set('khuluma.badVoices',[]); ls.set('khuluma.badVoicesV',2); }   // forget voices marked by mistake
 // Speak, and if nothing starts within 2 seconds, try again with the device's default voice and remember the silent voice.
-function speakU(text,onend,hk){ let started=false, done=false; const fin=()=>{ if(!done){ done=true; hk&&hk.end&&hk.end(); onend&&onend(); } };
+// Khuluma child voices (girl, boy): ready-made recordings of every English board word in /voice/<v>/<who>/ (list in voices.js).
+// A whole phrase plays as one recording when there is one, otherwise word by word. If any word has no recording, or a file
+// cannot load (offline and never played before), the device voice says the whole message instead. Family recordings still come first.
+const kidWho=()=>settings.lang==='en'&&/^kid:(girl|boy)$/.test(settings.voice||'')&&typeof KIDV!=='undefined'?settings.voice.slice(4):'';
+const kidSlug=t=>String(t).toLowerCase().replace(/[’‘]/g,"'").replace(/[^a-z0-9' ]+/g,' ').replace(/\s+/g,' ').trim().replace(/'/g,'_').replace(/[^a-z0-9_]+/g,'-').replace(/^-+|-+$/g,'');
+function kidPlan(text){ const who=kidWho(); if(!who) return null; const set=KIDV[who]; const whole=kidSlug(text); if(!whole) return null;
+  if(set.has(whole)) return {who,parts:[{k:whole,ci:0}]};
+  const parts=[]; const re=/[A-Za-z0-9’']+/g; let m;
+  while((m=re.exec(text))){ const k=kidSlug(m[0]); if(!k) continue; if(!set.has(k)) return null; parts.push({k,ci:m.index}); }
+  return parts.length?{who,parts}:null; }
+const kidBufs=new Map();
+function kidBuf(who,k){ const id=who+'/'+k; if(kidBufs.has(id)) return kidBufs.get(id);
+  const p=fetch(`../voice/${KIDV.v}/${who}/${k}.mp3`).then(r=>{ if(!r.ok) throw new Error('missing'); return r.arrayBuffer(); })
+    .then(ab=>new Promise((res,rej)=>{ try{ const q=audioCtx().decodeAudioData(ab,res,rej); if(q&&q.catch) q.catch(rej); }catch(e){ rej(e); } }));
+  kidBufs.set(id,p); p.catch(()=>kidBufs.delete(id)); return p; }
+// load the recordings for the words on screen, so the first tap plays at once
+function kidWarm(){ const who=kidWho(); if(!who) return; const ws=[...new Set($$('#grid .tile .lbl, #msg .chip').map(e=>e.textContent))].slice(0,80);
+  ws.forEach(w=>{ const pl=kidPlan(w); if(pl) pl.parts.forEach(p=>kidBuf(pl.who,p.k).catch(()=>{})); }); }
+function speakU(text,onend,hk){ const plan=kidPlan(text); if(!plan) return speakDev(text,onend,hk);
+  const tok=speakTok; let done=false; const fin=()=>{ if(!done){ done=true; hk&&hk.end&&hk.end(); onend&&onend(); } };
+  Promise.all(plan.parts.map(p=>kidBuf(plan.who,p.k))).then(async bufs=>{
+    if(tok!==speakTok) return fin(); hk&&hk.start&&hk.start();
+    for(let i=0;i<bufs.length;i++){ if(tok!==speakTok) break; hk&&hk.word&&hk.word(plan.parts[i].ci); await playBuffer(bufs[i]); }
+    fin(); }).catch(()=>{ if(tok===speakTok&&!done) speakDev(text,onend,hk); }); }
+function speakDev(text,onend,hk){ let started=false, done=false; const fin=()=>{ if(!done){ done=true; hk&&hk.end&&hk.end(); onend&&onend(); } };
   const go=(plain)=>{ const u=utter(text,plain); u.onstart=()=>{ started=true; hk&&hk.start&&hk.start(); }; if(hk&&hk.word) u.onboundary=e=>{ if(!e.name||e.name==='word') hk.word(e.charIndex); }; u.onend=fin; u.onerror=e=>{ const er=e&&e.error; if(er==='not-allowed'){ speechBlocked(); fin(); return; } if(!plain&&!started&&u._voice&&er!=='interrupted'&&er!=='canceled') retry(u); else fin(); };
     try{ if(speechSynthesis.paused) speechSynthesis.resume(); speechSynthesis.speak(u); }catch(e){ fin(); } return u; };
   const retry=u=>{ if(started||done) return; badVoices.add(u._voice); ls.set('khuluma.badVoices',[...badVoices]); try{ speechSynthesis.cancel(); }catch(e){} setTimeout(()=>go(true),60); };
@@ -954,19 +978,21 @@ function renderPreview(){ const p=$('#cviPreview'); if(!p) return;
   p.style.setProperty('--cvi',settings.cviColour); applyCviText(p);
   const a=getItem('drinks:water'), b=getItem('food:banana');
   p.innerHTML=tileHTML(a,'spot').replace(/ dwell/,'').replace(/ data-act="tile"/,'')+tileHTML(b).replace(/ dwell/,'').replace(/ data-act="tile"/,''); }
-$('#voice').addEventListener('change',e=>{ settings.voice=e.target.value; save(); voiceStatus(); });
+$('#voice').addEventListener('change',e=>{ settings.voice=e.target.value; save(); voiceStatus(); kidWarm(); });
 $('#testVoice').addEventListener('click',()=>sayText(SAMPLE[L()]));
 function fillVoiceSelect(){
   const sel=$('#voice'); if(!sel) return;
   const code=settings.lang, match=langVoices(code), rest=voices.filter(v=>!match.includes(v));
   const opt=v=>`<option value="${esc(v.voiceURI)}">${esc(v.name)} (${esc(v.lang)})</option>`;
-  sel.innerHTML=`<option value="">Automatic (best match)</option>`+(match.length?`<optgroup label="${LANGS[code].name}">${match.map(opt).join('')}</optgroup>`:'')+(rest.length?`<optgroup label="Other voices">${rest.map(opt).join('')}</optgroup>`:'');
-  sel.value=settings.voice||''; voiceStatus();
+  const kids=code==='en'&&typeof KIDV!=='undefined'?`<optgroup label="Khuluma child voices"><option value="kid:girl">Child voice: girl</option><option value="kid:boy">Child voice: boy</option></optgroup>`:'';
+  sel.innerHTML=`<option value="">Automatic (best match)</option>`+kids+(match.length?`<optgroup label="${LANGS[code].name}">${match.map(opt).join('')}</optgroup>`:'')+(rest.length?`<optgroup label="Other voices">${rest.map(opt).join('')}</optgroup>`:'');
+  sel.value=settings.voice||''; if(sel.value!==(settings.voice||'')&&/^kid:/.test(settings.voice||'')) sel.value=''; voiceStatus();
 }
 function voiceStatus(){
   const el=$('#voiceStatus'); if(!el) return;
   if(!('speechSynthesis' in window)){ el.textContent='This browser cannot speak aloud. Open the board in Safari on the iPad.'; return; }
   const n=LANGS[settings.lang].name;
+  if(kidWho()){ el.textContent=`Khuluma child voice (${kidWho()}): every board word is recorded in a child’s voice and plays without internet once it has been played. Words that are typed or not on the board use the device voice.`; return; }
   if(voiceSoon()&&!langVoices(settings.lang).length){ el.textContent=`The ${n} voice is coming soon. Until then the board stays quiet for words without a recording: record your own voice for each word in Photos, voices & scenes. Words and sentences already show in ${n}.`; return; }
   el.textContent= langVoices(settings.lang).length ? `${n} voice available on this device.` :
     `No ${n} computer voice on this device yet. On the iPad: Settings → Accessibility → Spoken Content → Voices → ${n}. Family recordings on each button also give a natural voice.`;
@@ -1409,7 +1435,7 @@ window.__khulumaApp={ applyLang:()=>{ applyLangWords(); renderAll(); }, photoCou
     await preloadMedia(); view=homeView(); hist=[]; syncSettings(); renderAll(); applyMode(); dailySnapshot(); },
   usedMedia, idb, mediaURL, toast, saveFile, setRole, setLock, setBanner, openSettings, showTab, esc, renderAll, inClaudeFrame,
   freshLocal:()=>{ ls.set('khuluma.v1',DEF); }, LOGDEF };
-window.__khuluma={compose,ITEMS,getItem,go:v=>{go(v);},suggestions,fresh,get msg(){return msg;},set msg(v){msg=v;},get ov(){return ov;},get custom(){return custom;},refreshMsg,get spellWord(){return SP.w;}};
+window.__khuluma={compose,ITEMS,getItem,wordForms,plainW,kidPlan,go:v=>{go(v);},suggestions,fresh,get msg(){return msg;},set msg(v){msg=v;},get ov(){return ov;},get custom(){return custom;},refreshMsg,get spellWord(){return SP.w;}};
 (async()=>{ await 0; /* let the whole script load first: the first screen can need anything defined below */ renderAll(); applyMode(); wake(); await idb.open(); await preloadMedia(); renderAll(); applyMode(); purgeMedia();
   if(recReset) setTimeout(()=>toast('Recordings were cleared so English and Afrikaans stay separate. Record each word again with the board in its own language.'),800); })();
 
