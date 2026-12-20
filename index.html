@@ -214,6 +214,14 @@ footer .wrap{display:flex;justify-content:space-between;gap:18px;flex-wrap:wrap;
 footer a{text-decoration:none;font-weight:700}footer a:hover{color:var(--forest)}
 footer nav{display:flex;gap:18px;flex-wrap:wrap}
 @media (prefers-reduced-motion:reduce){ *{transition:none!important;scroll-behavior:auto!important} }
+
+/* Lerato's story video */
+.story{padding-block:clamp(48px,6vw,80px) 8px}
+.story-in{display:grid;grid-template-columns:minmax(0,.75fr) minmax(0,1.6fr);gap:44px;align-items:center}
+.story-txt{display:grid;gap:16px;justify-items:start}
+.story-vid{border-radius:18px;overflow:hidden;background:var(--forest);box-shadow:0 26px 50px -30px rgba(16,36,31,.5)}
+.story-vid video{display:block;width:100%;height:auto;aspect-ratio:16/9}
+@media (max-width:900px){ .story-in{grid-template-columns:1fr;gap:24px} .story-vid{order:-1} }
 </style>
 </head>
 <body>
@@ -252,6 +260,18 @@ footer nav{display:flex;gap:18px;flex-wrap:wrap}
     <p class="say-cap">Four taps, one sentence. Each word lights up as Khuluma says it, so the child connects the picture, the written word and the sound.</p>
   </div>
 </div>
+
+<section class="story" aria-label="Lerato’s story: a one-minute video">
+  <div class="wrap story-in">
+    <div class="story-txt">
+      <h2>One minute with Lerato</h2>
+      <p class="lead">Lerato can’t say her words out loud yet. Watch her talk with her eyes: choosing supper, showing where it hurts and playing animal sounds with her therapist.</p>
+      <button class="btn primary" id="storySound" type="button">Watch with sound</button>
+      <p class="small">Lerato is a made-up child. The board is the real Khuluma app.</p>
+    </div>
+    <div class="story-vid"><video id="storyVid" src="/assets/story.mp4" poster="/assets/story-poster.jpg" muted playsinline controls preload="metadata" width="1280" height="720"></video></div>
+  </div>
+</section>
 
 <div class="key" aria-label="Colour key">
   <div class="wrap key-in">
@@ -425,6 +445,14 @@ footer nav{display:flex;gap:18px;flex-wrap:wrap}
 </section>
 </main>
 
+<script>
+(function(){ var v=document.getElementById('storyVid'), b=document.getElementById('storySound'); if(!v) return;
+  var calm=window.matchMedia&&matchMedia('(prefers-reduced-motion: reduce)').matches, started=false;
+  if(!calm&&'IntersectionObserver' in window){ new IntersectionObserver(function(es){ es.forEach(function(e){ if(e.isIntersecting&&!started){ started=true; var p=v.play(); if(p&&p.catch) p.catch(function(){}); } else if(!e.isIntersecting&&!v.paused&&v.muted){ v.pause(); } }); },{threshold:.45}).observe(v); }
+  b.addEventListener('click',function(){ v.muted=false; v.currentTime=0; started=true; var p=v.play(); if(p&&p.catch) p.catch(function(){}); b.hidden=true; });
+  v.addEventListener('volumechange',function(){ if(!v.muted) b.hidden=true; });
+})();
+</script>
 <footer>
   <div class="wrap">
     <span><b style="color:var(--forest)">khuluma<span style="color:var(--people)">.</span></b> · © <span id="yr">2026</span> Khuluma AAC · Made in South Africa</span>

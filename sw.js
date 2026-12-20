@@ -1,7 +1,7 @@
 // Khuluma offline support. build.py copies this file to /sw.js and stamps the version.
 // Pages: network first (always the newest Khuluma when online), the saved copy when offline.
 // Fonts and the Supabase library: saved after first use. Account, payment and sync calls are never cached.
-const VERSION='d1f4961255';
+const VERSION='7ebe36939c';
 const CACHE='khuluma-'+VERSION;
 const CORE=['/app/','/','/manifest.webmanifest','/icons/icon-192.png','/icons/apple-touch-icon.png'];
 const LIB='https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.4/dist/umd/supabase.js';
@@ -27,7 +27,7 @@ function timeout(ms){ return new Promise((_,rej)=>setTimeout(()=>rej(new Error('
 
 self.addEventListener('fetch',e=>{
   const req=e.request, url=new URL(req.url);
-  if(req.method!=='GET'||NEVER.test(req.url)) return;
+  if(req.method!=='GET'||NEVER.test(req.url)||/\.mp4$/.test(url.pathname)) return; // videos stream with range requests: leave them to the browser
   if(req.mode==='navigate'){
     e.respondWith((async()=>{
       const c=await caches.open(CACHE);

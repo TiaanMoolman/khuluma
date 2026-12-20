@@ -27,7 +27,7 @@ function timeout(ms){ return new Promise((_,rej)=>setTimeout(()=>rej(new Error('
 
 self.addEventListener('fetch',e=>{
   const req=e.request, url=new URL(req.url);
-  if(req.method!=='GET'||NEVER.test(req.url)) return;
+  if(req.method!=='GET'||NEVER.test(req.url)||/\.mp4$/.test(url.pathname)) return; // videos stream with range requests: leave them to the browser
   if(req.mode==='navigate'){
     e.respondWith((async()=>{
       const c=await caches.open(CACHE);
