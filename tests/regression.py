@@ -332,6 +332,13 @@ async def main():
         await pg.evaluate("window.__khulumaApp.openSettings&&window.__khulumaApp.openSettings()"); await pg.wait_for_timeout(500)
         opts=await pg.eval_on_selector_all('#voice option','els=>els.map(e=>e.value)')
         check('child voice: girl and boy are offered for English','kid:girl' in opts and 'kid:boy' in opts,str(opts[:4])); await ctx.close()
+        # 33. administrator: a way across to /admin/ only for the admin account
+        ctx,pg,errs=await page(b,{'mode':'touch','layout':'core'})
+        check('admin: no Administrator button for ordinary accounts',await pg.locator('#nav a[href="/admin/"]').count()==0)
+        await pg.evaluate("window.__khulumaApp.setAdmin(true)"); await pg.wait_for_timeout(200)
+        check('admin: Administrator button in the board menu',await pg.locator('#nav a[href="/admin/"]').count()==1)
+        check('admin: Board | Administrator switch in the workspace',await pg.evaluate("!document.getElementById('wsAdmin').hidden"))
+        check('admin: no script errors',not errs,'; '.join(errs)); await ctx.close()
         # 6. offline: the app opens with no internet after one visit
         ctx,pg,errs=await page(b,{'mode':'touch','layout':'core'})
         await pg.evaluate("navigator.serviceWorker&&navigator.serviceWorker.ready"); await pg.reload(); await pg.wait_for_timeout(1200)

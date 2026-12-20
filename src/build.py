@@ -16,6 +16,9 @@ pub=json.dumps({'url':cfg.get('supabaseUrl',''),'key':cfg.get('supabaseAnonKey',
 open(os.path.join(here,'..','index.html'),'w',encoding='utf-8').write(r('landing.html').replace('//@@PUBCFG@@',pub))
 os.makedirs(os.path.join(here,'..','privacy'),exist_ok=True)
 open(os.path.join(here,'..','privacy','index.html'),'w',encoding='utf-8').write(r('privacy.html').replace('//@@PUBCFG@@',pub))
+adm=json.dumps({'url':cfg.get('supabaseUrl',''),'key':cfg.get('supabaseAnonKey',''),'pay':cfg.get('pay',''),'payFn':cfg.get('payFn','')})
+os.makedirs(os.path.join(here,'..','admin'),exist_ok=True)
+open(os.path.join(here,'..','admin','index.html'),'w',encoding='utf-8').write(r('admin.html').replace('//@@ADMCFG@@',adm))
 # offline support: stamp the service worker with a version taken from the built pages, so a new build replaces old saved copies
 import hashlib
 ver=hashlib.sha1((doc+r('landing.html')).encode('utf-8')).hexdigest()[:10]

@@ -807,7 +807,7 @@ function subCard(k){
     acts=`<button class="btn primary" data-subplan="plan">Choose a plan</button>`; }
   return `<div class="card sub-card"><div class="sub-top"><h2>${who}’s subscription</h2><span class="sub-badge ${tone}">${status}</span></div><ul class="sub-rows">${rows}</ul>${acts}</div>`;
 }
-async function renderAccount(){
+async function renderAccount(){ A.setAdmin&&A.setAdmin(!!(profile&&profile.is_admin));
   roleNote(); const el=$('#acct'); if(!el) return;
   if(!configured){ el.innerHTML=`<div class="card"><h2>Accounts</h2><p class="note-text" style="margin:0">Therapist and parent logins are not switched on yet for this copy of Khuluma. The board works on this device without an account.</p></div>`; return; }
   if(!enabled){ el.innerHTML=`<div class="card"><h2>Accounts</h2><p class="note-text" style="margin:0">Logins work on the Khuluma website, not inside the Claude app. Open <b>${esc(SITE)}</b> in Safari or Chrome to sign in.</p></div>`; return; }
@@ -846,7 +846,7 @@ async function renderAccount(){
   h+=`<div class="card" id="privBox"><h2>Privacy</h2><p class="note-text">Loading…</p></div>`;
   if(k&&!ther) h+=`<div class="card"><h2>${esc(k.name)}’s team</h2><div id="teamBox"></div><p class="note-text">${k.has_therapist?'The therapist sets up the board. You can add personal words, photos and recordings in Photos, voices &amp; scenes.':'You can set up the whole board yourself, or invite your child’s therapist to help: they then set up the board.'}</p></div>`;
   h+=`<div id="orgBox"></div>`;
-  if(profile&&profile.is_admin) h+=`<div class="card"><h2>Admin</h2><div id="admBox"><p class="note-text">Loading…</p></div></div>`;
+  if(profile&&profile.is_admin) h+=`<div class="card"><h2>Administrator</h2><p class="note-text" style="margin:0 0 10px">Sign-ups, therapist approval, children and plans, schools and reviewers now have their own page.</p><div class="btns"><a class="btn primary" href="/admin/">Open the administrator page</a></div></div>`;
   el.innerHTML=h; renderOrgs();
   if($('#acPlan')) $('#acPlan').onclick=()=>{ $('#settings').hidden=true; showAuth('subscribe'); };
   if($('#subCancel')) $('#subCancel').onclick=()=>{ $('#subConfirm').hidden=false; $('#subCancel').hidden=true; $('#subConfirm').scrollIntoView({block:'nearest',behavior:'smooth'}); };
@@ -857,7 +857,6 @@ async function renderAccount(){
     await loadMe(); renderAccount(); applyAccess(); $('#settings').hidden=true; showAuth('cancelled',{name:k.name,ends}); };
   el.querySelectorAll('[data-subplan]').forEach(b=>b.onclick=()=>{ $('#settings').hidden=true; showAuth(b.dataset.subplan==='card'?'card':'subscribe',{cid:k.id,plan:(k.licence||{}).plan}); });
   if($('#acAnother')) $('#acAnother').onclick=()=>{ $('#settings').hidden=true; showAuth('addChild'); };
-  if($('#admBox')) renderAdmin();
   if($('#hrsBox')) renderHours();
   $('#acPw').onclick=()=>{ $('#settings').hidden=true; showAuth('recover'); };
   $('#acName').onclick=()=>{ $('#acNameBox').hidden=!$('#acNameBox').hidden; };

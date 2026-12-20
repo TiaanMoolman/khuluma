@@ -374,6 +374,9 @@ function renderBoard(){ setTimeout(()=>{ try{ kidWarm(); }catch(e){} },400);
   }
   if(v.startsWith('list:')){ const l=listOf(v.slice(5)); return layCells(l?visibleItems(l.items).map(it=>tileHTML(it,it.hidden?'is-hidden':'')):[]); }
 }
+// the Khuluma administrator gets a way across to the administrator page (set by cloud.js once the account is known)
+let isAdmin=false;
+function setAdmin(v){ v=!!v; const sw=$('#wsAdmin'); if(sw) sw.hidden=!v; if(v===isAdmin) return; isAdmin=v; try{ renderNav(); }catch(e){} }
 function renderNav(){
   const nav=[['back','↩︎','goback'],['core','⭐','core'],['yesno','👍','yesno'],['library','📚','library'],['news','📰','news'],['quick','⚡','quick'],['keyboard','⌨️','keyboard'],['list:numbers','🔢','numbers'],['pain','🩹','pain'],['scenes','🖼️','scenes']];
   if(ctl.on) nav.push(['control','🏠','control']);
@@ -382,6 +385,7 @@ function renderNav(){
   h+=nav.map(([id,e,k])=>`<button class="nv dwell" data-act="${id==='back'?'back':'go'}" data-id="${id}" aria-current="${id===sec}"><span class="i" aria-hidden="true">${e}</span><span>${esc(ui(k))}</span></button>`).join('');
   if(view.startsWith('act:')&&!SES) h+=`<button class="nv hold" id="guideNav" aria-label="Adult guide and session, press and hold"><span class="i" aria-hidden="true">🎓</span><span>Hold: guide</span></button>`;
   if(settings.restBtn&&(settings.mode==='dwell'||settings.mode==='ipad')) h+=`<button id="restNav" class="nv util dwell" data-act="pause" aria-pressed="${paused}"><span class="i" aria-hidden="true">${paused?'▶️':'😌'}</span><span>${esc(paused?ui('resume'):ui('rest'))}</span></button>`;
+  if(isAdmin) h+=`<a class="nv util adm-nv" href="/admin/" aria-label="Open the administrator page"><span class="i" aria-hidden="true">🛡️</span><span>Administrator</span></a>`;
   $('#nav').innerHTML=h; hold($('#gearNav'),1500,openSettings); if($('#guideNav')){ hold($('#guideNav'),1000,()=>openGuide(view.slice(4))); $('#guideNav').addEventListener('click',()=>toast('Press and hold for the adult guide')); }
   $('#gearNav').addEventListener('click',()=>toast('Press and hold for 1.5 seconds to open carer settings'));
 }
@@ -1438,7 +1442,7 @@ $('#resetZones').addEventListener('click',()=>{ log.zones=LOGDEF().zones; saveLo
 async function wake(){ try{ await navigator.wakeLock?.request('screen'); }catch(e){} }
 document.addEventListener('visibilitychange',()=>{ if(document.visibilityState==='visible') wake(); });
 let rz=0; addEventListener('resize',()=>{ clearTimeout(rz); rz=setTimeout(()=>{ if(!practiceOpen()) renderBoard(); if(settings.mode==='scan'&&!overlayOpen()) startScan(); },200); });
-window.__khulumaApp={ applyLang:()=>{ applyLangWords(); renderAll(); }, photoCount,
+window.__khulumaApp={ setAdmin, applyLang:()=>{ applyLangWords(); renderAll(); }, photoCount,
   getData:()=>({settings,custom,ov,scenes:scenesC,log}),
   async setData(d,keepLog){
     settings=normSettings(d.settings||{}); if(!LANGS[settings.lang]) settings.lang='en'; if(!validGrid(settings.grid)) settings.grid='8x6';

@@ -1402,6 +1402,12 @@ b.numg{display:inline-grid;place-items:center;width:1.25em;height:1em;font:900 .
 b.numg[data-len="2"]{font-size:.66em;width:1.6em;height:1.2em}
 b.numg[data-len="3"]{font-size:.52em;width:2.1em;height:1.5em}
 .cvi b.numg{background:#000;color:var(--cvi,#ffd400);border-color:var(--cvi,#ffd400)}
+
+/* administrator: switch in the workspace and a button in the board menu (admin accounts only) */
+.ws-switch{display:flex;gap:4px;background:rgba(255,255,255,.1);border-radius:10px;padding:3px;margin:4px 0 10px}
+.ws-switch>*{flex:1;text-align:center;border:0;border-radius:8px;padding:7px 6px;font:inherit;font-size:.82rem;font-weight:700;color:#E6EEE9;background:none;text-decoration:none;cursor:pointer}
+.ws-switch>[aria-current]{background:#fff;color:#173E35}
+#nav .adm-nv{text-decoration:none;border:2px dashed rgba(255,255,255,.35)}
 </style>
 
 <div id="planBar" hidden role="status"></div>
@@ -1444,6 +1450,7 @@ b.numg[data-len="3"]{font-size:.52em;width:2.1em;height:1.5em}
   <div class="ws-shell">
     <aside class="ws-side" aria-label="Settings sections">
       <div class="ws-brand">khuluma<span>.</span></div>
+      <nav class="ws-switch" id="wsAdmin" hidden aria-label="Switch between board and administrator"><button type="button" aria-current="page" onclick="document.getElementById('settings').hidden=true">Board</button><a href="/admin/">Administrator</a></nav>
       <div class="ws-child" id="wsChild"></div>
       <nav class="ws-nav tabs" role="tablist">
         <p class="ws-grp">This child</p>
@@ -4959,6 +4966,9 @@ function renderBoard(){ setTimeout(()=>{ try{ kidWarm(); }catch(e){} },400);
   }
   if(v.startsWith('list:')){ const l=listOf(v.slice(5)); return layCells(l?visibleItems(l.items).map(it=>tileHTML(it,it.hidden?'is-hidden':'')):[]); }
 }
+// the Khuluma administrator gets a way across to the administrator page (set by cloud.js once the account is known)
+let isAdmin=false;
+function setAdmin(v){ v=!!v; const sw=$('#wsAdmin'); if(sw) sw.hidden=!v; if(v===isAdmin) return; isAdmin=v; try{ renderNav(); }catch(e){} }
 function renderNav(){
   const nav=[['back','↩︎','goback'],['core','⭐','core'],['yesno','👍','yesno'],['library','📚','library'],['news','📰','news'],['quick','⚡','quick'],['keyboard','⌨️','keyboard'],['list:numbers','🔢','numbers'],['pain','🩹','pain'],['scenes','🖼️','scenes']];
   if(ctl.on) nav.push(['control','🏠','control']);
@@ -4967,6 +4977,7 @@ function renderNav(){
   h+=nav.map(([id,e,k])=>`<button class="nv dwell" data-act="${id==='back'?'back':'go'}" data-id="${id}" aria-current="${id===sec}"><span class="i" aria-hidden="true">${e}</span><span>${esc(ui(k))}</span></button>`).join('');
   if(view.startsWith('act:')&&!SES) h+=`<button class="nv hold" id="guideNav" aria-label="Adult guide and session, press and hold"><span class="i" aria-hidden="true">🎓</span><span>Hold: guide</span></button>`;
   if(settings.restBtn&&(settings.mode==='dwell'||settings.mode==='ipad')) h+=`<button id="restNav" class="nv util dwell" data-act="pause" aria-pressed="${paused}"><span class="i" aria-hidden="true">${paused?'▶️':'😌'}</span><span>${esc(paused?ui('resume'):ui('rest'))}</span></button>`;
+  if(isAdmin) h+=`<a class="nv util adm-nv" href="/admin/" aria-label="Open the administrator page"><span class="i" aria-hidden="true">🛡️</span><span>Administrator</span></a>`;
   $('#nav').innerHTML=h; hold($('#gearNav'),1500,openSettings); if($('#guideNav')){ hold($('#guideNav'),1000,()=>openGuide(view.slice(4))); $('#guideNav').addEventListener('click',()=>toast('Press and hold for the adult guide')); }
   $('#gearNav').addEventListener('click',()=>toast('Press and hold for 1.5 seconds to open carer settings'));
 }
@@ -6023,7 +6034,7 @@ $('#resetZones').addEventListener('click',()=>{ log.zones=LOGDEF().zones; saveLo
 async function wake(){ try{ await navigator.wakeLock?.request('screen'); }catch(e){} }
 document.addEventListener('visibilitychange',()=>{ if(document.visibilityState==='visible') wake(); });
 let rz=0; addEventListener('resize',()=>{ clearTimeout(rz); rz=setTimeout(()=>{ if(!practiceOpen()) renderBoard(); if(settings.mode==='scan'&&!overlayOpen()) startScan(); },200); });
-window.__khulumaApp={ applyLang:()=>{ applyLangWords(); renderAll(); }, photoCount,
+window.__khulumaApp={ setAdmin, applyLang:()=>{ applyLangWords(); renderAll(); }, photoCount,
   getData:()=>({settings,custom,ov,scenes:scenesC,log}),
   async setData(d,keepLog){
     settings=normSettings(d.settings||{}); if(!LANGS[settings.lang]) settings.lang='en'; if(!validGrid(settings.grid)) settings.grid='8x6';
@@ -8239,7 +8250,7 @@ function subCard(k){
     acts=`<button class="btn primary" data-subplan="plan">Choose a plan</button>`; }
   return `<div class="card sub-card"><div class="sub-top"><h2>${who}’s subscription</h2><span class="sub-badge ${tone}">${status}</span></div><ul class="sub-rows">${rows}</ul>${acts}</div>`;
 }
-async function renderAccount(){
+async function renderAccount(){ A.setAdmin&&A.setAdmin(!!(profile&&profile.is_admin));
   roleNote(); const el=$('#acct'); if(!el) return;
   if(!configured){ el.innerHTML=`<div class="card"><h2>Accounts</h2><p class="note-text" style="margin:0">Therapist and parent logins are not switched on yet for this copy of Khuluma. The board works on this device without an account.</p></div>`; return; }
   if(!enabled){ el.innerHTML=`<div class="card"><h2>Accounts</h2><p class="note-text" style="margin:0">Logins work on the Khuluma website, not inside the Claude app. Open <b>${esc(SITE)}</b> in Safari or Chrome to sign in.</p></div>`; return; }
@@ -8278,7 +8289,7 @@ async function renderAccount(){
   h+=`<div class="card" id="privBox"><h2>Privacy</h2><p class="note-text">Loading…</p></div>`;
   if(k&&!ther) h+=`<div class="card"><h2>${esc(k.name)}’s team</h2><div id="teamBox"></div><p class="note-text">${k.has_therapist?'The therapist sets up the board. You can add personal words, photos and recordings in Photos, voices &amp; scenes.':'You can set up the whole board yourself, or invite your child’s therapist to help: they then set up the board.'}</p></div>`;
   h+=`<div id="orgBox"></div>`;
-  if(profile&&profile.is_admin) h+=`<div class="card"><h2>Admin</h2><div id="admBox"><p class="note-text">Loading…</p></div></div>`;
+  if(profile&&profile.is_admin) h+=`<div class="card"><h2>Administrator</h2><p class="note-text" style="margin:0 0 10px">Sign-ups, therapist approval, children and plans, schools and reviewers now have their own page.</p><div class="btns"><a class="btn primary" href="/admin/">Open the administrator page</a></div></div>`;
   el.innerHTML=h; renderOrgs();
   if($('#acPlan')) $('#acPlan').onclick=()=>{ $('#settings').hidden=true; showAuth('subscribe'); };
   if($('#subCancel')) $('#subCancel').onclick=()=>{ $('#subConfirm').hidden=false; $('#subCancel').hidden=true; $('#subConfirm').scrollIntoView({block:'nearest',behavior:'smooth'}); };
@@ -8289,7 +8300,6 @@ async function renderAccount(){
     await loadMe(); renderAccount(); applyAccess(); $('#settings').hidden=true; showAuth('cancelled',{name:k.name,ends}); };
   el.querySelectorAll('[data-subplan]').forEach(b=>b.onclick=()=>{ $('#settings').hidden=true; showAuth(b.dataset.subplan==='card'?'card':'subscribe',{cid:k.id,plan:(k.licence||{}).plan}); });
   if($('#acAnother')) $('#acAnother').onclick=()=>{ $('#settings').hidden=true; showAuth('addChild'); };
-  if($('#admBox')) renderAdmin();
   if($('#hrsBox')) renderHours();
   $('#acPw').onclick=()=>{ $('#settings').hidden=true; showAuth('recover'); };
   $('#acName').onclick=()=>{ $('#acNameBox').hidden=!$('#acNameBox').hidden; };

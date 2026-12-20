@@ -1,0 +1,268 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="robots" content="noindex,nofollow">
+<meta name="theme-color" content="#173E35">
+<title>Khuluma administrator</title>
+<link rel="icon" href="/icons/icon-192.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap">
+<style>
+/* Khuluma administrator: sign-ups, therapist approval, plans, schools. Workspace tokens (forest, sage, gold, ivory, charcoal). */
+:root{--forest:#173E35;--forest-2:#1F4D42;--sage:#DDE7E0;--sage-2:#EEF3EF;--gold:#D5BC83;--gold-2:#E9BE14;--ivory:#F6F7F3;--charcoal:#25332E;--muted:#65766C;--line:#DFE5DD;
+  --ok:#2E7D4F;--ok-t:#DDF0E3;--warn:#9A6B00;--warn-t:#FBF0CF;--bad:#B3261E;--bad-t:#F9E0DE;--blue:#2F6FB5;--blue-t:#E0ECF8;
+  --f:"Plus Jakarta Sans","Inter","Segoe UI",system-ui,sans-serif;color-scheme:light}
+*{box-sizing:border-box}
+body{margin:0;background:var(--ivory);color:var(--charcoal);font:400 15px/1.5 var(--f);-webkit-font-smoothing:antialiased}
+a{color:var(--forest)}
+button{font:inherit}
+.wrap{max-width:1280px;margin:0 auto;padding-left:max(18px,env(safe-area-inset-left,0px));padding-right:max(18px,env(safe-area-inset-right,0px))}
+/* top bar with the Administrator | Board switch */
+.top{position:sticky;top:0;z-index:20;background:var(--forest);color:#E6EEE9;padding-top:env(safe-area-inset-top,0px)}
+.top .wrap{display:flex;align-items:center;gap:18px;height:64px}
+.brand{font-weight:800;font-size:1.35rem;letter-spacing:-.03em;color:#fff;text-decoration:none}.brand span{color:var(--gold-2)}
+.switch{display:inline-flex;background:rgba(255,255,255,.1);border-radius:12px;padding:4px;gap:4px}
+.switch a{display:inline-flex;align-items:center;gap:8px;padding:8px 16px;border-radius:9px;color:#E6EEE9;text-decoration:none;font-weight:700;font-size:.95rem}
+.switch a[aria-current="page"]{background:#fff;color:var(--forest)}
+.switch a:not([aria-current]):hover{background:rgba(255,255,255,.12)}
+.me{margin-left:auto;display:flex;align-items:center;gap:12px;font-size:.88rem;color:#BFD0C7}
+.me button{background:none;border:1px solid rgba(255,255,255,.35);color:#fff;border-radius:9px;padding:6px 12px;cursor:pointer;font-weight:600}
+.me button:hover{border-color:#fff}
+@media (max-width:760px){ .me .who{display:none} .switch a{padding:8px 10px} }
+/* tabs */
+.tabs{background:#fff;border-bottom:1px solid var(--line);position:sticky;top:calc(64px + env(safe-area-inset-top,0px));z-index:19}
+.tabs .wrap{display:flex;gap:4px;overflow-x:auto;scrollbar-width:none}
+.tab{border:0;background:none;padding:14px 14px 12px;font-weight:700;color:var(--muted);cursor:pointer;border-bottom:3px solid transparent;white-space:nowrap;display:inline-flex;align-items:center;gap:8px}
+.tab[aria-selected="true"]{color:var(--forest);border-bottom-color:var(--forest)}
+.tab:hover{color:var(--charcoal)}
+.badge{display:inline-grid;place-items:center;min-width:22px;height:22px;padding:0 6px;border-radius:999px;background:var(--sage);color:var(--forest);font-size:.78rem;font-weight:800}
+.badge.hot{background:var(--gold-2);color:#2a2100}
+main{padding-block:26px 60px}
+h1{font-size:1.6rem;letter-spacing:-.02em;margin:0 0 4px}
+h2{font-size:1.15rem;margin:0 0 12px;letter-spacing:-.01em}
+.sub{color:var(--muted);margin:0 0 20px}
+/* overview */
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:12px;margin-bottom:22px}
+.stat{background:#fff;border:1px solid var(--line);border-radius:14px;padding:16px;display:grid;gap:4px;text-align:left;cursor:default}
+button.stat{cursor:pointer}button.stat:hover{border-color:var(--forest)}
+.stat b{font-size:1.9rem;letter-spacing:-.02em;line-height:1.1}
+.stat span{color:var(--muted);font-size:.88rem;font-weight:600}
+.stat.hot{background:var(--warn-t);border-color:#E7D49A}.stat.hot b{color:var(--warn)}
+.cols{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:18px}
+@media (max-width:960px){ .cols{grid-template-columns:1fr} }
+.card{background:#fff;border:1px solid var(--line);border-radius:16px;padding:20px;min-width:0}
+.card+.card{margin-top:18px}.cols .card+.card{margin-top:0}
+.bars{display:grid;grid-template-columns:repeat(8,minmax(0,1fr));gap:10px;align-items:end;height:150px;margin-top:6px}
+.bar{display:grid;gap:3px;align-content:end;height:100%;text-align:center;font-size:.72rem;color:var(--muted)}
+.bar i{display:block;border-radius:4px 4px 0 0;min-height:2px}.bar i.p{background:var(--gold-2)}.bar i.t{background:var(--forest);border-radius:0}
+.legend{display:flex;gap:16px;font-size:.82rem;color:var(--muted);margin-top:10px}.legend i{display:inline-block;width:10px;height:10px;border-radius:2px;margin-right:6px;vertical-align:-1px}
+.feed{display:grid;gap:0}
+.feed .row{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:12px;align-items:center;padding:10px 0;border-bottom:1px solid var(--line)}
+.feed .row:last-child{border-bottom:0}
+.av{width:36px;height:36px;border-radius:10px;display:grid;place-items:center;font-weight:800;font-size:.9rem}
+.av.p{background:#FBF1C9;color:#7A5C00}.av.t{background:var(--sage);color:var(--forest)}
+.nm{font-weight:700;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.nm small{display:block;font-weight:500;color:var(--muted);font-size:.82rem;overflow:hidden;text-overflow:ellipsis}
+.when{color:var(--muted);font-size:.82rem;white-space:nowrap}
+/* tables */
+.bar-tools{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:12px}
+.chip{border:1px solid var(--line);background:#fff;border-radius:999px;padding:7px 14px;font-weight:700;font-size:.88rem;color:var(--charcoal);cursor:pointer}
+.chip[aria-pressed="true"]{background:var(--forest);border-color:var(--forest);color:#fff}
+.search{flex:1;min-width:200px;border:1px solid var(--line);border-radius:10px;padding:9px 12px;font:inherit;background:#fff}
+.tw{overflow-x:auto;border:1px solid var(--line);border-radius:14px;background:#fff}
+table{border-collapse:collapse;width:100%;min-width:720px}
+th{text-align:left;font-size:.78rem;color:var(--muted);font-weight:700;padding:10px 12px;border-bottom:1px solid var(--line);background:var(--sage-2);position:sticky;top:0}
+td{padding:11px 12px;border-bottom:1px solid var(--line);vertical-align:top}
+tr:last-child td{border-bottom:0}
+td .s{display:block;color:var(--muted);font-size:.84rem}
+.tag{display:inline-block;padding:2px 9px;border-radius:999px;font-size:.78rem;font-weight:700;white-space:nowrap}
+.tag.ok{background:var(--ok-t);color:var(--ok)}.tag.warn{background:var(--warn-t);color:var(--warn)}.tag.bad{background:var(--bad-t);color:var(--bad)}.tag.info{background:var(--blue-t);color:var(--blue)}.tag.mute{background:var(--sage-2);color:var(--muted)}
+.new{display:inline-block;margin-left:6px;padding:1px 7px;border-radius:999px;background:var(--gold-2);color:#2a2100;font-size:.7rem;font-weight:800;vertical-align:1px}
+.btn{border:1px solid var(--line);background:#fff;color:var(--charcoal);border-radius:10px;padding:8px 14px;font-weight:700;cursor:pointer;white-space:nowrap}
+.btn:hover{border-color:var(--charcoal)}
+.btn.go{background:var(--forest);border-color:var(--forest);color:#fff}.btn.go:hover{background:var(--forest-2)}
+.btn.no{color:var(--bad)}.btn.no.sure{background:var(--bad);border-color:var(--bad);color:#fff}
+.btn[disabled]{opacity:.5;cursor:default}
+.acts{display:flex;gap:6px;flex-wrap:wrap}
+input.txt,select{border:1px solid var(--line);border-radius:9px;padding:7px 10px;font:inherit;background:#fff;max-width:100%}
+.empty{color:var(--muted);padding:18px;text-align:center}
+.note{color:var(--muted);font-size:.88rem;margin:10px 0 0}
+.gate{max-width:520px;margin:80px auto;text-align:center;display:grid;gap:14px;justify-items:center}
+.toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%) translateY(20px);background:var(--charcoal);color:#fff;padding:12px 18px;border-radius:12px;font-weight:600;opacity:0;transition:.2s;pointer-events:none;z-index:50;max-width:90vw}
+.toast.on{opacity:1;transform:translateX(-50%)}
+:focus-visible{outline:3px solid var(--gold-2);outline-offset:2px}
+[hidden]{display:none!important}
+@media (max-width:560px){ .top .wrap{gap:10px} .brand{font-size:1.1rem} .switch a{padding:7px 9px;font-size:.85rem} .me button{padding:6px 9px;font-size:.8rem} .feed .row{grid-template-columns:auto minmax(0,1fr)} .feed .row .acts,.feed .row .when{grid-column:2} .nm{white-space:normal} }
+</style>
+</head>
+<body>
+<header class="top">
+  <div class="wrap">
+    <a class="brand" href="/admin/">khuluma<span>.</span></a>
+    <nav class="switch" aria-label="Switch between administrator and board">
+      <a href="/admin/" aria-current="page">Administrator</a>
+      <a href="/app/">Board</a>
+    </nav>
+    <div class="me"><span class="who" id="me"></span><button id="refresh" type="button">Refresh</button></div>
+  </div>
+</header>
+<div class="tabs" id="tabs" hidden><div class="wrap" role="tablist">
+  <button class="tab" role="tab" data-t="overview" aria-selected="true">Overview</button>
+  <button class="tab" role="tab" data-t="therapists">Therapists <span class="badge" id="bT"></span></button>
+  <button class="tab" role="tab" data-t="parents">Parents <span class="badge" id="bP"></span></button>
+  <button class="tab" role="tab" data-t="children">Children &amp; plans <span class="badge" id="bC"></span></button>
+  <button class="tab" role="tab" data-t="schools">Schools</button>
+  <button class="tab" role="tab" data-t="settings">Team &amp; settings</button>
+</div></div>
+<main class="wrap" id="main"><p class="empty">Loading…</p></main>
+<div class="toast" id="toast" role="status"></div>
+<script>
+(function(){
+var CFG={"url": "https://nqwjfinmgpnpzqrtzzss.supabase.co", "key": "sb_publishable_yWGsWqBJdyRLDxQRCn-X6A_IWmAAaA8", "pay": "paystack", "payFn": "hyper-responder"};
+var $=function(s){ return document.querySelector(s); }, sb=null, D={}, tab=(location.hash||'#overview').slice(1), ui={tf:'waiting',tq:'',pf:'all',pq:''};
+var esc=function(s){ return String(s==null?'':s).replace(/[&<>"']/g,function(c){ return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]; }); };
+var R=function(c){ return 'R'+(c/100).toLocaleString('en-ZA',{maximumFractionDigits:2}); };
+var fmtD=function(d){ return d?new Date(d).toLocaleDateString('en-ZA',{day:'numeric',month:'short',year:'numeric'}):''; };
+var fmtMin=function(m){ m=Math.max(0,m|0); var h=Math.floor(m/60), r=m%60; return h?(h+' h'+(r?' '+r+' min':'')):(r+' min'); };
+var ago=function(t){ if(!t) return 'never'; var s=(Date.now()-new Date(t))/1000; if(s<3600) return Math.max(1,Math.round(s/60))+' min ago'; if(s<86400) return Math.round(s/3600)+' h ago'; var d=Math.floor(s/86400); return d===1?'yesterday':d+' days ago'; };
+var WEEK=7*864e5, isNew=function(x){ return Date.now()-new Date(x.created_at)<WEEK; };
+var LANGS={af:'Afrikaans',zu:'isiZulu',xh:'isiXhosa',st:'Sesotho'};
+function toast(m){ var t=$('#toast'); t.textContent=m; t.classList.add('on'); clearTimeout(toast.t); toast.t=setTimeout(function(){ t.classList.remove('on'); },2800); }
+function friendly(e){ var m=(e&&e.message)||String(e||''); if(/Admins only/i.test(m)) return 'Only the Khuluma administrator can do this.'; if(/does not exist/i.test(m)) return 'This part needs its SQL file run in Supabase first.'; return m; }
+function gate(html){ $('#tabs').hidden=true; $('#main').innerHTML='<div class="gate">'+html+'</div>'; }
+
+function lic(l){ l=l||{state:'none'}; var open=l.cancelled&&l.ends&&new Date(l.ends)>new Date();
+  if(open) return ['warn','Cancelled, open until '+fmtD(l.ends)]; if(l.cancelled&&l.state!=='lifetime') return ['mute','Cancelled'];
+  return ({trial:['info','Trial until '+fmtD(l.ends)],active:['ok','Paid until '+fmtD(l.ends)],lifetime:['ok','Lifetime'],grace:['warn','Ended: renewing'],expired:['bad','Ended'],none:['mute','No plan yet']})[l.state]||['mute',l.state]; }
+function planOf(x){ var p=x.plans||''; if(/active|lifetime/.test(p)) return 'paying'; if(/trial/.test(p)) return 'trial'; if(/expired|grace|cancel/.test(p)) return 'ended'; return x.children?'none':'nochild'; }
+function planTag(x){ var k=planOf(x); return ({paying:'<span class="tag ok">Paying</span>',trial:'<span class="tag info">On trial</span>',ended:'<span class="tag bad">Plan ended</span>',none:'<span class="tag mute">No plan yet</span>',nochild:'<span class="tag mute">No child added</span>'})[k]; }
+function thStatus(x){ return x.rejected?'<span class="tag bad">Rejected</span>':x.approved?'<span class="tag ok">Approved</span>':'<span class="tag warn">Waiting</span>'; }
+function initials(x){ var n=(x.name||x.email||'?').trim(); var p=n.split(/[\s@._]+/).filter(Boolean); return esc(((p[0]||'?')[0]+((p[1]||'')[0]||'')).toUpperCase()); }
+
+async function call(fn,args){ try{ var r=await sb.rpc(fn,args||{}); return r; }catch(e){ return {error:e}; } }
+async function load(){
+  var r=await Promise.all([call('admin_overview'),call('admin_signups'),call('admin_therapist_usage'),call('admin_orgs'),call('admin_reviewers'),call('admin_free_time_list'),call('my_account')]);
+  if(r[0].error){ gate('<h1>Could not load</h1><p class="sub">'+esc(friendly(r[0].error))+'</p>'); return false; }
+  D={ov:r[0].data, people:r[1].error?null:(r[1].data||[]), usage:r[2].error?null:(r[2].data||[]), orgs:r[3].error?null:(r[3].data||[]), reviewers:r[4].error?null:(r[4].data||[]), free:r[5].error?null:(r[5].data||[]), plans:(r[6].data&&r[6].data.plans)||[]};
+  var use={}; (D.usage||[]).forEach(function(u){ use[(u.email||'').toLowerCase()]=u; }); D.use=use;
+  return true; }
+
+function badges(){ var P=D.people||[], waiting=(D.ov.pending||[]).length, np=P.filter(function(x){ return x.role!=='therapist'&&isNew(x); }).length, rq=(D.ov.requests||[]).length;
+  var b=$('#bT'); b.textContent=waiting||''; b.hidden=!waiting; b.className='badge'+(waiting?' hot':'');
+  b=$('#bP'); b.textContent=np?np+' new':''; b.hidden=!np; b=$('#bC'); b.textContent=rq||''; b.hidden=!rq; b.className='badge'+(rq?' hot':''); }
+
+function show(t){ tab=t; history.replaceState(null,'','#'+t); document.querySelectorAll('.tab').forEach(function(x){ x.setAttribute('aria-selected',x.dataset.t===t); });
+  ({overview:overview,therapists:therapists,parents:parents,children:children,schools:schools,settings:settings}[t]||overview)(); window.scrollTo(0,0); }
+
+// ---------- overview ----------
+function overview(){ var P=D.people||[], ov=D.ov, kids=ov.children||[];
+  var par=P.filter(function(x){ return x.role!=='therapist'; }), th=P.filter(function(x){ return x.role==='therapist'; });
+  var paying=kids.filter(function(c){ return c.licence&&/active|lifetime/.test(c.licence.state)&&!c.licence.cancelled; }).length, trial=kids.filter(function(c){ return c.licence&&c.licence.state==='trial'; }).length;
+  var waiting=ov.pending||[];
+  var stat=function(n,l,go,hot){ return (go?'<button class="stat'+(hot?' hot':'')+'" data-go="'+go+'">':'<div class="stat">')+'<b>'+n+'</b><span>'+l+'</span>'+(go?'</button>':'</div>'); };
+  // sign-ups per week, last 8 weeks
+  var weeks=[]; for(var i=7;i>=0;i--){ var end=Date.now()-i*WEEK, start=end-WEEK; weeks.push({l:i===0?'This week':fmtD(new Date(start)).replace(/ \d{4}$/,''),p:P.filter(function(x){ var t=+new Date(x.created_at); return x.role!=='therapist'&&t>start&&t<=end; }).length,t:P.filter(function(x){ var t=+new Date(x.created_at); return x.role==='therapist'&&t>start&&t<=end; }).length}); }
+  var max=Math.max(1,Math.max.apply(null,weeks.map(function(w){ return w.p+w.t; })));
+  var latest=P.slice().sort(function(a,b){ return new Date(b.created_at)-new Date(a.created_at); }).slice(0,10);
+  $('#main').innerHTML='<h1>Overview</h1><p class="sub">Who is joining Khuluma, and what needs you.</p>'
+   +'<div class="stats">'+stat(waiting.length,'Therapists waiting for approval','therapists',waiting.length>0)+stat(par.filter(isNew).length,'New parents this week','parents')+stat(th.filter(isNew).length,'New therapists this week','therapists')
+   +stat(kids.length,'Children','children')+stat(paying,'Paying plans','children')+stat(trial,'On a free trial','children')+((ov.requests||[]).length?stat(ov.requests.length,'Payment requests','children',true):'')+'</div>'
+   +'<div class="cols"><div class="card"><h2>Waiting for approval ('+waiting.length+')</h2>'+(waiting.length?'<div class="feed">'+waiting.map(function(p){ return '<div class="row"><span class="av t">'+initials(p)+'</span><span class="nm">'+esc(p.name||p.email)+'<small>'+esc(p.profession||'')+' · HPCSA <b>'+esc(p.hpcsa||'none given')+'</b> · '+esc(p.email)+'</small></span><span class="acts"><button class="btn go" data-appr="'+p.id+'">Approve</button><button class="btn no" data-rej="'+p.id+'">Reject</button></span></div>'; }).join('')+'</div><p class="note">Check the number on <a href="https://hpcsaonline.custhelp.com/app/iregister" target="_blank" rel="noopener">HPCSA iRegister</a> before approving.</p>':'<p class="empty">Nobody is waiting.</p>')+'</div>'
+   +'<div class="card"><h2>Sign-ups per week</h2>'+(D.people?'<div class="bars">'+weeks.map(function(w){ return '<div class="bar" title="'+w.p+' parents, '+w.t+' therapists"><span>'+(w.p+w.t||'')+'</span><i class="p" style="height:'+(w.p/max*110)+'px"></i><i class="t" style="height:'+(w.t/max*110)+'px"></i><span>'+esc(w.l)+'</span></div>'; }).join('')+'</div><div class="legend"><span><i style="background:var(--gold-2)"></i>Parents</span><span><i style="background:var(--forest)"></i>Therapists</span></div>':'<p class="empty">Run supabase/signups.sql to see sign-ups.</p>')+'</div></div>'
+   +'<div class="card" style="margin-top:18px"><h2>Latest sign-ups</h2>'+(latest.length?'<div class="feed">'+latest.map(function(x){ var t=x.role==='therapist'; return '<div class="row"><span class="av '+(t?'t':'p')+'">'+initials(x)+'</span><span class="nm">'+esc(x.name||'(no name yet)')+(isNew(x)?'<span class="new">NEW</span>':'')+'<small>'+(t?'Therapist':'Parent')+' · '+esc(x.email)+(x.child_names?' · '+esc(x.child_names):'')+'</small></span><span class="when">'+(t?thStatus(x)+' ':planTag(x)+' ')+ago(x.created_at)+'</span></div>'; }).join('')+'</div>':'<p class="empty">No sign-ups yet.</p>')+'</div>';
+}
+
+// ---------- therapists ----------
+function therapists(){ var P=(D.people||[]).filter(function(x){ return x.role==='therapist'; });
+  if(!D.people){ P=(D.ov.pending||[]).map(function(p){ return {id:p.id,name:p.name,email:p.email,profession:p.profession,hpcsa:p.hpcsa,created_at:p.created_at,approved:false,rejected:false,role:'therapist'}; }); }
+  var cnt={waiting:P.filter(function(x){ return !x.approved&&!x.rejected; }).length,approved:P.filter(function(x){ return x.approved; }).length,rejected:P.filter(function(x){ return x.rejected; }).length,all:P.length};
+  var q=ui.tq.toLowerCase(), rows=P.filter(function(x){ return (ui.tf==='all'||(ui.tf==='waiting'&&!x.approved&&!x.rejected)||(ui.tf==='approved'&&x.approved)||(ui.tf==='rejected'&&x.rejected))&&(!q||((x.name||'')+' '+x.email+' '+(x.hpcsa||'')).toLowerCase().indexOf(q)>=0); }).sort(function(a,b){ return new Date(b.created_at)-new Date(a.created_at); });
+  $('#main').innerHTML='<h1>Therapists</h1><p class="sub">Approve therapists after checking their HPCSA number. Approved therapists get free board time; families pay for their own children.</p>'
+   +'<div class="bar-tools">'+[['waiting','Waiting'],['approved','Approved'],['rejected','Rejected'],['all','All']].map(function(f){ return '<button class="chip" data-tf="'+f[0]+'" aria-pressed="'+(ui.tf===f[0])+'">'+f[1]+' ('+cnt[f[0]]+')</button>'; }).join('')+'<input class="search" id="tq" type="search" placeholder="Search name, email or HPCSA number" value="'+esc(ui.tq)+'"></div>'
+   +(rows.length?'<div class="tw"><table><tr><th>Therapist</th><th>HPCSA</th><th>Status</th><th>Joined</th><th>Last signed in</th><th>Children</th><th>Board time, 7 days</th><th></th></tr>'+rows.map(function(x){ var u=D.use[(x.email||'').toLowerCase()];
+      var act=(!x.approved?'<button class="btn go" data-appr="'+x.id+'">Approve</button>':'')+(!x.rejected?'<button class="btn no" data-rej="'+x.id+'">'+(x.approved?'Remove approval':'Reject')+'</button>':'');
+      return '<tr><td><b>'+esc(x.name||'(no name)')+'</b>'+(isNew(x)?'<span class="new">NEW</span>':'')+'<span class="s">'+esc(x.profession||'')+'</span><span class="s">'+esc(x.email)+'</span></td><td><b>'+esc(x.hpcsa||'none given')+'</b><span class="s"><a href="https://hpcsaonline.custhelp.com/app/iregister" target="_blank" rel="noopener">Check on iRegister</a></span></td><td>'+thStatus(x)+'</td><td>'+fmtD(x.created_at)+'<span class="s">'+ago(x.created_at)+'</span></td><td>'+ago(x.last_sign_in_at)+'</td><td>'+(x.children?esc(x.child_names||x.children):'<span class="s">none yet</span>')+'</td><td>'+(u?fmtMin(u.minutes)+'<span class="s">'+fmtMin(u.credit_min)+' bought time left</span>':'<span class="s">–</span>')+'</td><td><div class="acts">'+act+'</div></td></tr>'; }).join('')+'</table></div>':'<p class="empty">'+(ui.tf==='waiting'?'Nobody is waiting for approval.':'Nobody matches.')+'</p>');
+  $('#tq').oninput=function(e){ ui.tq=e.target.value; var p=e.target.selectionStart; therapists(); var n=$('#tq'); n.focus(); n.setSelectionRange(p,p); };
+}
+
+// ---------- parents ----------
+function parents(){ if(!D.people){ $('#main').innerHTML='<h1>Parents</h1><p class="empty">Run supabase/signups.sql in Supabase to see parents who signed up.</p>'; return; }
+  var P=D.people.filter(function(x){ return x.role!=='therapist'; });
+  var F=[['all','All'],['new','New this week'],['nochild','No child added yet'],['trial','On trial'],['paying','Paying'],['ended','Plan ended']];
+  var cnt={}; F.forEach(function(f){ cnt[f[0]]=P.filter(function(x){ return f[0]==='all'||(f[0]==='new'?isNew(x):planOf(x)===f[0]); }).length; });
+  var q=ui.pq.toLowerCase(), rows=P.filter(function(x){ return (ui.pf==='all'||(ui.pf==='new'?isNew(x):planOf(x)===ui.pf))&&(!q||((x.name||'')+' '+x.email+' '+(x.child_names||'')).toLowerCase().indexOf(q)>=0); }).sort(function(a,b){ return new Date(b.created_at)-new Date(a.created_at); });
+  $('#main').innerHTML='<h1>Parents</h1><p class="sub">Families who signed up, newest first. “No child added yet” are good people to help get started.</p>'
+   +'<div class="bar-tools">'+F.map(function(f){ return '<button class="chip" data-pf="'+f[0]+'" aria-pressed="'+(ui.pf===f[0])+'">'+f[1]+' ('+cnt[f[0]]+')</button>'; }).join('')+'<input class="search" id="pq" type="search" placeholder="Search name, email or child" value="'+esc(ui.pq)+'"></div>'
+   +(rows.length?'<div class="tw"><table><tr><th>Parent</th><th>Joined</th><th>Last signed in</th><th>Children</th><th>Plan</th></tr>'+rows.map(function(x){ return '<tr><td><b>'+esc(x.name||'(no name yet)')+'</b>'+(isNew(x)?'<span class="new">NEW</span>':'')+'<span class="s">'+esc(x.email)+'</span></td><td>'+fmtD(x.created_at)+'<span class="s">'+ago(x.created_at)+'</span></td><td>'+ago(x.last_sign_in_at)+'</td><td>'+(x.children?esc(x.child_names||x.children):'<span class="s">none yet</span>')+'</td><td>'+planTag(x)+'</td></tr>'; }).join('')+'</table></div>':'<p class="empty">Nobody matches.</p>');
+  $('#pq').oninput=function(e){ ui.pq=e.target.value; var p=e.target.selectionStart; parents(); var n=$('#pq'); n.focus(); n.setSelectionRange(p,p); };
+}
+
+// ---------- children & plans ----------
+function children(){ var ov=D.ov, kids=ov.children||[], rq=ov.requests||[];
+  var sel=function(id){ return '<select data-psel="'+id+'">'+D.plans.map(function(p){ return '<option value="'+p.id+'">'+esc(p.name)+' '+R(p.price_cents)+'</option>'; }).join('')+'</select>'; };
+  $('#main').innerHTML='<h1>Children &amp; plans</h1><p class="sub">Every child’s board, family, therapist and plan. Record EFT payments here.</p>'
+   +(rq.length?'<div class="card"><h2>Payment requests ('+rq.length+')</h2><div class="tw"><table><tr><th>Child</th><th>Plan</th><th>Reference</th><th>Asked</th><th></th></tr>'+rq.map(function(q){ return '<tr><td><b>'+esc(q.child)+'</b><span class="s">'+esc(q.email||'')+'</span></td><td>'+esc(q.plan_name)+'<span class="s">'+R(q.price_cents)+'</span></td><td>'+esc(q.reference||'')+'</td><td>'+fmtD(q.created_at)+'</td><td><button class="btn go" data-paid="'+q.child_id+'" data-plan="'+q.plan_id+'" data-ref="'+esc(q.reference||'')+'">Mark paid</button></td></tr>'; }).join('')+'</table></div></div>':'')
+   +'<div class="card"><h2>Children ('+kids.length+')</h2>'+(kids.length?'<div class="tw"><table><tr><th>Child</th><th>Family</th><th>Therapist</th><th>Plan</th><th>Record a payment</th><th></th></tr>'+kids.map(function(c){ var l=lic(c.licence), can=c.licence&&['active','lifetime','trial'].indexOf(c.licence.state)>=0&&!c.licence.cancelled;
+      return '<tr><td><b>'+esc(c.name)+'</b><span class="s">since '+fmtD(c.created_at)+'</span></td><td>'+esc(c.parents||'no parent yet')+'</td><td>'+esc(c.therapist||'none')+'</td><td><span class="tag '+l[0]+'">'+esc(l[1])+'</span></td><td><div class="acts">'+sel(c.id)+'<input class="txt" data-ref="'+c.id+'" placeholder="reference" style="width:120px"><button class="btn" data-rec="'+c.id+'">Save</button></div></td><td>'+(can?'<button class="btn no" data-cancel="'+c.id+'">Cancel plan</button>':'')+'</td></tr>'; }).join('')+'</table></div>':'<p class="empty">No children yet.</p>')+'</div>';
+}
+
+// ---------- schools ----------
+function schools(){ var list=D.orgs, today=new Date().toISOString().slice(0,10);
+  $('#main').innerHTML='<h1>Schools &amp; practices</h1><p class="sub">Invoice the organisation yourself, then set the date its licence runs until. Children in it get an active licence until then; families who already pay are left as they are. Clear the date to stop.</p>'
+   +(list===null?'<p class="empty">Run supabase/orgs.sql to use organisations.</p>':list.length?'<div class="tw"><table><tr><th>Organisation</th><th>Children / staff</th><th>Licence until</th><th></th></tr>'+list.map(function(o){ return '<tr><td><b>'+esc(o.name)+'</b><span class="s">'+esc(o.kind)+' · '+esc(o.admin_email||'')+'</span></td><td>'+o.children+' / '+o.staff+'</td><td><input type="date" class="txt" data-covd="'+o.id+'" value="'+(o.covered_until||'')+'">'+(o.covered_until&&o.covered_until<today?'<span class="s">expired</span>':'')+'</td><td><button class="btn" data-cov="'+o.id+'">Save</button></td></tr>'; }).join('')+'</table></div>':'<p class="empty">No organisations yet.</p>');
+}
+
+// ---------- team & settings ----------
+function settings(){ var u=D.usage, rv=D.reviewers, fr=D.free;
+  $('#main').innerHTML='<h1>Team &amp; settings</h1><p class="sub">Therapist board time, extra free time, and the native-speaker language reviewers.</p>'
+   +'<div class="card"><h2>Therapist use, last 7 days</h2>'+(u===null?'<p class="empty">Not set up yet.</p>':u.length?'<div class="tw"><table><tr><th>Therapist</th><th>Board time</th><th>Evenings &amp; weekends</th><th>Bought time</th><th></th></tr>'+u.map(function(t){ var share=t.minutes?Math.round(100*t.after_hours/t.minutes):0, flag=t.minutes>=300&&share>=50;
+      return '<tr><td><b>'+esc(t.name)+'</b><span class="s">'+esc(t.email)+' · HPCSA '+esc(t.hpcsa||'–')+'</span></td><td>'+fmtMin(t.minutes)+'<span class="s">on '+t.days+' day'+(t.days===1?'':'s')+'</span></td><td>'+fmtMin(t.after_hours)+' ('+share+'%)</td><td>'+fmtMin(t.paid_minutes)+' used<span class="s">'+fmtMin(t.credit_min)+' left</span></td><td>'+(flag?'<span class="tag bad">Check: mostly after hours</span>':'')+'</td></tr>'; }).join('')+'</table></div>':'<p class="empty">No therapist board time yet.</p>')+'</div>'
+   +'<div class="card"><h2>Extra free time for a therapist</h2><p class="note" style="margin:0 0 12px">Give one therapist more free board time each day. Leave hours empty to go back to the standard.</p><div class="acts"><input class="txt" id="ftE" type="email" placeholder="Therapist’s email" style="flex:2;min-width:220px"><input class="txt" id="ftH" type="number" min="0" max="24" step="0.5" placeholder="Hours a day" style="width:130px"><button class="btn go" id="ftS">Save</button></div>'
+   +(fr&&fr.length?'<div style="margin-top:12px">'+fr.map(function(t){ return '<p class="note">'+esc(t.name)+' ('+esc(t.email)+'): <b>'+fmtMin(t.free_min)+' free a day</b> <button class="btn" data-ftreset="'+esc(t.email)+'">Back to standard</button></p>'; }).join('')+'</div>':'')+'</div>'
+   +'<div class="card"><h2>Language reviewers</h2><p class="note" style="margin:0 0 12px">Native-speaker speech therapists who check and correct the words. They need a Khuluma account first. To remove someone, save their email with no language ticked.</p>'
+   +(rv&&rv.length?'<div class="tw" style="margin-bottom:12px"><table style="min-width:0"><tr><th>Reviewer</th><th>Languages</th><th>Words approved</th></tr>'+rv.map(function(r){ return '<tr><td><b>'+esc(r.name||'')+'</b><span class="s">'+esc(r.email)+'</span></td><td>'+(r.langs||[]).map(function(l){ return LANGS[l]||l; }).join(', ')+'</td><td>'+r.approved+'</td></tr>'; }).join('')+'</table></div>':'')
+   +'<div class="acts"><input class="txt" id="rvE" type="email" placeholder="Reviewer’s email" style="flex:2;min-width:220px">'+Object.keys(LANGS).map(function(l){ return '<label style="display:inline-flex;gap:6px;align-items:center"><input type="checkbox" class="rvL" value="'+l+'">'+LANGS[l]+'</label>'; }).join('')+'<button class="btn go" id="rvS">Save</button></div></div>';
+}
+
+// ---------- actions ----------
+async function act(fn,args,msg,btn){ if(btn) btn.disabled=true; var r=await call(fn,args); if(btn) btn.disabled=false; if(r.error){ toast(friendly(r.error)); return false; } toast(msg); await refresh(); return true; }
+async function refresh(){ if(await load()){ badges(); show(tab); } }
+document.addEventListener('click',async function(e){ var b=e.target.closest('button,[data-go]'); if(!b) return;
+  if(b.dataset.t) return show(b.dataset.t);
+  if(b.dataset.go) return show(b.dataset.go);
+  if(b.dataset.tf){ ui.tf=b.dataset.tf; return therapists(); }
+  if(b.dataset.pf){ ui.pf=b.dataset.pf; return parents(); }
+  if(b.dataset.appr) return act('admin_review_therapist',{uid:b.dataset.appr,approve:true},'Therapist approved',b);
+  if(b.dataset.rej){ if(!b.classList.contains('sure')){ b.classList.add('sure'); b.textContent='Tap again to confirm'; setTimeout(function(){ if(b.isConnected){ b.classList.remove('sure'); b.textContent='Reject'; } },4000); return; } return act('admin_review_therapist',{uid:b.dataset.rej,approve:false},'Therapist rejected',b); }
+  if(b.dataset.paid) return act('admin_record_payment',{cid:b.dataset.paid,plan:b.dataset.plan,method:'EFT',ref:b.dataset.ref},'Payment recorded: plan switched on',b);
+  if(b.dataset.rec){ var id=b.dataset.rec, plan=document.querySelector('[data-psel="'+id+'"]').value, ref=document.querySelector('[data-ref="'+id+'"]').value.trim(); return act('admin_record_payment',{cid:id,plan:plan,method:'EFT',ref:ref},'Payment recorded',b); }
+  if(b.dataset.cancel){ if(!b.classList.contains('sure')){ b.classList.add('sure'); b.textContent='Tap again to cancel'; return; }
+    if(CFG.pay==='paystack'){ try{ var s=(await sb.auth.getSession()).data.session; var r=await fetch(CFG.url+'/functions/v1/'+(CFG.payFn||'paystack'),{method:'POST',headers:{'Content-Type':'application/json',apikey:CFG.key,Authorization:'Bearer '+(s&&s.access_token||'')},body:JSON.stringify({action:'cancel',child_id:b.dataset.cancel})}); if(r.ok){ toast('Plan cancelled. Paystack will take no more payments.'); return refresh(); } }catch(err){} }
+    return act('admin_cancel',{cid:b.dataset.cancel},CFG.pay==='paystack'?'Plan cancelled in Khuluma. Also cancel the subscription in Paystack › Recurring › Subscriptions.':'Plan cancelled',b); }
+  if(b.dataset.cov){ var d=document.querySelector('[data-covd="'+b.dataset.cov+'"]').value||null; return act('admin_cover_org',{oid:b.dataset.cov,until:d},'Saved',b); }
+  if(b.id==='ftS'){ var em=$('#ftE').value.trim(), h=$('#ftH').value.trim(); if(!em) return toast('Type the therapist’s email'); return act('admin_set_free_time',{em:em,minutes:h===''?null:Math.round(parseFloat(h)*60)},'Free time saved',b); }
+  if(b.dataset.ftreset) return act('admin_set_free_time',{em:b.dataset.ftreset,minutes:null},'Back to the standard free time',b);
+  if(b.id==='rvS'){ var mail=$('#rvE').value.trim(); if(!mail) return toast('Type the email'); var ls=[].slice.call(document.querySelectorAll('.rvL:checked')).map(function(x){ return x.value; }); return act('admin_set_reviewer',{mail:mail,ls:ls},ls.length?'Reviewer saved':'Reviewer removed',b); }
+  if(b.id==='refresh'){ b.disabled=true; await refresh(); b.disabled=false; toast('Up to date'); }
+});
+
+// ---------- start: same sign-in as the board ----------
+function lib(){ return new Promise(function(res,rej){ if(window.supabase) return res(); var s=document.createElement('script'); s.src='https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.4/dist/umd/supabase.js'; s.onload=res; s.onerror=rej; document.head.appendChild(s); }); }
+(async function(){
+  if(!CFG.url){ gate('<h1>Accounts are not set up</h1><p class="sub">This page needs the Khuluma accounts settings.</p>'); return; }
+  try{ await lib(); }catch(e){ gate('<h1>No internet connection</h1><p class="sub">The administrator page needs the internet. The board works offline.</p><a class="btn go" href="/app/">Go to the board</a>'); return; }
+  sb=window.supabase.createClient(CFG.url,CFG.key,{auth:{persistSession:true,autoRefreshToken:true,storageKey:'khuluma.auth'}});
+  var s=(await sb.auth.getSession()).data.session;
+  if(!s){ gate('<h1>Sign in first</h1><p class="sub">Sign in on the board with your administrator account (hold the gear › Account), then come back here.</p><a class="btn go" href="/app/">Go to the board</a>'); return; }
+  $('#me').textContent=s.user.email||'';
+  var a=await call('my_account'); var prof=a.data&&a.data.profile;
+  if(!prof||!prof.is_admin){ gate('<h1>For the Khuluma administrator</h1><p class="sub">You are signed in as '+esc(s.user.email||'')+', which is not an administrator account.</p><a class="btn go" href="/app/">Go to the board</a>'); return; }
+  if(!(await load())) return;
+  $('#tabs').hidden=false; badges(); show(['overview','therapists','parents','children','schools','settings'].indexOf(tab)>=0?tab:'overview');
+})();
+})();
+</script>
+</body>
+</html>
