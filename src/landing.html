@@ -16,13 +16,13 @@ if('serviceWorker' in navigator&&(location.protocol==='https:'||location.hostnam
 <meta property="og:image" content="https://www.getkhuluma.com/assets/board2.webp">
 <meta property="og:url" content="https://www.getkhuluma.com/">
 <script>
-/* Send app links (payments, password resets, invites) and returning devices straight to the app */
+/* Send app links (payments, password resets, invites) and the installed home-screen app straight to the app.
+   Typing getkhuluma.com in a browser always shows this home page, even on devices that have used Khuluma (Sign in is at the top). */
 (function(){ try{
-  var q=location.search, h=location.hash, ls=window.localStorage;
+  var q=location.search, h=location.hash;
   var appLink=/[?&](paid|reference|trxref|invite|code|start|org)=/.test(q)||/access_token=|type=recovery|error_description=/.test(h);
   var standalone=(window.matchMedia&&matchMedia('(display-mode: standalone)').matches)||navigator.standalone;
-  var returning=!/[?&]home\b/.test(q)&&ls&&(ls.getItem('khuluma.v1')||ls.getItem('khuluma.auth'));
-  if(appLink||standalone||returning) location.replace('/app/'+q.replace(/([?&])home\b=?[^&]*&?/,'$1').replace(/[?&]$/,'')+h);
+  if(appLink||standalone) location.replace('/app/'+q.replace(/([?&])home\b=?[^&]*&?/,'$1').replace(/[?&]$/,'')+h);
 }catch(e){} })();
 </script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
