@@ -1333,7 +1333,7 @@ html[data-look="device"] body{background:#17221e}
 #app.look-device.ts-classic:not(.cvi) .tile .lbl{color:#111}
 #app.look-device.ts-classic:not(.cvi) .tile.folder{background:#f3d9e3}
 #app.look-device.ts-classic:not(.cvi) .tile.empty,#app.look-device.ts-classic:not(.cvi) .tile.weak{background:transparent}
-#app.look-device.ts-classic:not(.cvi) .tile.note{background:#26342e;color:#eef3ef}
+#app.look-device.ts-classic:not(.cvi) .tile.note{background:#f4f6f3;color:#17221e}
 #app.look-device:not(.cvi) .pg{background:#26342e;color:#eef3ef;border-radius:8px;box-shadow:none}
 #app.look-device:not(.cvi) #dots i{background:#4b5d55}#app.look-device:not(.cvi) #dots i.on{background:#e9be14}
 #app.look-device:not(.cvi) #sesBar{background:#0e1512}
@@ -1345,3 +1345,9 @@ html[data-look="device"] body{background:#17221e}
 #app.look-device:not(.cvi) .yn{background:color-mix(in srgb,var(--fk) 34%,#fff);color:#111;border:0;box-shadow:none;border-radius:8px}
 #app.look-device:not(.cvi) .yn .lbl{color:#111}
 #app.look-notebook:not(.cvi) .yn{background:#fff;color:#1c2622;border:0;border-top:7px solid var(--fk);box-shadow:0 0 0 1px #dde1da;border-radius:12px}
+
+/* Device look: everything on the board area is a light surface with dark text; only the frame's own parts are light-on-dark */
+#app.look-device:not(.cvi) #grid,#app.look-device:not(.cvi) #kbd,#app.look-device:not(.cvi) #pain,#app.look-device:not(.cvi) #scene,#app.look-device:not(.cvi) .key,#app.look-device:not(.cvi) .lvl{color:#17221e}
+#app.look-device:not(.cvi) .key{background:#f4f6f3;box-shadow:none;border-radius:8px}
+#app.look-device:not(.cvi) .key.go{background:#e9be14;color:#17221e}
+#app.look-device:not(.cvi) .lvl{box-shadow:none;border-radius:8px}
