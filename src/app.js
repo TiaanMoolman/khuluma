@@ -1590,7 +1590,7 @@ $('#timerBadge').addEventListener('click',()=>{ timerStop(); toast('Timer stoppe
 
 // ---------- Khuluma Control: running a button ----------
 function ctlTileHTML(it){ const st=it.kind==='call'?'Call':it.kind==='button'?'Go':it.state?'On':'Off';
-  return `<button class="tile dwell ktl fk-x${it.state&&it.kind==='toggle'?' ctl-on':''}${it.kind==='call'?' ctl-call':''}" data-act="ctl" data-id="${esc(it.id)}" aria-pressed="${it.kind==='toggle'?!!it.state:'false'}"><span class="pic"><span class="sym" aria-hidden="true">${esc(it.e)}</span></span><span class="lbl">${esc(it.label)}<small class="ctl-st">${st}</small></span></button>`; }
+  return `<button class="tile dwell ktl fk-x${it.state&&it.kind==='toggle'?' ctl-on':''}${it.kind==='call'?' ctl-call':''}" data-act="ctl" data-id="${esc(it.id)}" aria-pressed="${it.kind==='toggle'?!!it.state:'false'}"><span class="pic"><span class="sym" aria-hidden="true">${E(it.e)}</span></span><span class="lbl">${esc(it.label)}<small class="ctl-st">${st}</small></span></button>`; }
 async function ctlSend(a,it,turnOn){ if(!a||!a.v||a.type==='say') return true;
   try{
     if(a.type==='shortcut'){ const back=location.href.split('#')[0];

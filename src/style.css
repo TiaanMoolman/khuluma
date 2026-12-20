@@ -1351,3 +1351,7 @@ html[data-look="device"] body{background:#17221e}
 #app.look-device:not(.cvi) .key{background:#f4f6f3;box-shadow:none;border-radius:8px}
 #app.look-device:not(.cvi) .key.go{background:#e9be14;color:#17221e}
 #app.look-device:not(.cvi) .lvl{box-shadow:none;border-radius:8px}
+
+/* Control buttons carry a second line (On/Off), so the picture is a little smaller and never spills out */
+#app .tile.ktl .pic{overflow:hidden;min-height:0}
+#app .tile.ktl .sym,#app.look-device.ts-classic:not(.cvi) .tile.ktl .sym,#app.look-notebook.ts-classic:not(.cvi) .tile.ktl .sym{font-size:min(48cqh,58cqw)}
