@@ -228,6 +228,45 @@ footer nav{display:flex;gap:18px;flex-wrap:wrap}
 .story-vid{border-radius:18px;overflow:hidden;background:var(--forest);box-shadow:0 26px 50px -30px rgba(16,36,31,.5)}
 .story-vid video{display:block;width:100%;height:auto;aspect-ratio:16/9}
 @media (max-width:900px){ .story-in{grid-template-columns:1fr;gap:24px} .story-vid{order:-1} }
+
+/* Try it: a small working board */
+.try{padding-block:clamp(48px,6vw,84px) 8px}
+.try-in{display:grid;grid-template-columns:minmax(0,.8fr) minmax(0,1.5fr);gap:44px;align-items:center}
+.try-txt{display:grid;gap:16px;justify-items:start}
+.try-tips{margin:0;padding:0;list-style:none;display:grid;gap:10px;font-size:.98rem;color:var(--muted)}
+.try-tips li{padding-left:18px;position:relative}.try-tips li::before{content:"";position:absolute;left:0;top:.6em;width:8px;height:8px;border-radius:2px;background:var(--act)}
+.try-tips b{color:var(--ink)}
+.demo{--gap:8px;background:#17221e;border-radius:26px;padding:14px;box-shadow:0 26px 50px -30px rgba(16,36,31,.55);display:grid;gap:var(--gap);user-select:none;-webkit-user-select:none}
+.d-top{display:grid;grid-template-columns:minmax(0,1fr) auto auto;gap:var(--gap)}
+.d-msg{background:#fffdf6;border-radius:12px;min-height:64px;padding:8px 10px;display:flex;flex-wrap:wrap;gap:6px;align-items:center;align-content:center}
+.d-ph{color:#8a958f;font-size:.95rem}
+.d-chip{display:inline-flex;align-items:center;gap:5px;padding:3px 10px 3px 5px;border-radius:999px;border:2px solid color-mix(in srgb,var(--fk) 70%,#fff);background:color-mix(in srgb,var(--fk) 22%,#fff);font-weight:700;font-size:.98rem;color:#17221e;transition:transform .15s,background .15s}
+.d-chip img{width:24px;height:24px}
+.d-chip.lit{background:var(--fk);color:#fff;transform:translateY(-2px)}
+.d-says{flex-basis:100%;font-size:.85rem;color:#6b7771}
+.d-spk,.d-clr{border:0;border-radius:12px;font:inherit;font-weight:700;cursor:pointer;display:grid;place-items:center;align-content:center;gap:2px;padding:6px 14px;min-width:84px}
+.d-spk{background:var(--people);color:#17221e}.d-spk img{width:28px;height:28px}
+.d-clr{background:#24332d;color:#dfe8e3;font-size:1.1rem}.d-clr span{font-size:.75rem}
+.d-next{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:var(--gap);min-height:46px}
+.d-nx{--fk:#8a97a6;border:0;border-left:5px solid var(--fk);border-radius:10px;background:#24332d;color:#eef3f0;font:inherit;font-weight:700;font-size:.95rem;display:flex;align-items:center;gap:8px;padding:6px 10px;cursor:pointer;text-align:left;min-width:0}
+.d-nx img{width:26px;height:26px;flex:none}.d-nx span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.d-nx.fold{background:color-mix(in srgb,var(--thing) 30%,#24332d);border-left-color:var(--thing)}
+.d-nx.fold::after{content:"›";margin-left:auto;font-size:1.3rem;line-height:1;color:var(--thing)}
+@media (prefers-reduced-motion:no-preference){ .d-nx.fold.new{animation:nudge 1.6s ease-in-out 2} @keyframes nudge{0%,100%{box-shadow:0 0 0 0 rgba(236,127,34,0)}50%{box-shadow:0 0 0 5px rgba(236,127,34,.55)}} }
+.d-body{display:grid;grid-template-columns:86px minmax(0,1fr);gap:var(--gap)}
+.d-nav{display:grid;gap:var(--gap);align-content:start}
+.d-nv{border:0;border-radius:10px;background:#24332d;color:#dfe8e3;font:inherit;font-size:.78rem;font-weight:700;display:grid;justify-items:center;gap:3px;padding:8px 4px;cursor:pointer}
+.d-nv img{width:28px;height:28px}.d-nv.on{background:var(--people);color:#17221e}
+.d-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:var(--gap);align-content:start}
+.d-t{--fk:var(--people);position:relative;border:0;border-radius:12px;background:color-mix(in srgb,var(--fk) 34%,#fff);font:inherit;font-weight:700;font-size:clamp(.9rem,1.5vw,1.08rem);color:#17221e;display:grid;justify-items:center;align-content:center;gap:4px;padding:8px 4px 10px;aspect-ratio:1/0.86;cursor:pointer;transition:transform .12s,box-shadow .12s}
+.d-t{min-width:0}.d-t.long{font-size:clamp(.72rem,1.2vw,.95rem)}
+.d-t img{width:56%;max-width:64px;height:auto;aspect-ratio:1}
+.d-t:active,.d-t.hit{transform:scale(.95);box-shadow:0 0 0 4px #fff inset}
+.d-t.fold::before{content:"";position:absolute;top:6px;right:6px;width:16px;height:12px;border-radius:2px 2px 3px 3px;background:color-mix(in srgb,var(--fk) 80%,#000 10%)}
+.fk-p{--fk:var(--people)}.fk-v{--fk:var(--act)}.fk-d{--fk:var(--desc)}.fk-n{--fk:var(--thing)}.fk-s{--fk:var(--social)}.fk-x{--fk:#E0484F}.fk-w{--fk:#8a97a6}
+.demo button:focus-visible{outline:3px solid var(--people);outline-offset:2px}
+@media (max-width:980px){ .try-in{grid-template-columns:1fr;gap:26px} }
+@media (max-width:560px){ .d-t.long{font-size:.68rem;letter-spacing:-.02em} .demo{padding:10px;--gap:6px;border-radius:20px} .d-body{grid-template-columns:62px minmax(0,1fr)} .d-nv{font-size:.66rem} .d-nv img{width:22px;height:22px} .d-next{grid-template-columns:repeat(2,minmax(0,1fr))} .d-spk,.d-clr{min-width:62px;padding:6px 8px} .d-t{font-size:.85rem} }
 </style>
 </head>
 <body>
@@ -266,6 +305,34 @@ footer nav{display:flex;gap:18px;flex-wrap:wrap}
     <p class="say-cap">Four taps, one sentence. Each word lights up as Khuluma says it, so the child connects the picture, the written word and the sound.</p>
   </div>
 </div>
+
+<section class="try" id="try" aria-label="Try the board">
+  <div class="wrap try-in">
+    <div class="try-txt">
+      <h2>Try it: tap the words</h2>
+      <p class="lead">This is a small piece of the real board. Tap <b>I</b>, <b>want</b>, <b>eat</b>. Khuluma says each word in a child’s voice and suggests the food page in the top row.</p>
+      <ul class="try-tips">
+        <li><b>Words stay in place.</b> Every word has its own spot, so hands and eyes learn where to go.</li>
+        <li><b>The top row thinks ahead.</b> After <i>eat</i> it offers Food, after <i>drink</i> Drinks, after <i>play</i> Toys.</li>
+        <li><b>Speak says it all.</b> Each word lights up as it is spoken.</li>
+      </ul>
+      <a class="btn primary" href="/app/?start=parent">Open the full board</a>
+      <p class="small">Turn your sound on. Nothing you tap here is saved.</p>
+    </div>
+    <div class="demo" id="demo">
+      <div class="d-top">
+        <div class="d-msg" id="dMsg" aria-live="polite"><span class="d-ph">Tap pictures to build a message</span></div>
+        <button class="d-spk" id="dSpeak" type="button"><img src="/sym/fl/1f50a.svg" alt="">Speak</button>
+        <button class="d-clr" id="dClear" type="button" aria-label="Clear the message">✕<span>Clear</span></button>
+      </div>
+      <div class="d-next" id="dNext" aria-label="Suggested next words"></div>
+      <div class="d-body">
+        <nav class="d-nav" id="dNav" aria-label="Board pages"></nav>
+        <div class="d-grid" id="dGrid"></div>
+      </div>
+    </div>
+  </div>
+</section>
 
 <section class="story" aria-label="Lerato’s story: a one-minute video">
   <div class="wrap story-in">
@@ -457,6 +524,68 @@ footer nav{display:flex;gap:18px;flex-wrap:wrap}
   if(!calm&&'IntersectionObserver' in window){ new IntersectionObserver(function(es){ es.forEach(function(e){ if(e.isIntersecting&&!started){ started=true; var p=v.play(); if(p&&p.catch) p.catch(function(){}); } else if(!e.isIntersecting&&!v.paused&&v.muted){ v.pause(); } }); },{threshold:.45}).observe(v); }
   b.addEventListener('click',function(){ v.muted=false; v.currentTime=0; started=true; var p=v.play(); if(p&&p.catch) p.catch(function(){}); b.hidden=true; });
   v.addEventListener('volumechange',function(){ if(!v.muted) b.hidden=true; });
+})();
+</script>
+<script>
+/* Try it: a small working Khuluma board. Words are spoken with the boy child voice (the same recordings as the app);
+   if a recording cannot load, the device voice says it. */
+(function(){
+  var root=document.getElementById('demo'); if(!root) return;
+  var F='/sym/fl/', V='/voice/v2/boy/';
+  var W={ i:['I','1f64b','p'], you:['you','1faf5','p'], want:['want','1faf4','v'], like:['like','1f60d','v'], eat:['eat','1f37d','v'], drink:['drink','1f964','v'], play:['play','1f9f8','v'], go:['go','1f6b6','v'],
+    more:['more','2795','d'], stop:['stop','270b','v'], yes:['yes','2705','s'], no:['no','274c','x'], please:['please','1f64f','s'], help:['help','1f91d','v'],
+    pap:['pap','1f35a','n'], bread:['bread','1f35e','n'], chicken:['chicken','1f357','n'], boerewors:['boerewors','1f32d','n'], banana:['banana','1f34c','n'], apple:['apple','1f34e','n'], biscuit:['biscuit','1f36a','n'], rice:['rice','1f359','n'],
+    water:['water','1f4a7','n'], juice:['juice','1f9c3','n'], milk:['milk','1f95b','n'], tea:['tea','1f375','n'],
+    ball:['ball','26bd','n'], bubbles:['bubbles','1fae7','n'], blocks:['blocks','1f9f1','n'], car:['car','1f697','n'], puzzle:['puzzle','1f9e9','n'], teddy:['teddy','1f9f8','n'] };
+  var PAGES={ core:{n:'Core words',e:'2b50',w:['i','you','want','like','eat','drink','play','go','more','stop','yes','no']},
+    food:{n:'Food',e:'1f34e',w:['pap','bread','chicken','boerewors','banana','apple','biscuit','rice']},
+    drinks:{n:'Drinks',e:'1f964',w:['water','juice','milk','tea']},
+    toys:{n:'Toys',e:'1f9f8',w:['ball','bubbles','blocks','car','puzzle','teddy']} };
+  var NEXT={ '':['i','want','more','help'], i:['want','like','eat','go'], you:['want','like','go','help'], want:['eat','drink','play','more'], like:['eat','play','more','you'],
+    eat:['@food','more','please','pap'], drink:['@drinks','more','please','water'], play:['@toys','more','please','ball'], go:['play','more','stop','please'],
+    more:['@food','@drinks','@toys','please'], stop:['please','no','help','more'], yes:['please','more','play','eat'], no:['stop','more','help','please'], please:['more','eat','drink','play'], help:['please','stop','more','i'] };
+  ['pap','bread','chicken','boerewors','banana','apple','biscuit','rice','water','juice','milk','tea'].forEach(function(k){ NEXT[k]=['please','more','@drinks','yes']; });
+  ['ball','bubbles','blocks','car','puzzle','teddy'].forEach(function(k){ NEXT[k]=['please','more','again','yes'].filter(function(x){return W[x];}).concat(['@toys']).slice(0,4); });
+  var VERBS={eat:1,drink:1,play:1,go:1,help:1,stop:1};
+  var page='core', msg=[], ctx=null, bufs={}, srcs=[], tok=0;
+  var $=function(id){ return document.getElementById(id); };
+  function img(e){ return '<img src="'+F+e+'.svg" alt="" width="64" height="64" loading="lazy">'; }
+  function renderNav(){ $('dNav').innerHTML=Object.keys(PAGES).map(function(k){ var p=PAGES[k]; return '<button type="button" class="d-nv'+(k===page?' on':'')+'" data-page="'+k+'">'+img(p.e)+p.n+'</button>'; }).join(''); }
+  function renderGrid(){ var p=PAGES[page]; $('dGrid').innerHTML=p.w.map(function(k){ var w=W[k]; return '<button type="button" class="d-t fk-'+w[2]+(w[0].length>7?' long':'')+'" data-w="'+k+'">'+w[0]+img(w[1])+'</button>'; }).join(''); }
+  function renderNext(fresh){ var last=msg.length?msg[msg.length-1]:''; var list=(NEXT[last]||NEXT['']).slice(0,4);
+    $('dNext').innerHTML=list.map(function(k){ if(k.charAt(0)==='@'){ var p=PAGES[k.slice(1)]; return '<button type="button" class="d-nx fold'+(fresh?' new':'')+'" data-page="'+k.slice(1)+'">'+img(p.e)+'<span>'+p.n+'</span></button>'; }
+      var w=W[k]; return '<button type="button" class="d-nx fk-'+w[2]+'" data-w="'+k+'">'+img(w[1])+'<span>'+w[0]+'</span></button>'; }).join(''); }
+  function spoken(){ var out=[]; msg.forEach(function(k,i){ out.push(k); if((k==='want'||k==='like')&&VERBS[msg[i+1]]) out.push('to'); }); return out; }
+  function renderMsg(){ var m=$('dMsg'); if(!msg.length){ m.innerHTML='<span class="d-ph">Tap pictures to build a message</span>'; return; }
+    var said=spoken().map(function(k){ return W[k]?W[k][0]:k; }).join(' ');
+    m.innerHTML=msg.map(function(k){ var w=W[k]; return '<span class="d-chip fk-'+w[2]+'">'+img(w[1])+w[0]+'</span>'; }).join('')+'<span class="d-says">Says: '+said.charAt(0).toUpperCase()+said.slice(1)+'.</span>'; }
+  function lit(i){ var c=$('dMsg').querySelectorAll('.d-chip'); for(var j=0;j<c.length;j++) c[j].classList.toggle('lit',j===i); }
+  // sound: the app's child-voice recordings, silence trimmed, joined on the audio clock
+  function ac(){ if(!ctx){ var A=window.AudioContext||window.webkitAudioContext; if(!A) return null; ctx=new A(); } if(ctx.state==='suspended') ctx.resume(); return ctx; }
+  function load(k){ if(bufs[k]) return bufs[k]; var c=ac(); if(!c) return Promise.reject();
+    bufs[k]=fetch(V+k+'.mp3').then(function(r){ if(!r.ok) throw 0; return r.arrayBuffer(); }).then(function(ab){ return new Promise(function(res,rej){ c.decodeAudioData(ab,res,rej); }); });
+    bufs[k].catch(function(){ delete bufs[k]; }); return bufs[k]; }
+  function trim(b){ var d=b.getChannelData(0),a=0,e=d.length-1; while(a<e&&Math.abs(d[a])<0.01) a++; while(e>a&&Math.abs(d[e])<0.01) e--; var s=Math.max(0,a/b.sampleRate-0.01); return [s,Math.max(0.05,Math.min(b.duration,e/b.sampleRate+0.035)-s)]; }
+  function stop(){ tok++; srcs.forEach(function(x){ try{ x.stop(); }catch(e){} }); srcs=[]; try{ speechSynthesis.cancel(); }catch(e){} lit(-1); }
+  function device(text){ try{ var u=new SpeechSynthesisUtterance(text); u.lang='en-ZA'; u.rate=0.95; speechSynthesis.speak(u); }catch(e){} }
+  function say(keys,light){ stop(); var t0=tok, c=ac(); if(!c){ device(keys.join(' ')); return; }
+    Promise.all(keys.map(load)).then(function(bs){ if(t0!==tok) return; var t=c.currentTime+0.03, ci=0;
+      bs.forEach(function(b,i){ var tr=trim(b), s=c.createBufferSource(); s.buffer=b; s.connect(c.destination); s.start(t,tr[0],tr[1]); srcs.push(s);
+        if(light){ var chip=keys[i]==='to'?null:ci++; if(chip!==null) setTimeout(function(){ if(t0===tok) lit(chip); },Math.max(0,(t-c.currentTime)*1000)); }
+        t+=tr[1]+0.07; });
+      if(light) setTimeout(function(){ if(t0===tok) lit(-1); },(t-c.currentTime)*1000+150);
+    }).catch(function(){ if(t0===tok) device(keys.map(function(k){ return W[k]?W[k][0]:k; }).join(' ')); }); }
+  function go(p){ page=p; renderNav(); renderGrid(); }
+  function addWord(k,el){ if(msg.length>=8) msg.shift(); msg.push(k); renderMsg(); renderNext(true); say([k]); if(el){ el.classList.add('hit'); setTimeout(function(){ el.classList.remove('hit'); },180); } }
+  root.addEventListener('click',function(e){ var b=e.target.closest('button'); if(!b) return;
+    if(b.dataset.w) return addWord(b.dataset.w,b);
+    if(b.dataset.page) return go(b.dataset.page);
+    if(b.id==='dSpeak'){ if(msg.length) say(spoken(),true); return; }
+    if(b.id==='dClear'){ stop(); msg=[]; renderMsg(); renderNext(false); go('core'); } });
+  // load the core words' recordings when the board comes into view, so the first tap answers at once
+  var warmed=false; function warm(){ if(warmed) return; warmed=true; PAGES.core.w.concat(['to','please']).forEach(function(k){ fetch(V+k+'.mp3').catch(function(){}); }); }
+  if('IntersectionObserver' in window) new IntersectionObserver(function(es){ if(es[0].isIntersecting) warm(); },{rootMargin:'200px'}).observe(root);
+  go('core'); renderMsg(); renderNext(false);
 })();
 </script>
 <footer>
