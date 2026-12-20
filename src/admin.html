@@ -95,6 +95,19 @@ input.txt,select{border:1px solid var(--line);border-radius:9px;padding:7px 10px
 :focus-visible{outline:3px solid var(--gold-2);outline-offset:2px}
 [hidden]{display:none!important}
 @media (max-width:560px){ .top .wrap{gap:10px} .brand{font-size:1.1rem} .switch a{padding:7px 9px;font-size:.85rem} .me button{padding:6px 9px;font-size:.8rem} .feed .row{grid-template-columns:auto minmax(0,1fr)} .feed .row .acts,.feed .row .when{grid-column:2} .nm{white-space:normal} }
+
+/* emails */
+.mail{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:18px;align-items:start}
+@media (max-width:1000px){ .mail{grid-template-columns:1fr} }
+.field{display:grid;gap:6px;margin-bottom:14px}.field>span{font-weight:700;font-size:.9rem}
+.field input,.field select,.field textarea{width:100%;border:1px solid var(--line);border-radius:10px;padding:10px 12px;font:inherit;background:#fff}
+.field textarea{min-height:300px;resize:vertical;line-height:1.5}
+.field .hint,.hint{color:var(--muted);font-size:.84rem;font-weight:400}
+.pv{background:#F6F7F3;border-radius:14px;padding:18px;font-family:Arial,Helvetica,sans-serif;font-size:15px;line-height:1.55;color:#25332E}
+.pv .card2{background:#fff;border:1px solid var(--line);border-radius:12px;padding:20px}
+.pv h3{font-size:19px;margin:0 0 12px;color:var(--forest)}
+.pv .ft{font-size:12px;color:var(--muted);margin-top:12px}
+.btn.send.sure{background:var(--gold-2);border-color:var(--gold-2);color:#2a2100}
 </style>
 </head>
 <body>
@@ -113,6 +126,7 @@ input.txt,select{border:1px solid var(--line);border-radius:9px;padding:7px 10px
   <button class="tab" role="tab" data-t="therapists">Therapists <span class="badge" id="bT"></span></button>
   <button class="tab" role="tab" data-t="parents">Parents <span class="badge" id="bP"></span></button>
   <button class="tab" role="tab" data-t="children">Children &amp; plans <span class="badge" id="bC"></span></button>
+  <button class="tab" role="tab" data-t="emails">Emails</button>
   <button class="tab" role="tab" data-t="schools">Schools</button>
   <button class="tab" role="tab" data-t="settings">Team &amp; settings</button>
 </div></div>
@@ -154,7 +168,7 @@ function badges(){ var P=D.people||[], waiting=(D.ov.pending||[]).length, np=P.f
   b=$('#bP'); b.textContent=np?np+' new':''; b.hidden=!np; b=$('#bC'); b.textContent=rq||''; b.hidden=!rq; b.className='badge'+(rq?' hot':''); }
 
 function show(t){ tab=t; history.replaceState(null,'','#'+t); document.querySelectorAll('.tab').forEach(function(x){ x.setAttribute('aria-selected',x.dataset.t===t); });
-  ({overview:overview,therapists:therapists,parents:parents,children:children,schools:schools,settings:settings}[t]||overview)(); window.scrollTo(0,0); }
+  ({overview:overview,therapists:therapists,parents:parents,children:children,emails:emails,schools:schools,settings:settings}[t]||overview)(); window.scrollTo(0,0); }
 
 // ---------- overview ----------
 function overview(){ var P=D.people||[], ov=D.ov, kids=ov.children||[];
@@ -226,13 +240,65 @@ function settings(){ var u=D.usage, rv=D.reviewers, fr=D.free;
    +'<div class="acts"><input class="txt" id="rvE" type="email" placeholder="Reviewer’s email" style="flex:2;min-width:220px">'+Object.keys(LANGS).map(function(l){ return '<label style="display:inline-flex;gap:6px;align-items:center"><input type="checkbox" class="rvL" value="'+l+'">'+LANGS[l]+'</label>'; }).join('')+'<button class="btn go" id="rvS">Save</button></div></div>';
 }
 
+
+// ---------- emails: practical tips to parents and therapists ----------
+var TIPS=[
+ {g:'For parents',a:'parents',t:'Talk on the board while you talk',b:"One of the best ways to help your child use Khuluma is to use it yourself.\n\nWhen you talk to your child, touch one or two of the words on the board as you say them. For example, say “Let’s go outside” and touch **go** and **outside**.\n\n- You don’t need to touch every word. One or two important words is enough.\n- Don’t ask your child to copy you. Just show them, many times a day.\n- Children hear thousands of words before they say their first one. Children who use a board need to see thousands of words on it too.\n\nTry it at one meal today: touch **more**, **eat** and **finished** while you talk."},
+ {g:'For parents',a:'parents',t:'Wait, and then wait a little longer',b:"After you ask a question or show a word, slowly count to ten in your head before you help.\n\nMany of our children need extra time to plan a movement, look at a picture or press a switch. If we jump in too soon, they never get the chance to answer.\n\n- Look at your child with an interested face, and wait.\n- If nothing happens after ten seconds, show the word on the board yourself, then wait again.\n- Celebrate every try, even when it is not the word you expected."},
+ {g:'For parents',a:'parents',t:'Keep the board where your child is',b:"A voice in the cupboard can’t speak. Keep Khuluma close to your child all day: at meals, in the car, at the shops and at bedtime.\n\n- Charge the iPad every night, and take the charger when you go out.\n- For the bath, the pool or a flat battery, print the communication book: hold the gear, then Print.\n- Khuluma keeps working without internet once it has been opened, so load-shedding doesn’t stop the talking."},
+ {g:'For parents',a:'parents',t:'Every choice counts',b:"When your child chooses a word, respond as if they meant it, even if you think it was an accident.\n\nIf your child chooses **stop**, stop. If they choose **more**, give a little more. This is how children learn that their words make things happen.\n\n- Say the word back and act on it straight away.\n- If it really was a mistake, show what you think they meant: “You said stop. Did you mean go?” and touch **go**.\n- Never take the board away as a punishment. It is your child’s voice."},
+ {g:'For parents',a:'parents',t:'Two words a week',b:"A big board can feel like a lot. Choose two words each week and use them everywhere.\n\nGood words to start with:\n\n- more and stop\n- go and help\n- like and not\n\nShow your two words on the board as often as you can: at meals, while you play, and in the bath with the printed book. Next week, add two more."},
+ {g:'For therapists',a:'approved',t:'Setting up a child’s first board',b:"A few minutes of setup makes the first weeks much easier for the family.\n\n- Start with the access assessment (hold the gear, then Assess) to choose touch, eye gaze or switch, and the button size.\n- Keep “Words stay in place” on, so every word keeps its spot as the board grows from 1 to 60 buttons.\n- Add family photos and a few personal words in Photos, voices & scenes. These are often the first words a child chooses.\n- Invite the parents to the child’s team, so everyone works on the same board."},
+ {g:'For therapists',a:'approved',t:'Coaching families to model',b:"Families spend far more time with the child than we do, so their modelling makes the biggest difference.\n\n- Show modelling in your session, then let the parent try while you watch.\n- Agree on two focus words for the week and add them as a goal.\n- Point families to the short Academy lessons and the partner coach in Khuluma.\n- Ask for a short video of a meal or play time, and give one specific tip back."},
+ {g:'For therapists',a:'approved',t:'Showing progress with sessions and Insights',b:"Khuluma collects the numbers you need for reports while you work.\n\n- In a speech activity, hold the guide button and start a session. Khuluma counts the child’s words, your modelling and how much help each answer needed.\n- Insights shows where on the board the child chooses, how many different words they use, and how this changes from month to month.\n- Use the heat map to check positioning: if choices only come from one side, check the mounting or the eye-gaze calibration."},
+ {g:'',a:'parents',t:'',b:''}];
+var mailUI={aud:'parents',tpl:0,subject:TIPS[0].t,body:TIPS[0].b}, EM=null;
+function bodyHtml(t){ var inl=function(x){ return esc(x).replace(/\*\*(.+?)\*\*/g,'<b>$1</b>').replace(/(https?:\/\/[^\s<]+)/g,'<a href="$1">$1</a>'); };
+  return t.trim().split(/\n\s*\n/).map(function(blk){ var ls=blk.split('\n').map(function(l){ return l.trim(); }).filter(Boolean);
+    if(ls.length&&ls.every(function(l){ return /^[-•]\s+/.test(l); })) return '<ul style="margin:0 0 14px;padding-left:22px">'+ls.map(function(l){ return '<li style="margin:0 0 5px">'+inl(l.replace(/^[-•]\s+/,''))+'</li>'; }).join('')+'</ul>';
+    return '<p style="margin:0 0 14px">'+ls.map(inl).join('<br>')+'</p>'; }).join(''); }
+async function emails(){
+  if(!EM){ var r=await call('admin_email_overview'); EM=r.error?{missing:true,parents:0,therapists:0,approved:0,unsubscribed:0,history:[]}:r.data; }
+  var n={parents:EM.parents,therapists:EM.therapists,approved:EM.approved,all:EM.parents+EM.therapists};
+  var A=[['parents','All parents'],['therapists','All therapists'],['approved','Approved therapists only'],['all','Everyone']];
+  $('#main').innerHTML='<h1>Emails</h1><p class="sub">Send practical tips to the families and therapists who use Khuluma. Every email has a link to stop these emails, and replies come to you.</p>'
+   +(EM.missing?'<div class="card" style="background:var(--warn-t);border-color:#E7D49A"><b>One step first:</b> paste <b>supabase/emails.sql</b> into Supabase › SQL Editor and press Run, and update the email function (see the instructions from Claude). Until then emails can’t be sent.</div><div style="height:18px"></div>':'')
+   +'<div class="mail"><div class="card">'
+   +'<div class="field"><span>Who gets it</span><div class="acts">'+A.map(function(a){ return '<button class="chip" data-aud="'+a[0]+'" aria-pressed="'+(mailUI.aud===a[0])+'">'+a[1]+' ('+n[a[0]]+')</button>'; }).join('')+'</div></div>'
+   +'<label class="field"><span>Start from</span><select id="mTpl">'+['For parents','For therapists'].map(function(g){ return '<optgroup label="'+g+'">'+TIPS.map(function(x,i){ return x.g===g?'<option value="'+i+'"'+(mailUI.tpl===i?' selected':'')+'>'+esc(x.t)+'</option>':''; }).join('')+'</optgroup>'; }).join('')+'<option value="'+(TIPS.length-1)+'"'+(mailUI.tpl===TIPS.length-1?' selected':'')+'>A blank email</option></select></label>'
+   +'<label class="field"><span>Subject</span><input id="mSub" maxlength="150" value="'+esc(mailUI.subject)+'"></label>'
+   +'<label class="field"><span>Email</span><textarea id="mBody">'+esc(mailUI.body)+'</textarea><span class="hint">A blank line starts a new paragraph. Start a line with “- ” for a list. Put ** around words to make them bold. Each email starts with “Hi” and the person’s first name.</span></label>'
+   +'<div class="acts"><button class="btn" id="mTest" type="button">Send a test to me</button><button class="btn go send" id="mSend" type="button">Send to '+n[mailUI.aud]+' people</button></div>'
+   +'<p class="note" id="mMsg"></p></div>'
+   +'<div class="card"><h2>Preview</h2><div class="pv" id="mPv"></div></div></div>'
+   +'<div class="card" style="margin-top:18px"><h2>Sent ('+EM.history.length+')</h2>'+(EM.history.length?'<div class="tw"><table style="min-width:520px"><tr><th>Subject</th><th>To</th><th>Sent</th><th>People</th></tr>'+EM.history.map(function(h){ var an={parents:'Parents',therapists:'Therapists',approved:'Approved therapists',all:'Everyone'}[h.audience]||h.audience; return '<tr><td><b>'+esc(h.subject)+'</b></td><td>'+an+'</td><td>'+fmtD(h.sent_at)+'<span class="s">'+ago(h.sent_at)+'</span></td><td>'+h.recipients+(h.failed?' <span class="tag bad">'+h.failed+' not sent</span>':'')+'</td></tr>'; }).join('')+'</table></div>':'<p class="empty">Nothing sent yet.</p>')
+   +'<p class="note">'+EM.unsubscribed+' '+(EM.unsubscribed===1?'person has':'people have')+' asked to stop these emails. They are left out automatically.</p></div>';
+  var pv=function(){ $('#mPv').innerHTML='<div style="font-size:20px;font-weight:bold;color:#173E35;margin:0 0 14px">khuluma<span style="color:#E9BE14">.</span></div><div class="card2"><h3>'+esc(mailUI.subject||'(no subject)')+'</h3><p style="margin:0 0 14px">Hi Thandi,</p>'+bodyHtml(mailUI.body||'')+'<p style="margin:16px 0 0"><span style="display:inline-block;background:#173E35;color:#fff;font-weight:bold;padding:10px 16px;border-radius:9px">Open Khuluma</span></p></div><p class="ft">You get this email because you have a Khuluma account. Reply to this email to reach us.<br><u>Stop these tips emails</u></p>'; };
+  pv();
+  $('#mSub').oninput=function(e){ mailUI.subject=e.target.value; pv(); };
+  $('#mBody').oninput=function(e){ mailUI.body=e.target.value; pv(); };
+  $('#mTpl').onchange=function(e){ var i=+e.target.value, x=TIPS[i]; mailUI.tpl=i; mailUI.subject=x.t; mailUI.body=x.b; if(x.t) mailUI.aud=x.a; emails(); };
+}
+async function sendMail(aud,btn){ var m=$('#mMsg'); if(!mailUI.subject.trim()||!mailUI.body.trim()){ m.textContent='Write a subject and the email first.'; return; }
+  btn.disabled=true; var old=btn.textContent; btn.textContent=aud==='test'?'Sending…':'Sending… keep this page open';
+  try{ var s=(await sb.auth.getSession()).data.session;
+    var r=await fetch(CFG.url+'/functions/v1/'+(CFG.payFn||'paystack'),{method:'POST',headers:{'Content-Type':'application/json',apikey:CFG.key,Authorization:'Bearer '+(s&&s.access_token||'')},body:JSON.stringify({action:'broadcast',audience:aud,subject:mailUI.subject,body:mailUI.body})});
+    var j=await r.json().catch(function(){ return {}; });
+    if(!r.ok||j.error){ m.textContent=j.error||('The email function answered '+r.status+'. Update it with the new code first.'); btn.disabled=false; btn.textContent=old; return; }
+    if(aud==='test'){ m.textContent='Test sent to '+($('#me').textContent||'you')+'. Check your inbox.'; btn.disabled=false; btn.textContent=old; return; }
+    toast('Sent to '+j.sent+(j.sent===1?' person':' people')+(j.failed?' ('+j.failed+' not sent)':'')); EM=null; emails();
+    if(j.failed) setTimeout(function(){ $('#mMsg').textContent=j.failed+' emails were not sent. Your Resend plan may have a daily limit: try again tomorrow, or upgrade the plan.'; },50);
+  }catch(e){ m.textContent='Could not reach the email function. Check your internet and try again.'; btn.disabled=false; btn.textContent=old; } }
 // ---------- actions ----------
 async function act(fn,args,msg,btn){ if(btn) btn.disabled=true; var r=await call(fn,args); if(btn) btn.disabled=false; if(r.error){ toast(friendly(r.error)); return false; } toast(msg); await refresh(); return true; }
-async function refresh(){ if(await load()){ badges(); show(tab); } }
+async function refresh(){ EM=null; if(await load()){ badges(); show(tab); } }
 document.addEventListener('click',async function(e){ var b=e.target.closest('button,[data-go]'); if(!b) return;
   if(b.dataset.t) return show(b.dataset.t);
   if(b.dataset.go) return show(b.dataset.go);
   if(b.dataset.tf){ ui.tf=b.dataset.tf; return therapists(); }
+  if(b.dataset.aud){ mailUI.aud=b.dataset.aud; return emails(); }
+  if(b.id==='mTest') return sendMail('test',b);
+  if(b.id==='mSend'){ if(!b.classList.contains('sure')){ b.classList.add('sure'); b.textContent='Tap again to send to '+b.textContent.replace(/^Send to /,''); setTimeout(function(){ if(b.isConnected&&!b.disabled){ b.classList.remove('sure'); b.textContent=b.textContent.replace(/^Tap again to send to /,'Send to '); } },5000); return; } b.classList.remove('sure'); return sendMail(mailUI.aud,b); }
   if(b.dataset.pf){ ui.pf=b.dataset.pf; return parents(); }
   if(b.dataset.appr) return act('admin_review_therapist',{uid:b.dataset.appr,approve:true},'Therapist approved',b);
   if(b.dataset.rej){ if(!b.classList.contains('sure')){ b.classList.add('sure'); b.textContent='Tap again to confirm'; setTimeout(function(){ if(b.isConnected){ b.classList.remove('sure'); b.textContent='Reject'; } },4000); return; } return act('admin_review_therapist',{uid:b.dataset.rej,approve:false},'Therapist rejected',b); }
@@ -263,7 +329,7 @@ async function boot(){
   var a=await call('my_account'); var prof=a.data&&a.data.profile;
   if(!prof||!prof.is_admin){ gate('<h1>For the Khuluma administrator</h1><p class="sub">You are signed in as '+esc(s.user.email||'')+', which is not an administrator account.</p><div class="acts" style="justify-content:center"><button class="btn go" id="other" type="button">Sign in with another account</button><a class="btn" href="/app/">Go to the board</a></div>'); $('#other').onclick=async function(){ await sb.auth.signOut(); signIn(); }; return; }
   if(!(await load())) return;
-  $('#tabs').hidden=false; badges(); show(['overview','therapists','parents','children','schools','settings'].indexOf(tab)>=0?tab:'overview');
+  $('#tabs').hidden=false; badges(); show(['overview','therapists','parents','children','emails','schools','settings'].indexOf(tab)>=0?tab:'overview');
 }
 function newPassword(){
   gate('<h1>Choose a new password</h1><p class="sub">At least 8 characters. You will use it on the board and here.</p>'

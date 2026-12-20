@@ -3,7 +3,7 @@
 South African AAC web app for children (eye gaze, switch, touch, CVI). Live at https://www.getkhuluma.com (landing `/`, app `/app/`, guides `/help/`).
 
 ## Build and test
-- Edit sources in `src/`, then run `python3 src/build.py` → writes `app/index.html` (app), `index.html` (landing) `privacy/index.html` (from `src/privacy.html`) and `admin/index.html` (from `src/admin.html`, the administrator page at /admin). Never edit those two outputs by hand.
+- Edit sources in `src/`, then run `python3 src/build.py` → writes `app/index.html` (app), `index.html` (landing) `privacy/index.html` (from `src/privacy.html`) `admin/index.html` (from `src/admin.html`, the administrator page at /admin) and `unsubscribe/index.html` (from `src/unsubscribe.html`, the link in tips emails). Never edit those two outputs by hand.
 - Pictures: `/sym/fl` (Fluent Emoji Flat, default) and `/sym/tw` (Twemoji); `src/symbols.js` lists what exists. After adding vocabulary with new emoji, rerun `tools/symbols.py` (see its docstring) so the new pictures are bundled.
 - Child voices: `/voice/v2/girl|boy/*.mp3`, listed in `src/voices.js` (English board words, played instead of the device voice when Voice is “Child voice”). After adding English vocabulary, run `tools/kidvoice.py` collect → make → manifest (see its docstring).
 - Academy lesson text lives in `src/academy.js`; extra vocabulary (Dec 2026 topics) in `src/vocab2.js` (both inlined by build.py).

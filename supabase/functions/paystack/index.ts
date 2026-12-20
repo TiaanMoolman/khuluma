@@ -1,6 +1,6 @@
 // Khuluma AAC – Paystack payments (Supabase Edge Function "paystack").
 // Deploy with "Verify JWT" switched OFF: Paystack's webhook has no Supabase login. The app's own calls are checked below.
-// Secrets (Edge Functions › Secrets): PAYSTACK_SECRET_KEY, RESEND_API_KEY (sign-up emails), ADMIN_EMAIL (optional), and PAYSTACK_WEBHOOK_SECRET if Paystack shows a webhook signing secret. Optional: PAYSTACK_PLAN_MONTH, PAYSTACK_PLAN_YEAR, SITE_URL.
+// Secrets (Edge Functions › Secrets): PAYSTACK_SECRET_KEY, RESEND_API_KEY (sign-up and tips emails), ADMIN_EMAIL (optional), and PAYSTACK_WEBHOOK_SECRET if Paystack shows a webhook signing secret. Optional: PAYSTACK_PLAN_MONTH, PAYSTACK_PLAN_YEAR, SITE_URL.
 import { createClient } from "npm:@supabase/supabase-js@2.49.4";
 
 const PS_KEY = Deno.env.get("PAYSTACK_SECRET_KEY") ?? "";
@@ -124,11 +124,65 @@ async function notifySignup(uid: string) {
   const html = `<div style="font-family:Arial,sans-serif;font-size:15px;color:#1b1b1b">
     <h2 style="margin:0 0 12px;color:#1d6b57">New ${ther ? "therapist" : "parent"} on Khuluma</h2>
     <table style="border-collapse:collapse">${rows.map(([k, v]) => `<tr><td style="padding:4px 14px 4px 0;color:#666">${k}</td><td style="padding:4px 0"><b>${escH(v)}</b></td></tr>`).join("")}</table>
-    ${ther ? `<p style="margin:16px 0 0;background:#fff4d6;padding:10px 14px;border-radius:8px">This therapist is <b>waiting for your approval</b>. Check the HPCSA number, then approve them in Khuluma: hold the settings button › Account &amp; subscription › Admin.</p>` : ""}
+    ${ther ? `<p style="margin:16px 0 0;background:#fff4d6;padding:10px 14px;border-radius:8px">This therapist is <b>waiting for your approval</b>. Check the HPCSA number, then approve them on the <a href=\"${SITE}admin/\">administrator page</a>.</p>` : ""}
     <p style="margin:16px 0 0"><a href="${SITE}app/" style="color:#1d6b57">Open Khuluma</a></p></div>`;
   const r = await fetch("https://api.resend.com/emails", { method: "POST", headers: { Authorization: "Bearer " + KEY, "Content-Type": "application/json" },
     body: JSON.stringify({ from: "Khuluma <noreply@getkhuluma.com>", to: [ADMIN_EMAIL], subject: ther ? `New therapist to approve: ${p.full_name || email}` : `New parent sign-up: ${p.full_name || email}`, html }) });
   if (!r.ok) console.error("resend", r.status, await r.text());
+}
+
+// ---------- tips emails from the administrator page (see emails.sql) ----------
+// Body text: a blank line starts a new paragraph, lines starting with "- " become a list, **words** are bold, web addresses become links.
+function bodyHtml(t: string) {
+  const inline = (x: string) => escH(x).replace(/\*\*(.+?)\*\*/g, "<b>$1</b>").replace(/(https?:\/\/[^\s<]+)/g, '<a href="$1" style="color:#173E35">$1</a>');
+  return t.trim().split(/\n\s*\n/).map((blk) => {
+    const lines = blk.split("\n").map((l) => l.trim()).filter(Boolean);
+    if (lines.length && lines.every((l) => /^[-•]\s+/.test(l))) return `<ul style="margin:0 0 16px;padding-left:22px">${lines.map((l) => `<li style="margin:0 0 6px">${inline(l.replace(/^[-•]\s+/, ""))}</li>`).join("")}</ul>`;
+    return `<p style="margin:0 0 16px">${lines.map(inline).join("<br>")}</p>`;
+  }).join("");
+}
+function tipsEmail(subject: string, body: string, name: string, unsub: string) {
+  const first = (name || "").trim().split(/\s+/)[0];
+  const hi = first ? `Hi ${escH(first)},` : "Hi,";
+  return `<!doctype html><html><body style="margin:0;background:#F6F7F3"><div style="max-width:600px;margin:0 auto;padding:28px 20px;font-family:Arial,Helvetica,sans-serif;font-size:16px;line-height:1.55;color:#25332E">
+    <div style="font-size:24px;font-weight:bold;color:#173E35;margin:0 0 22px">khuluma<span style="color:#E9BE14">.</span></div>
+    <div style="background:#ffffff;border-radius:14px;padding:26px 24px;border:1px solid #DFE5DD">
+      <h1 style="font-size:21px;line-height:1.3;margin:0 0 16px;color:#173E35">${escH(subject)}</h1>
+      <p style="margin:0 0 16px">${hi}</p>${bodyHtml(body)}
+      <p style="margin:22px 0 0"><a href="${SITE}app/" style="display:inline-block;background:#173E35;color:#ffffff;text-decoration:none;font-weight:bold;padding:12px 20px;border-radius:10px">Open Khuluma</a></p>
+    </div>
+    <p style="font-size:13px;color:#65766C;margin:18px 4px 0">You get this email because you have a Khuluma account. Reply to this email to reach us.<br>
+      <a href="${unsub}" style="color:#65766C">Stop these tips emails</a></p></div></body></html>`;
+}
+const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
+async function broadcast(admin: { id: string; email?: string }, b: any) {
+  const KEY = Deno.env.get("RESEND_API_KEY"); if (!KEY) throw new Error("RESEND_API_KEY is not set in Supabase › Edge Functions › Secrets.");
+  const subject = String(b.subject || "").trim(), body = String(b.body || "").trim(), aud = String(b.audience || "");
+  if (!subject || subject.length > 150) throw new Error("Write a subject (up to 150 characters).");
+  if (!body || body.length > 20000) throw new Error("Write the email text.");
+  let people: { email: string; name: string; token: string }[] = [];
+  if (aud === "test") {
+    await db.from("email_prefs").upsert({ user_id: admin.id }, { onConflict: "user_id", ignoreDuplicates: true });
+    const { data: me } = await db.from("email_prefs").select("token").eq("user_id", admin.id).maybeSingle();
+    const { data: pr } = await db.from("profiles").select("full_name").eq("id", admin.id).maybeSingle();
+    people = [{ email: admin.email ?? ADMIN_EMAIL, name: pr?.full_name ?? "", token: me?.token ?? "" }];
+  } else if (["parents", "therapists", "approved", "all"].includes(aud)) {
+    const { data, error } = await db.rpc("email_recipients", { aud }); if (error) throw new Error(error.message);
+    people = (data ?? []) as any;
+  } else throw new Error("Choose who gets the email.");
+  let sent = 0, failed = 0;
+  for (let i = 0; i < people.length; i += 100) {
+    const batch = people.slice(i, i + 100).map((p) => {
+      const unsub = `${SITE}unsubscribe/?t=${p.token}`;
+      return { from: "Khuluma <noreply@getkhuluma.com>", to: [p.email], reply_to: ADMIN_EMAIL, subject: aud === "test" ? "[Test] " + subject : subject,
+        html: tipsEmail(subject, body, p.name, unsub), headers: { "List-Unsubscribe": `<${unsub}>` } };
+    });
+    const r = await fetch("https://api.resend.com/emails/batch", { method: "POST", headers: { Authorization: "Bearer " + KEY, "Content-Type": "application/json" }, body: JSON.stringify(batch) });
+    if (r.ok) sent += batch.length; else { failed += batch.length; console.error("resend batch", r.status, await r.text()); }
+    if (i + 100 < people.length) await sleep(700);   // Resend allows a few requests a second
+  }
+  if (aud !== "test") await db.from("email_sends").insert({ subject, body, audience: aud, sent_by: admin.id, recipients: sent, failed });
+  return { sent, failed, total: people.length };
 }
 
 Deno.serve(async (req) => {
@@ -175,11 +229,25 @@ Deno.serve(async (req) => {
     return json({ received: true });
   }
 
+  // ---------- unsubscribe link in a tips email (no sign-in needed: the private token is the key) ----------
+  { let ub: any = {}; try { ub = JSON.parse(raw || "{}"); } catch { /* not json */ }
+    if (ub.action === "unsub" || ub.action === "resub") {
+      if (!/^[0-9a-f-]{36}$/i.test(String(ub.token || ""))) return json({ error: "This link is not complete." }, 400);
+      const { data, error } = await db.from("email_prefs").update({ tips: ub.action === "resub", changed_at: new Date().toISOString() }).eq("token", ub.token).select("user_id");
+      if (error || !data?.length) return json({ error: "This link is not valid any more." }, 404);
+      return json({ ok: true });
+    } }
+
   // ---------- calls from the Khuluma app ----------
   const user = await userFrom(req);
   if (!user) return json({ error: "Please sign in again." }, 401);
   let body: any = {}; try { body = JSON.parse(raw || "{}"); } catch { /* empty */ }
   try {
+    if (body.action === "broadcast") {   // tips email from the administrator page
+      const { data: me } = await db.from("profiles").select("is_admin").eq("id", user.id).maybeSingle();
+      if (!me?.is_admin) return json({ error: "Only the Khuluma administrator can send emails." }, 403);
+      return json(await broadcast(user, body));
+    }
     if (body.action === "hours") {   // a therapist buys an hour pack (once-off card payment)
       const { data: me } = await db.from("profiles").select("role, approved").eq("id", user.id).maybeSingle();
       if (me?.role !== "therapist") return json({ error: "Hour packs are for therapists." }, 403);
