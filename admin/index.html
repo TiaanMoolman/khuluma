@@ -251,17 +251,31 @@ document.addEventListener('click',async function(e){ var b=e.target.closest('but
 
 // ---------- start: same sign-in as the board ----------
 function lib(){ return new Promise(function(res,rej){ if(window.supabase) return res(); var s=document.createElement('script'); s.src='https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.4/dist/umd/supabase.js'; s.onload=res; s.onerror=rej; document.head.appendChild(s); }); }
+var recovering=/type=recovery/.test(location.hash+location.search);   // opened from a \u201cchoose a new password\u201d email
 async function boot(){
   if(!CFG.url){ gate('<h1>Accounts are not set up</h1><p class="sub">This page needs the Khuluma accounts settings.</p>'); return; }
   try{ await lib(); }catch(e){ gate('<h1>No internet connection</h1><p class="sub">The administrator page needs the internet. The board works offline.</p><a class="btn go" href="/app/">Go to the board</a>'); return; }
   sb=sb||window.supabase.createClient(CFG.url,CFG.key,{auth:{persistSession:true,autoRefreshToken:true,storageKey:'khuluma.auth'}});
   var s=(await sb.auth.getSession()).data.session;
+  if(recovering&&s){ newPassword(); return; }
   if(!s){ signIn(); return; }
   $('#me').textContent=s.user.email||''; $('#out').hidden=false;
   var a=await call('my_account'); var prof=a.data&&a.data.profile;
   if(!prof||!prof.is_admin){ gate('<h1>For the Khuluma administrator</h1><p class="sub">You are signed in as '+esc(s.user.email||'')+', which is not an administrator account.</p><div class="acts" style="justify-content:center"><button class="btn go" id="other" type="button">Sign in with another account</button><a class="btn" href="/app/">Go to the board</a></div>'); $('#other').onclick=async function(){ await sb.auth.signOut(); signIn(); }; return; }
   if(!(await load())) return;
   $('#tabs').hidden=false; badges(); show(['overview','therapists','parents','children','schools','settings'].indexOf(tab)>=0?tab:'overview');
+}
+function newPassword(){
+  gate('<h1>Choose a new password</h1><p class="sub">At least 8 characters. You will use it on the board and here.</p>'
+    +'<form id="np" style="display:grid;gap:10px;width:min(360px,100%);text-align:left"><label>New password<input class="txt" id="np1" type="password" autocomplete="new-password" minlength="8" required style="width:100%;margin-top:4px;padding:11px 12px"></label>'
+    +'<label>Type it again<input class="txt" id="np2" type="password" autocomplete="new-password" minlength="8" required style="width:100%;margin-top:4px;padding:11px 12px"></label>'
+    +'<p class="note" id="npErr" style="color:var(--bad);margin:0" hidden></p><button class="btn go" type="submit" style="padding:12px">Save new password</button></form>');
+  $('#np1').focus();
+  $('#np').onsubmit=async function(e){ e.preventDefault(); var a=$('#np1').value, b=$('#np2').value, er=$('#npErr');
+    if(a.length<8){ er.hidden=false; er.textContent='Use at least 8 characters.'; return; } if(a!==b){ er.hidden=false; er.textContent='The two passwords are not the same.'; return; }
+    var btn=e.target.querySelector('button'); btn.disabled=true; var r; try{ r=await sb.auth.updateUser({password:a}); }catch(x){ r={error:x}; }
+    if(r.error){ btn.disabled=false; er.hidden=false; er.textContent=r.error.message||'Could not save the password.'; return; }
+    recovering=false; history.replaceState(null,'',location.pathname); toast('New password saved'); boot(); };
 }
 // sign in right here, with the same email and password as the board (the board on this device is then signed in too)
 function signIn(msg){
@@ -270,7 +284,12 @@ function signIn(msg){
     +'<label>Password<input class="txt" id="siP" type="password" autocomplete="current-password" required style="width:100%;margin-top:4px;padding:11px 12px"></label>'
     +'<p class="note" id="siErr" style="color:var(--bad);margin:0"'+(msg?'':' hidden')+'>'+esc(msg||'')+'</p>'
     +'<button class="btn go" type="submit" style="padding:12px">Sign in</button></form>'
-    +'<p class="note">Forgot your password? Open the <a href="/app/">board</a>, hold the gear › Account › Forgot password.</p>');
+    +'<button class="btn" id="siForgot" type="button" style="margin-top:4px">Forgot your password? Email me a link</button>'
+    +'<p class="note" id="siSent" hidden></p>');
+  $('#siForgot').onclick=async function(){ var em=$('#siE').value.trim(), er=$('#siErr'); if(!em){ er.hidden=false; er.textContent='Type your email first, then tap this button again.'; $('#siE').focus(); return; }
+    this.disabled=true; var r; try{ r=await sb.auth.resetPasswordForEmail(em,{redirectTo:location.origin+'/admin/'}); }catch(x){ r={error:x}; } this.disabled=false;
+    if(r.error){ er.hidden=false; er.textContent=r.error.message||'Could not send the email.'; return; }
+    er.hidden=true; var ok=$('#siSent'); ok.hidden=false; ok.innerHTML='<b>Check your email</b> ('+esc(em)+'). Open the link in it to choose a new password. It can take a minute; also look in spam.'; };
   $('#siE').focus();
   $('#si').onsubmit=async function(e){ e.preventDefault(); var btn=e.target.querySelector('button'); btn.disabled=true; btn.textContent='Signing in…';
     var r; try{ r=await sb.auth.signInWithPassword({email:$('#siE').value.trim(),password:$('#siP').value}); }catch(x){ r={error:x}; }
