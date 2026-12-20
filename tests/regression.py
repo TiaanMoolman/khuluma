@@ -303,6 +303,17 @@ async def main():
         ctx,pg,errs=await page(b,{'mode':'touch','layout':'core','look':'device','cvi':True,'cviGrid':'3x2'})
         bg=await pg.evaluate("getComputedStyle(document.querySelector('#grid .tile')).backgroundColor")
         check('look: CVI keeps its own black buttons',bg in ('rgb(0, 0, 0)','rgba(0, 0, 0, 0)'),bg); await ctx.close()
+        # 31. numbers: a Numbers button in the menu, numerals as pictures, digits on the keyboard
+        ctx,pg,errs=await page(b,{'mode':'touch','layout':'core'})
+        await pg.locator('#nav [data-id="list:numbers"]').click(); await pg.wait_for_timeout(300)
+        check('numbers: menu opens the Numbers page with 0 to 100',await pg.locator('#grid [data-id="numbers:hundred"] b.numg').count()==1 and await pg.locator('#grid [data-id="numbers:zero"]').count()==1)
+        await pg.evaluate("window.__said=[]"); await pg.locator('#grid [data-id="numbers:twelve"]').first.click(); await pg.wait_for_timeout(300)
+        check('numbers: twelve is said',any('twelve' in x for x in await pg.evaluate('__said')),str(await pg.evaluate('__said')))
+        await pg.evaluate("window.__khuluma.go('keyboard')"); await pg.wait_for_timeout(300)
+        check('numbers: keyboard has a row of digits',await pg.locator('#kbd .key[data-id="7"]').count()==1)
+        for ch in 'ball': await pg.locator(f'#kbd .key[data-id="{ch}"]').click(); await pg.wait_for_timeout(300)
+        check('keyboard: double letters can be typed (ball)','ball' in (await pg.locator('#kbd .typed').inner_text()),await pg.locator('#kbd .typed').inner_text())
+        check('no script errors (numbers)',not errs,'; '.join(errs)); await ctx.close()
         # 6. offline: the app opens with no internet after one visit
         ctx,pg,errs=await page(b,{'mode':'touch','layout':'core'})
         await pg.evaluate("navigator.serviceWorker&&navigator.serviceWorker.ready"); await pg.reload(); await pg.wait_for_timeout(1200)

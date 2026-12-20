@@ -713,18 +713,46 @@ const TOPICS={
 🕯️|candles|kersies|n
 👪|family|familie|n`)},
  numbers:{e:'🔢',n:['Numbers','Getalle'],items:reg('numbers',`
-1️⃣|one|een|d
-2️⃣|two|twee|d
-3️⃣|three|drie|d
-4️⃣|four|vier|d
-5️⃣|five|vyf|d
-6️⃣|six|ses|d
-7️⃣|seven|sewe|d
-8️⃣|eight|agt|d
-9️⃣|nine|nege|d
-🔟|ten|tien|d
+#0|zero|nul|d
+#1|one|een|d
+#2|two|twee|d
+#3|three|drie|d
+#4|four|vier|d
+#5|five|vyf|d
+#6|six|ses|d
+#7|seven|sewe|d
+#8|eight|agt|d
+#9|nine|nege|d
+#10|ten|tien|d
+#11|eleven|elf|d
+#12|twelve|twaalf|d
+#13|thirteen|dertien|d
+#14|fourteen|veertien|d
+#15|fifteen|vyftien|d
+#16|sixteen|sestien|d
+#17|seventeen|sewentien|d
+#18|eighteen|agtien|d
+#19|nineteen|negentien|d
+#20|twenty|twintig|d
+#30|thirty|dertig|d
+#40|forty|veertig|d
+#50|fifty|vyftig|d
+#100|hundred|honderd|d
+❓|how many|hoeveel|q
+👆|count|tel|v
 💯|a lot|baie|d
-🤏|a little|’n bietjie|d`)}
+🤏|a little|’n bietjie|d
+📉|less|minder|d
+🟰|same|dieselfde|d
+🌗|half|helfte|d
+🌕|all|almal|d
+⭕|none|geen|d
+🥇|first|eerste|d
+🏁|last|laaste|d
+➕|plus|plus|x
+➖|minus|minus|x
+🟰|equals|is gelyk aan|x
+🔢|number|nommer|n`)}
 };
 const TOPIC_ORDER=['actions','food','drinks','people','animals','bodyparts','clothes','places','school','toys','transport','weather','home','care','therapy','medical','sport','media','nature','celebrate','numbers'];
 

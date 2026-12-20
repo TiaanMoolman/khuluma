@@ -2,7 +2,7 @@
 const $=s=>document.querySelector(s), $$=(s,r=document)=>[...r.querySelectorAll(s)];
 const UI={speak:['Speak','Praat'],del:['Delete','Vee uit'],clear:['Clear','Maak skoon'],share:['Copy','Kopieer'],language:['Language','Taal'],
   rest:['Rest my eyes','Rus my oë'],resume:['Start again','Begin weer'],attn:['Come here','Kom hier'],goback:['Back','Terug'],
-  core:['Core words','Kernwoorde'],quick:['QuickFires','Vinnig'],topics:['Topics','Onderwerpe'],keyboard:['Keyboard','Sleutelbord'],
+  core:['Core words','Kernwoorde'],numbers:['Numbers','Getalle'],quick:['QuickFires','Vinnig'],topics:['Topics','Onderwerpe'],keyboard:['Keyboard','Sleutelbord'],
   pain:['Where it hurts','Waar dit seer is'],yesno:['Yes / No','Ja / Nee'],scenes:['Scenes','Tonele'],personal:['Personal','Persoonlik'],hold:['Hold for settings','Hou vir instellings'],
   library:['Library','Biblioteek'],control:['Control','Beheer'],history:['My messages','My boodskappe'],news:['My news','My nuus'],find:['Find a word','Soek ’n woord'],back:['My back','My rug'],pick:['Look at where it hurts','Kyk waar dit seer is'],space:['space','spasie'],addword:['Add word','Voeg by']};
 const ATTN=['Come here, please.','Kom asseblief hier.'];
@@ -237,6 +237,7 @@ function symSrc(e,any){
 }
 // a symbol sits where the emoji was, at 1em, so every existing size rule still applies
 function E(e){
+  if(e&&e[0]==='#'&&/^#\d+$/.test(e)) return `<b class="numg" data-len="${e.length-1}">${e.slice(1)}</b>`;   // numbers: the numeral itself is the picture
   // CVI: one-colour drawing painted in the highlight colour (the hidden image only checks the file loaded)
   if(settings.cvi&&settings.cviPics!=='emoji'&&e){ const k=symKey(e); if(SYM.hc&&SYM.hc.has(k)){ const u=`../sym/hc/${k}.svg`;
     return `<span class="sehc" style="--m:url('${u}')"><img class="se hcp" src="${u}" alt="" data-e="${esc(e)}"></span>`; } }
@@ -306,7 +307,7 @@ let ctl=(()=>{ const d=ls.get('khuluma.control',null); if(d&&Array.isArray(d.ite
   return {on:false,speak:true,items:['lights','music','tv','fan','curtains','aircon','night','call','lamp'].map(id=>ctlFrom(CTL_TPL.find(t=>t[0]===id)))}; })();
 const saveCtl=()=>ls.set('khuluma.control',ctl);
 const visibleItems=keys=>keys.map(getItem).filter(it=>it&&(editing||!it.hidden));
-const HOME=[['core','⭐'],['yesno','👍'],['acts','🎲'],['schedule','🗓️'],['news','📰'],['history','💬'],['abc','🔤'],['quick','⚡'],['pain','🩹'],['list:feel','😊'],['list:body','♿'],['list:food','🍎'],['list:drinks','🥤'],['list:toys','🧸'],
+const HOME=[['core','⭐'],['yesno','👍'],['acts','🎲'],['schedule','🗓️'],['news','📰'],['history','💬'],['abc','🔤'],['list:numbers','🔢'],['quick','⚡'],['pain','🩹'],['list:feel','😊'],['list:body','♿'],['list:food','🍎'],['list:drinks','🥤'],['list:toys','🧸'],
   ['personal','💛'],['scenes','🖼️'],['library','📚'],['keyboard','⌨️']];
 function viewTitle(v){ if(v.startsWith('list:')) return listOf(v.slice(5)).n[L()]; if(LIT_T[v]) return litT(v); if(v==='acts') return settings.lang==='af'?'Praat-aktiwiteite':'Speech activities'; if(v.startsWith('act:')){ const a=ACTIVITIES.find(x=>'act:'+x.id===v); if(a) return a.n[settings.lang==='af'?1:0]; } if(SCH_T[v]) return SCH_T[v][settings.lang==='af'?1:0]; return UI[v]?ui(v):v; }
 function libraryFolders(){
@@ -374,7 +375,7 @@ function renderBoard(){
   if(v.startsWith('list:')){ const l=listOf(v.slice(5)); return layCells(l?visibleItems(l.items).map(it=>tileHTML(it,it.hidden?'is-hidden':'')):[]); }
 }
 function renderNav(){
-  const nav=[['back','↩︎','goback'],['core','⭐','core'],['yesno','👍','yesno'],['library','📚','library'],['news','📰','news'],['quick','⚡','quick'],['keyboard','⌨️','keyboard'],['pain','🩹','pain'],['scenes','🖼️','scenes']];
+  const nav=[['back','↩︎','goback'],['core','⭐','core'],['yesno','👍','yesno'],['library','📚','library'],['news','📰','news'],['quick','⚡','quick'],['keyboard','⌨️','keyboard'],['list:numbers','🔢','numbers'],['pain','🩹','pain'],['scenes','🖼️','scenes']];
   if(ctl.on) nav.push(['control','🏠','control']);
   const sec=section();
   let h=`<button class="nv hold" id="gearNav" aria-label="Carer settings, press and hold"><span class="i" aria-hidden="true">⚙︎</span><span>${esc(ui('hold'))}</span></button>`;
@@ -385,7 +386,7 @@ function renderNav(){
   $('#gearNav').addEventListener('click',()=>toast('Press and hold for 1.5 seconds to open carer settings'));
 }
 // which navigation button lights up for the open page
-function section(){ const v=view; if(v.startsWith('scene:')) return 'scenes';
+function section(){ const v=view; if(v.startsWith('scene:')) return 'scenes'; if(v==='list:numbers') return v;
   if(v.startsWith('pgroup:')||v.startsWith('list:')||v.startsWith('act')||v==='personal'||v==='topics') return 'library'; return v; }
 function renderYesNo(){
   $('#yesno').innerHTML=['core:yes','core:no'].map(k=>{const it=getItem(k); return `<button class="yn dwell fk-${it.c}" data-act="tile" data-id="${k}" aria-label="${esc(word(it))}"><span class="sym" aria-hidden="true">${E(it.e)}</span><span class="lbl">${esc(word(it))}</span></button>`;}).join('');
@@ -465,7 +466,7 @@ function afterNav(){ renderBoard(); renderNav(); renderUI(); renderNext(); pageT
 function pageTitle(){ const b=$('#next .nlabel b'); if(!b) return; let t=view==='core'?ui('core'):view==='home'?'Home':viewTitle(view); b.textContent=t; b.title=t; }
 
 // ---------- keyboard with word prediction ----------
-const KROWS=['qwertyuiop','asdfghjkl\'','zxcvbnmêëô'];
+const KROWS=['1234567890','qwertyuiop','asdfghjkl\'','zxcvbnmêëô'];
 function predictions(){
   const t=typed.toLowerCase(); if(!t) return [];
   const seen=new Set(), out=[], li=L();
@@ -646,7 +647,10 @@ function activate(el){
   if(!el||!el.isConnected) return;
   const act=el.dataset.act, id=el.dataset.id||'', now=performance.now(), key=act+':'+id;
   if(paused&&act!=='pause') return;
-  if(!el.dataset.repeat && settings.guard>0 && last.key===key && now-last.t<settings.guard) return;
+  // no repeat: same button again too soon is ignored. Spelling needs double letters (ball, apple): Spell it is exempt
+  // (its letters reshuffle after each pick) and keys only ignore a very fast second touch
+  const guard=act==='spellpick'?0:act==='key'?Math.min(settings.guard,250):settings.guard;
+  if(!el.dataset.repeat && guard>0 && last.key===key && now-last.t<guard) return;
   last={key,t:now};
   if(act!=='go') flash(el);
   switch(act){
@@ -1661,7 +1665,7 @@ const PCOL={p:'#e9be14',v:'#35a24a',d:'#3a7fd0',n:'#ec7f22',s:'#e0599a',q:'#8b5b
 const ROWCOL=['#3a7fd0','#35a24a','#ec7f22','#8b5bd0','#e0599a','#e9be14'];
 function childName(){ return (settings.passport&&settings.passport.name)||window.khulumaChildName||''; }
 // a picture for print: the bundled set on white pages, the emoji on CVI (black) pages
-function pic(e,o){ if(!e) return ''; if(o&&o.cvi) return esc(e); const s=symSrc(e,true); return s?`<img class="se" src="${s}" alt="">`:esc(e); }
+function pic(e,o){ if(!e) return ''; if(/^#\d+$/.test(e)) return E(e); if(o&&o.cvi) return esc(e); const s=symSrc(e,true); return s?`<img class="se" src="${s}" alt="">`:esc(e); }
 function pcellHTML(it,o){ if(!it) return '<div class="pcell empty"></div>';
   const u=it.img&&urls.get(it.img), l2=o.l2&&settings.lang2&&!it.custom&&!it.label?`<small>${esc(it.w[L(settings.lang2)])}</small>`:'';
   return `<div class="pcell fk-${it.c||'x'}${o.cut?' cut':''}">${''}<div class="pw">${esc(word(it))}${l2}</div><div class="pp">${u?`<img src="${u}" alt="">`:`<span>${pic(it.e,o)}</span>`}</div></div>`; }

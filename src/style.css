@@ -164,7 +164,7 @@ button:focus-visible,select:focus-visible,input:focus-visible{outline:3px solid 
 #dots i.on{background:var(--accent)}
 
 /* keyboard */
-#kbd{flex:1;min-width:0;min-height:0;display:grid;grid-template-rows:minmax(0,1.25fr) repeat(4,minmax(0,1fr));gap:8px}
+#kbd{flex:1;min-width:0;min-height:0;display:grid;grid-template-rows:minmax(0,1.2fr) repeat(5,minmax(0,1fr));gap:8px}
 .krow{display:grid;gap:8px;min-height:0}
 .key{position:relative;border-radius:16px;border:0;background:var(--surface);box-shadow:var(--shadow);font-family:var(--f-lbl);font-weight:700;font-size:clamp(1rem,3.2vh,2rem);
   display:flex;align-items:center;justify-content:center;overflow:hidden;min-width:0}
@@ -1355,3 +1355,9 @@ html[data-look="device"] body{background:#17221e}
 /* Control buttons carry a second line (On/Off), so the picture is a little smaller and never spills out */
 #app .tile.ktl .pic{overflow:hidden;min-height:0}
 #app .tile.ktl .sym,#app.look-device.ts-classic:not(.cvi) .tile.ktl .sym,#app.look-notebook.ts-classic:not(.cvi) .tile.ktl .sym{font-size:min(48cqh,58cqw)}
+
+/* numbers: the numeral is the picture, in a bold rounded box */
+b.numg{display:inline-grid;place-items:center;width:1.25em;height:1em;font:900 .78em/1 var(--f-lbl);color:#1f3f8f;background:#fff;border:.06em solid #3a7fd0;border-radius:.18em;letter-spacing:-.02em;vertical-align:-.1em}
+b.numg[data-len="2"]{font-size:.66em;width:1.6em;height:1.2em}
+b.numg[data-len="3"]{font-size:.52em;width:2.1em;height:1.5em}
+.cvi b.numg{background:#000;color:var(--cvi,#ffd400);border-color:var(--cvi,#ffd400)}
