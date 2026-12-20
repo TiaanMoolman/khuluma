@@ -105,7 +105,7 @@ input.txt,select{border:1px solid var(--line);border-radius:9px;padding:7px 10px
       <a href="/admin/" aria-current="page">Administrator</a>
       <a href="/app/">Board</a>
     </nav>
-    <div class="me"><span class="who" id="me"></span><button id="refresh" type="button">Refresh</button></div>
+    <div class="me"><span class="who" id="me"></span><button id="refresh" type="button">Refresh</button><button id="out" type="button" hidden>Sign out</button></div>
   </div>
 </header>
 <div class="tabs" id="tabs" hidden><div class="wrap" role="tablist">
@@ -245,23 +245,39 @@ document.addEventListener('click',async function(e){ var b=e.target.closest('but
   if(b.id==='ftS'){ var em=$('#ftE').value.trim(), h=$('#ftH').value.trim(); if(!em) return toast('Type the therapist’s email'); return act('admin_set_free_time',{em:em,minutes:h===''?null:Math.round(parseFloat(h)*60)},'Free time saved',b); }
   if(b.dataset.ftreset) return act('admin_set_free_time',{em:b.dataset.ftreset,minutes:null},'Back to the standard free time',b);
   if(b.id==='rvS'){ var mail=$('#rvE').value.trim(); if(!mail) return toast('Type the email'); var ls=[].slice.call(document.querySelectorAll('.rvL:checked')).map(function(x){ return x.value; }); return act('admin_set_reviewer',{mail:mail,ls:ls},ls.length?'Reviewer saved':'Reviewer removed',b); }
+  if(b.id==='out'){ await sb.auth.signOut(); location.reload(); return; }
   if(b.id==='refresh'){ b.disabled=true; await refresh(); b.disabled=false; toast('Up to date'); }
 });
 
 // ---------- start: same sign-in as the board ----------
 function lib(){ return new Promise(function(res,rej){ if(window.supabase) return res(); var s=document.createElement('script'); s.src='https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.4/dist/umd/supabase.js'; s.onload=res; s.onerror=rej; document.head.appendChild(s); }); }
-(async function(){
+async function boot(){
   if(!CFG.url){ gate('<h1>Accounts are not set up</h1><p class="sub">This page needs the Khuluma accounts settings.</p>'); return; }
   try{ await lib(); }catch(e){ gate('<h1>No internet connection</h1><p class="sub">The administrator page needs the internet. The board works offline.</p><a class="btn go" href="/app/">Go to the board</a>'); return; }
-  sb=window.supabase.createClient(CFG.url,CFG.key,{auth:{persistSession:true,autoRefreshToken:true,storageKey:'khuluma.auth'}});
+  sb=sb||window.supabase.createClient(CFG.url,CFG.key,{auth:{persistSession:true,autoRefreshToken:true,storageKey:'khuluma.auth'}});
   var s=(await sb.auth.getSession()).data.session;
-  if(!s){ gate('<h1>Sign in first</h1><p class="sub">Sign in on the board with your administrator account (hold the gear › Account), then come back here.</p><a class="btn go" href="/app/">Go to the board</a>'); return; }
-  $('#me').textContent=s.user.email||'';
+  if(!s){ signIn(); return; }
+  $('#me').textContent=s.user.email||''; $('#out').hidden=false;
   var a=await call('my_account'); var prof=a.data&&a.data.profile;
-  if(!prof||!prof.is_admin){ gate('<h1>For the Khuluma administrator</h1><p class="sub">You are signed in as '+esc(s.user.email||'')+', which is not an administrator account.</p><a class="btn go" href="/app/">Go to the board</a>'); return; }
+  if(!prof||!prof.is_admin){ gate('<h1>For the Khuluma administrator</h1><p class="sub">You are signed in as '+esc(s.user.email||'')+', which is not an administrator account.</p><div class="acts" style="justify-content:center"><button class="btn go" id="other" type="button">Sign in with another account</button><a class="btn" href="/app/">Go to the board</a></div>'); $('#other').onclick=async function(){ await sb.auth.signOut(); signIn(); }; return; }
   if(!(await load())) return;
   $('#tabs').hidden=false; badges(); show(['overview','therapists','parents','children','schools','settings'].indexOf(tab)>=0?tab:'overview');
-})();
+}
+// sign in right here, with the same email and password as the board (the board on this device is then signed in too)
+function signIn(msg){
+  gate('<h1>Sign in</h1><p class="sub">Use your Khuluma administrator email and password, the same as on the board.</p>'
+    +'<form id="si" style="display:grid;gap:10px;width:min(360px,100%);text-align:left"><label>Email<input class="txt" id="siE" type="email" autocomplete="username" required style="width:100%;margin-top:4px;padding:11px 12px"></label>'
+    +'<label>Password<input class="txt" id="siP" type="password" autocomplete="current-password" required style="width:100%;margin-top:4px;padding:11px 12px"></label>'
+    +'<p class="note" id="siErr" style="color:var(--bad);margin:0"'+(msg?'':' hidden')+'>'+esc(msg||'')+'</p>'
+    +'<button class="btn go" type="submit" style="padding:12px">Sign in</button></form>'
+    +'<p class="note">Forgot your password? Open the <a href="/app/">board</a>, hold the gear › Account › Forgot password.</p>');
+  $('#siE').focus();
+  $('#si').onsubmit=async function(e){ e.preventDefault(); var btn=e.target.querySelector('button'); btn.disabled=true; btn.textContent='Signing in…';
+    var r; try{ r=await sb.auth.signInWithPassword({email:$('#siE').value.trim(),password:$('#siP').value}); }catch(x){ r={error:x}; }
+    if(r.error){ btn.disabled=false; btn.textContent='Sign in'; var er=$('#siErr'); er.hidden=false; er.textContent=/invalid/i.test(r.error.message||'')?'That email and password don’t match. Try again.':(r.error.message||'Could not sign in.'); return; }
+    boot(); };
+}
+boot();
 })();
 </script>
 </body>
